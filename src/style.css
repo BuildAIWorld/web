@@ -3,13 +3,15 @@
     Inter,
     -apple-system,
     BlinkMacSystemFont,
-    'PingFang SC',
-    'Microsoft YaHei',
+    system-ui,
     sans-serif;
   color: #112f3c;
   font-synthesis: none;
   --dark: #102f3b;
   --shadow: 0 8px 32px #0b59652b, 0 2px 5px #17586b12;
+}
+:root:lang(ko) {
+  word-break: keep-all;
 }
 * {
   box-sizing: border-box;
@@ -114,6 +116,42 @@ svg {
 }
 .dark:hover {
   background: #215565;
+}
+.language {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 13px;
+}
+.language:hover {
+  background: #eef6f6;
+}
+.language:focus-within {
+  outline: 3px solid #db7300;
+}
+.language svg:last-of-type {
+  width: 14px;
+  color: #557177;
+}
+.language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+button,
+.brand,
+.language {
+  white-space: nowrap;
 }
 .network span {
   font-variant-numeric: tabular-nums;
@@ -255,6 +293,10 @@ small {
   height: 46px;
 }
 .loading {
+  width: max-content;
+  max-width: 92%;
+  flex-wrap: wrap;
+  justify-content: center;
   bottom: 48%;
   border-radius: 16px;
 }
@@ -287,12 +329,20 @@ article {
   right: 20px;
 }
 h2 {
+  padding-right: 24px;
+  line-height: 1.35;
   margin: 0 0 18px;
 }
 p {
   font-size: 14px;
   line-height: 1.8;
   color: #44616a;
+}
+.option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 42px;
+  height: auto;
 }
 .option,
 .done {
@@ -319,7 +369,7 @@ p {
 dl {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 12px;
+  gap: 12px 8px;
   font-size: 14px;
 }
 dd {
@@ -353,6 +403,15 @@ code {
     padding: 0 10px;
     gap: 5px;
     height: 37px;
+  }
+  .language {
+    height: 37px;
+    width: 37px;
+    padding: 0;
+  }
+  .language span,
+  .language svg:last-of-type {
+    display: none;
   }
   .network span,
   .marker {
@@ -395,28 +454,64 @@ code {
     gap: 4px;
     border-radius: 19px;
   }
+  article {
+    padding: 22px;
+  }
+  .summary strong {
+    line-height: 1.35;
+  }
   .summary {
+    white-space: normal;
     font-size: 14px;
     min-width: 0;
     margin-right: auto;
   }
   .summary small {
+    line-height: 1.3;
     font-size: 11px;
   }
   .tray .dark {
     height: 40px;
   }
 }
+@media (max-width: 440px) {
+  header {
+    gap: 4px;
+    padding-inline: 12px;
+  }
+  .network {
+    padding-inline: 7px;
+  }
+  .wallet {
+    padding-inline: 8px;
+  }
+  .wallet svg {
+    width: 16px;
+  }
+}
+@media (max-width: 389px) {
+  .wallet span {
+    display: none;
+  }
+  .wallet {
+    width: 38px;
+  }
+  .tray .dark svg {
+    display: none;
+  }
+  .tray .dark,
+  .tray .ghost {
+    padding-inline: 7px;
+  }
+}
 @media (max-width: 370px) {
   .network {
+    width: 37px;
     font-size: 0;
     gap: 0;
   }
   .summary small {
     font-size: 10px;
-  }
-  .tray button {
-    padding: 0 6px;
   }
 }
 @media (max-height: 600px) {

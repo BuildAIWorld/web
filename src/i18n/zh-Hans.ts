@@ -1,0 +1,65 @@
+import type { Messages } from './en.js'
+
+export const zhHans: Messages = {
+  title: '探索世界',
+  language: '语言',
+  auto: '跟随浏览器',
+  island: '极光岛',
+  continent: 'VARA 大陆',
+  map: '极光岛三维预览，拖动旋转，点击边缘网格多选',
+  preview: '沙盘预览',
+  sessions: (n) => n.toLocaleString('zh-Hans') + ' 个连接',
+  reconnecting: '正在重连',
+  loadFailed: '地图加载失败，请检查 API 服务和 WebGL 支持。',
+  reload: '重新加载',
+  loading: '正在生成岛屿',
+  controls: '地图控制',
+  grid: '显示网格',
+  reset: '回到初始视角',
+  zoomIn: '放大',
+  zoomOut: '缩小',
+  clear: '清空',
+  close: '关闭',
+  explore: '探索新地块',
+  selected: (n) => '已选择 ' + n.toLocaleString('zh-Hans') + ' 个地块',
+  hint: '点选带 + 的网格，可多选',
+  gridOff: '打开网格后可选地',
+  estimate: '查看预估',
+  select: '选择地块',
+  network: 'Vara 网络',
+  offline: '离线',
+  connecting: '连接中…',
+  readOnly: '只读连接',
+  height: '最终确认高度',
+  currency: '原生货币',
+  checked: '查询时间',
+  hash: '最终确认区块哈希',
+  unavailable: 'RPC 暂不可用，仍可使用本地沙盘。',
+  refresh: '刷新状态',
+  guide: '探索说明',
+  guideTitle: '探索极光岛',
+  instructions:
+    '左右拖动旋转视角，滚轮缩放。点击带 + 的相邻网格选地，再次点击取消。也可以在下方选择坐标。',
+  rules: (country, token, native) =>
+    '示例国家 ' +
+    country +
+    ' 使用 ' +
+    token +
+    ' 结算建造与商品，探索用 ' +
+    native +
+    '。岛屿、费率与地块均为演示数据，未接入资产合约。',
+  connect: '连接钱包',
+  current: '当前账户',
+  privacy: '仅在此浏览器读取公开地址，不请求签名，不代表已登录或持有护照。',
+  disconnect: '断开本地连接',
+  retryWallet: '请等待 Vara 连接恢复后重试。',
+  noWallet: '未检测到兼容插件。请启用 SubWallet、Talisman 或 Polkadot.js 后刷新。',
+  noAccounts: '没有可用账户，请检查插件的网络与授权。',
+  denied: '未能读取账户，请在钱包中确认授权。',
+  review: '选地预览',
+  simulation: '仅供模拟，不会冻结资金或提交交易。',
+  rates: '可占有地 / 公共地',
+  limit: '预冻结上限',
+  refund: (amount) => '按示例规则，公共格退回 ' + amount + '，未胜出全退。网络费另计。',
+  back: '返回地图',
+}

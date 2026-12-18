@@ -15,6 +15,8 @@ import {
   MapPin,
   LoaderCircle,
   RefreshCw,
+  Languages,
+  ChevronDown,
 } from 'lucide-react'
 import {
   key,
@@ -25,6 +27,8 @@ import {
 } from '@myaiworld/protocol'
 import { accounts, walletNames, type Account } from './wallet'
 import type { island } from './island'
+import { names } from './i18n'
+import { useLanguage } from './i18n/useLanguage'
 import './style.css'
 
 async function read<T>(path: string): Promise<T> {
@@ -65,16 +69,17 @@ function usePresence() {
 }
 
 function App() {
+  const { t, locale, choice, change } = useLanguage()
   const sessions = usePresence()
   const [world, setWorld] = useState<World>()
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
   const [chain, setChain] = useState<NetworkStatus | null>()
   const [selection, select] = useState<string[]>([])
   const [grid, setGrid] = useState(true)
   const [panel, show] = useState<'wallet' | 'review' | 'network' | 'guide' | null>(null)
   const [account, connect] = useState<Account>()
   const [list, setList] = useState<Account[]>([])
-  const [walletError, warn] = useState('')
+  const [walletError, warn] = useState<'denied' | 'noAccounts' | null>(null)
   const [busy, setBusy] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const ref = useRef<ReturnType<typeof island> | null>(null)
@@ -101,7 +106,7 @@ function App() {
       })
       .catch((e) => {
         console.error(e)
-        setError('地图加载失败，请检查 API 服务和 WebGL 支持。')
+        setError(true)
       })
     return () => {
       stop = true
@@ -118,103 +123,119 @@ function App() {
   }, [panel])
   async function chooseWallet(name: string) {
     if (!chain) return
-    warn('')
+    warn(null)
     setBusy(true)
     try {
       const result = await accounts(name, chain.genesisHash)
       setList(result)
-      if (!result.length) warn('没有可用账户，请检查插件的网络与授权。')
+      if (!result.length) warn('noAccounts')
     } catch {
-      warn('未能读取账户，请在钱包中确认授权。')
+      warn('denied')
     } finally {
       setBusy(false)
     }
   }
   const count = selection.length
   const fees = world && previewFees(world.fees, selection)
-  const limit = world && fees && fees.maximum + ' ' + world.fees.symbol
+  const limit = world && fees && fees.maximum.toLocaleString(locale) + ' ' + world.fees.symbol
   return (
     <main>
-      <canvas aria-label="极光岛三维预览，拖动旋转，点击边缘网格多选" ref={canvas} />
+      <canvas aria-label={t.map} ref={canvas} />
       <header>
         <div className="brand">
-          <img src="/logo.svg" width="36" />
+          <img src="/logo.svg" width="36" alt="" />
           MyAIWorld
         </div>
+        <label className="language" title={t.language}>
+          <Languages aria-hidden="true" />
+          <span>{names[locale]}</span>
+          <ChevronDown aria-hidden="true" />
+          <select aria-label={t.language} value={choice} onChange={(e) => change(e.target.value)}>
+            <option value="auto">{t.auto}</option>
+            {Object.entries(names).map(([id, label]) => (
+              <option lang={id} key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button className="network" onClick={() => show('network')}>
           <i className={chain ? 'live' : ''} />
           Vara{' '}
           <span>
             {chain
-              ? '#' + chain.finalizedHeight.toLocaleString('en-US')
+              ? '#' + chain.finalizedHeight.toLocaleString(locale)
               : chain === null
-                ? '离线'
-                : '连接中'}
+                ? t.offline
+                : t.connecting}
           </span>
         </button>
         <button
-          className="dark"
+          className="dark wallet"
+          aria-label={account ? t.current : t.connect}
           onClick={() => {
-            warn('')
+            warn(null)
             setList([])
             show('wallet')
           }}
         >
           <Wallet />
-          {account ? account.address.slice(0, 5) + '…' + account.address.slice(-4) : '连接钱包'}
+          <span>
+            {account ? account.address.slice(0, 5) + '…' + account.address.slice(-4) : t.connect}
+          </span>
         </button>
       </header>
       <aside>
         <div className="eyebrow">
-          <Globe2 /> VARA 大陆 <span>/</span> {world?.country.name.toUpperCase() || '…'}
+          <Globe2 /> {t.continent} <span>/</span> {world?.country.name.toUpperCase() || '…'}
         </div>
         <h1>
-          极光岛
-          <button className="ghost" aria-label="探索说明" onClick={() => show('guide')}>
+          {t.island}
+          <button className="ghost" aria-label={t.guide} onClick={() => show('guide')}>
             <Info />
           </button>
         </h1>
         <div className="meta">
-          <b>沙盘预览</b>
+          <b>{t.preview}</b>
           <UsersRound />
-          {sessions ? sessions + ' 个连接' : '正在重连'}
+          {sessions ? t.sessions(sessions) : t.reconnecting}
         </div>
       </aside>
       {!ready && (
         <div className="loading">
           {error ? (
             <>
-              <p>{error}</p>
+              <p>{t.loadFailed}</p>
               <button onClick={() => location.reload()}>
                 <RefreshCw />
-                重新加载
+                {t.reload}
               </button>
             </>
           ) : (
             <>
               <LoaderCircle className="spin" />
-              正在生成岛屿
+              {t.loading}
             </>
           )}
         </div>
       )}
-      <nav aria-label="地图控制">
+      <nav aria-label={t.controls}>
         <button
-          aria-label="显示网格"
+          aria-label={t.grid}
           aria-pressed={grid}
-          title="显示网格"
+          title={t.grid}
           onClick={() => setGrid(!grid)}
         >
           <Layers />
         </button>
-        <button aria-label="回到初始视角" title="回到初始视角" onClick={() => ref.current?.reset()}>
+        <button aria-label={t.reset} title={t.reset} onClick={() => ref.current?.reset()}>
           <RotateCcw />
         </button>
         <div className="zoom">
-          <button aria-label="放大" onClick={() => ref.current?.scale(1.15)}>
+          <button aria-label={t.zoomIn} onClick={() => ref.current?.scale(1.15)}>
             <Plus />
           </button>
-          <button aria-label="缩小" onClick={() => ref.current?.scale(1 / 1.15)}>
+          <button aria-label={t.zoomOut} onClick={() => ref.current?.scale(1 / 1.15)}>
             <Minus />
           </button>
         </div>
@@ -224,51 +245,52 @@ function App() {
           <MapPin />
         </div>
         <div className="summary">
-          <strong>{count ? '已选择 ' + count + ' 个地块' : '探索新地块'}</strong>
-          <small>
-            {count ? '预冻结上限 ' + limit : grid ? '点选带 + 的网格，可多选' : '打开网格后可选地'}
-          </small>
+          <strong>{count ? t.selected(count) : t.explore}</strong>
+          <small>{count ? t.limit + ' ' + limit : grid ? t.hint : t.gridOff}</small>
         </div>
         {count > 0 && (
           <button className="ghost" onClick={() => select([])}>
-            清空
+            {t.clear}
           </button>
         )}
         <button className="dark" disabled={!ready} onClick={() => show('review')}>
-          {count ? '查看预估' : '选择地块'}
+          {count ? t.estimate : t.select}
           <ChevronRight />
         </button>
       </section>
       <dialog
         ref={dialog}
+        aria-labelledby="dialog-title"
         onCancel={() => show(null)}
         onClick={(e) => {
           if (e.target === dialog.current) show(null)
         }}
       >
         <article>
-          <button aria-label="关闭" className="close ghost" onClick={() => show(null)}>
+          <button aria-label={t.close} className="close ghost" onClick={() => show(null)}>
             <X />
           </button>
           {panel === 'network' && (
             <>
-              <h2>Vara 网络</h2>
+              <h2 id="dialog-title">{t.network}</h2>
               {chain ? (
                 <>
-                  <p>只读连接 · {chain.name}</p>
+                  <p>
+                    {t.readOnly} · {chain.name}
+                  </p>
                   <dl>
-                    <dt>最终确认高度</dt>
-                    <dd>{chain.finalizedHeight}</dd>
-                    <dt>原生货币</dt>
+                    <dt>{t.height}</dt>
+                    <dd>{chain.finalizedHeight.toLocaleString(locale)}</dd>
+                    <dt>{t.currency}</dt>
                     <dd>{chain.symbol}</dd>
-                    <dt>查询时间</dt>
-                    <dd>{new Date(chain.checkedAt).toLocaleTimeString()}</dd>
+                    <dt>{t.checked}</dt>
+                    <dd>{new Date(chain.checkedAt).toLocaleTimeString(locale)}</dd>
                   </dl>
-                  <small>最终确认区块哈希</small>
+                  <small>{t.hash}</small>
                   <code>{chain.finalizedHash}</code>
                 </>
               ) : (
-                <p>{chain === null ? 'RPC 暂不可用，仍可使用本地沙盘。' : '正在连接…'}</p>
+                <p>{chain === null ? t.unavailable : t.connecting}</p>
               )}
               <button
                 onClick={() => {
@@ -277,31 +299,24 @@ function App() {
                 }}
               >
                 <RefreshCw />
-                刷新状态
+                {t.refresh}
               </button>
             </>
           )}
           {panel === 'guide' && (
             <>
-              <h2>探索极光岛</h2>
-              <p>
-                左右拖动旋转视角，滚轮缩放。点击带 +
-                的相邻网格选地，再次点击取消。也可以在下方选择坐标。
-              </p>
-              <p>
-                本地示例国家 {world?.country.name} 使用 {world?.country.token}{' '}
-                结算建造与商品，探索用 {world?.fees.symbol}
-                。岛屿、费率与地块均为演示数据，未接入资产合约。
-              </p>
+              <h2 id="dialog-title">{t.guideTitle}</h2>
+              <p>{t.instructions}</p>
+              <p>{world && t.rules(world.country.name, world.country.token, world.fees.symbol)}</p>
               <button className="dark" onClick={() => show('review')}>
-                选择地块
+                {t.select}
               </button>
             </>
           )}
           {panel === 'wallet' && (
             <>
-              <h2>{account ? '当前账户' : '连接钱包'}</h2>
-              <p>仅在此浏览器读取公开地址，不请求签名，不代表已登录或持有护照。</p>
+              <h2 id="dialog-title">{account ? t.current : t.connect}</h2>
+              <p>{t.privacy}</p>
               {account ? (
                 <>
                   <code>{account.address}</code>
@@ -311,7 +326,7 @@ function App() {
                       show(null)
                     }}
                   >
-                    断开本地连接
+                    {t.disconnect}
                   </button>
                 </>
               ) : list.length ? (
@@ -328,7 +343,7 @@ function App() {
                   </button>
                 ))
               ) : !chain ? (
-                <p>请等待 Vara 连接恢复后重试。</p>
+                <p>{t.retryWallet}</p>
               ) : walletNames().length ? (
                 walletNames().map((name) => (
                   <button
@@ -342,15 +357,17 @@ function App() {
                   </button>
                 ))
               ) : (
-                <p>未检测到兼容插件。请启用 SubWallet、Talisman 或 Polkadot.js 后刷新。</p>
+                <p>{t.noWallet}</p>
               )}
-              {walletError && <p>{walletError}</p>}
+              {walletError && <p>{t[walletError]}</p>}
             </>
           )}
           {panel === 'review' && (
             <>
-              <h2>选地预览</h2>
-              <p>已选 {count} 格 · 仅供模拟，不会冻结资金或提交交易。</p>
+              <h2 id="dialog-title">{t.review}</h2>
+              <p>
+                {t.selected(count)} · {t.simulation}
+              </p>
               <div className="cells">
                 {world?.frontier.map((c) => (
                   <button
@@ -363,16 +380,18 @@ function App() {
                 ))}
               </div>
               <dl>
-                <dt>可占有地 / 公共地</dt>
+                <dt>{t.rates}</dt>
                 <dd>
-                  {world?.fees.privateCell} / {world?.fees.publicCell} {world?.fees.symbol}
+                  {world?.fees.privateCell.toLocaleString(locale)} /{' '}
+                  {world?.fees.publicCell.toLocaleString(locale)} {world?.fees.symbol}
                 </dd>
-                <dt>预冻结上限</dt>
+                <dt>{t.limit}</dt>
                 <dd>{limit}</dd>
               </dl>
               <small>
-                按示例规则，公共格退回 {fees?.publicRefund} {world?.fees.symbol}
-                ，未胜出全退。网络费另计。
+                {fees &&
+                  world &&
+                  t.refund(fees.publicRefund.toLocaleString(locale) + ' ' + world.fees.symbol)}
               </small>
               <button
                 className="dark done"
@@ -382,7 +401,7 @@ function App() {
                 }}
               >
                 <Check />
-                返回地图
+                {t.back}
               </button>
             </>
           )}

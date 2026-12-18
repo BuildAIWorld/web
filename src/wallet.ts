@@ -18,7 +18,7 @@ export function walletNames() {
 // Ask for public accounts only, on an explicit user action. Never request signing.
 export async function accounts(name: string, genesisHash: string): Promise<Account[]> {
   const source = window.injectedWeb3?.[name]
-  if (!source) throw Error('插件未就绪')
+  if (!source) throw Error('WALLET_UNAVAILABLE')
   const extension = await source.enable('MyAIWorld')
   const result = await extension.accounts.get()
   return result.filter((a) => a.address && (!a.genesisHash || a.genesisHash === genesisHash))
