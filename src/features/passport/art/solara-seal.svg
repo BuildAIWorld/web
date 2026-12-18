@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#803444" viewBox="0 0 142 104">
+<defs><path id="ap4-pine" fill="currentColor" d="M0 0L-7 23L-3 21L-12 38L-5 35L-16 53L-9 50L-19 67L-2 65V75H2V65L19 67L9 50L16 53L5 35L12 38L3 21L7 23Z" />
+<path id="ap4-compass" fill="currentColor" d="M0-21L3-5L10-10L5-3L18 0L5 3L10 10L3 5L0 21L-3 5L-10 10L-5 3L-18 0L-5-3L-10-10L-3-5Z" />
+<symbol id="ap4-sun" viewBox="0 0 240 192">
+<g stroke="currentColor" fill="none">
+<path transform="rotate(-90 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-85 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-80 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-75 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-70 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-65 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-60 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-55 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-50 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-45 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-40 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-35 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-30 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-25 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-20 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-15 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(-10 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(-5 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(0 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(5 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(10 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(15 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(20 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(25 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(30 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(35 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(40 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(45 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(50 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(55 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(60 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(65 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(70 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(75 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path transform="rotate(80 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(85 120 110)" stroke-width="1.15" d="M120 68V22" />
+<path transform="rotate(90 120 110)" stroke-width="2.1" d="M120 68V10" />
+<path d="M12 111Q61 91 115 115T228 111M20 119Q69 100 115 123T220 120M30 128Q71 110 116 132T210 130M46 139Q76 121 118 142T194 141M62 150Q79 132 119 151T178 152M82 161Q102 150 120 162T158 162" stroke-width="2" />
+</g>
+<path fill="currentColor" d="M83 104A37 37 0 0 1 157 117Q138 123 107 110Q96 106 83 104Z" />
+<use href="#ap4-compass" transform="translate(120 181) scale(.42)" />
+</symbol>
+</defs>
+
+<g stroke="currentColor" fill="none"><ellipse cx="71" cy="52" rx="67" ry="48" stroke-width="2.8"/><ellipse cx="71" cy="52" rx="63" ry="44"/></g>
+<use href="#ap4-sun" x="42" y="9" width="58" height="46"/>
+<g fill="currentColor" text-anchor="middle"><text x="72" y="66" font-family="Georgia,serif" font-size="18" letter-spacing="2">SOLARA</text><text x="71" y="81" font-size="10" letter-spacing="1.25">VARA · ISSUED</text></g></svg>

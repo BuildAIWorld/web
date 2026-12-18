@@ -1,137 +1,156 @@
 import { useEffect, useRef, useState } from 'react'
-import type { NetworkStatus, World } from '@myaiworld/protocol'
-import { landMap } from '@myaiworld/game-core'
+import { holdings, key, landMap } from '@myaiworld/game-core'
 import { useLand } from '../features/land/useLand'
 import { usePlayer } from '../features/auth/usePlayer'
-import { read, usePresence } from './network'
-import type { SceneControls, MountScene } from './scene'
+import { useAtlas, useNetwork } from '../features/world/useAtlas'
+import { usePresence } from './network'
+import { cameraView } from './routes'
+import type { useRoute } from './useRoute'
+import type { SceneControls, MountScene, MountAtlas } from './scene'
 
-export function useGame(loadScene: () => Promise<MountScene>) {
+export function useGame(
+  loadScene: () => Promise<MountScene>,
+  loadAtlas: () => Promise<MountAtlas>,
+  navigation: ReturnType<typeof useRoute>,
+) {
   const sessions = usePresence()
-  const [country, setCountry] = useState('aurora')
-  const [demo, setDemo] = useState<World>()
-  const [entered, setEntered] = useState<string>()
-  const [error, setError] = useState(false)
-  const [chain, setChain] = useState<NetworkStatus | null>()
+  const { config, chain, reconnect } = useNetwork()
+  const { route, navigate, locate, path } = navigation
+  const wallet = usePlayer(chain)
+  const { country, plot: focused } = route
+  const atlas = useAtlas(config, chain, wallet.player, country)
+  const active = !!atlas.country?.passport && !!wallet.player
+  const land = useLand(wallet.player, country ?? '', active)
+  const snapshot = land.live?.state ?? atlas.snapshot
+  const world =
+    snapshot && atlas.country ? { country: atlas.country, ...landMap(snapshot) } : undefined
   const [selection, select] = useState<string[]>([])
   const [grid, setGrid] = useState(true)
-  const wallet = usePlayer(chain)
-  const active = !!entered && wallet.player?.address === entered && demo?.environment === 'dev'
-  const land = useLand(wallet.player, country, active)
-  const snapshot = land.live?.state
-  const world = demo && snapshot ? { ...demo, ...landMap(snapshot) } : demo
-  const account = wallet.player ?? wallet.account
+  const [error, fail] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const ref = useRef<SceneControls | null>(null)
-  const [ready, setReady] = useState(false)
-  const locked = useRef(false)
-  locked.current = active && (!snapshot || !!snapshot.pending.length || land.error)
-  const cap = useRef(Infinity)
-  cap.current = snapshot?.batch ?? Infinity
+  const [mounted, setScene] = useState<{ controls: SceneControls; id: string }>()
+  const sceneId = snapshot ? [atlas.scope, country, snapshot.round, active].join('/') : undefined
+  const scene = mounted && mounted.id === sceneId ? mounted.controls : undefined
+  const plot = snapshot?.plots.find((p) => key(p) === focused)
+  const site = snapshot?.stock?.sites.find((p) => key(p) === focused)
+  const limit = useRef(0)
+  limit.current = active && snapshot && !snapshot.pending.length && !land.error ? snapshot.batch : 0
   function toggle(id: string) {
-    if (locked.current) return
+    if (!limit.current) return
+    locate(undefined)
     select((current) =>
       current.includes(id)
         ? current.filter((x) => x !== id)
-        : current.length < cap.current
+        : current.length < limit.current
           ? [...current, id]
           : current,
     )
   }
-  const continent = world?.continent
-  function refresh() {
-    if (!continent) return
-    read<NetworkStatus>('networks/' + continent)
-      .then(setChain)
-      .catch(() => setChain(null))
-  }
   useEffect(() => {
-    refresh()
-    const timer = setInterval(refresh, 20000)
-    return () => clearInterval(timer)
-  }, [continent])
+    setGrid(true)
+  }, [country, atlas.scope])
   useEffect(() => {
-    let stop = false
-    setReady(false)
-    setError(false)
-    setDemo(undefined)
-    read<World>('world?country=' + encodeURIComponent(country))
-      .then((data) => {
-        if (!stop) setDemo(data)
-      })
-      .catch(() => {
-        if (!stop) setError(true)
-      })
-    return () => {
-      stop = true
-    }
-  }, [country])
-  useEffect(() => {
-    if (!demo || demo.country.id !== country) return
-    let stop = false
-    setReady(false)
+    let stopped = false,
+      instance: SceneControls | undefined
     select([])
-    const map = snapshot ? landMap(snapshot) : demo
+    fail(false)
+    setScene(undefined)
+    if (!sceneId || !snapshot || !world) return
     loadScene()
       .then((mount) => {
-        if (stop || !canvas.current) return
-        ref.current = mount(
+        if (stopped || !canvas.current) return
+        instance = mount(
           canvas.current,
           {
-            explored: map.explored,
-            frontier: map.frontier,
+            explored: world.explored,
+            frontier: active ? world.frontier : [],
             region: country,
-            plots: snapshot?.plots,
+            plots: snapshot.plots.map(({ x, z, elevation, private: isPrivate }) => ({
+              x,
+              z,
+              elevation,
+              private: isPrivate,
+            })),
           },
           toggle,
+          locate,
+          (view) => {
+            try {
+              sessionStorage.setItem(atlas.scope + location.pathname, JSON.stringify(view))
+            } catch {}
+          },
         )
-        setReady(true)
+        setScene({ controls: instance, id: sceneId })
       })
       .catch(() => {
-        if (!stop) setError(true)
+        if (!stopped) fail(true)
       })
     return () => {
-      stop = true
-      ref.current?.dispose()
-      ref.current = null
+      stopped = true
+      instance?.dispose()
     }
-    // A finalized round is immutable. Polling the block height must not reset the camera.
-  }, [demo, country, loadScene, snapshot?.round])
+    // The map is immutable within a finalized round. Stock and camera change independently.
+  }, [sceneId, loadScene])
   useEffect(() => {
-    if (!wallet.player) setEntered(undefined)
-  }, [wallet.player])
+    scene?.update(selection, grid)
+  }, [scene, selection, grid])
   useEffect(() => {
-    ref.current?.update(selection, grid)
-  }, [selection, grid, ready])
-
+    if (!scene || !snapshot) return
+    scene.resources(
+      snapshot.stock && !land.error && !atlas.failed
+        ? snapshot.stock.sites.map(({ x, z, wood, ore }) => ({ x, z, wood, ore }))
+        : [],
+    )
+    const group = plot
+      ? holdings(snapshot).find((g) => g.some((p) => key(p) === focused))
+      : undefined
+    scene.focus(plot ? focused : undefined, group?.map(key) ?? (plot ? [key(plot)] : []))
+  }, [scene, snapshot, land.error, atlas.failed, plot, focused])
+  useEffect(() => {
+    if (!scene) return
+    try {
+      const view = cameraView(sessionStorage.getItem(atlas.scope + path))
+      if (view) scene.restore(view)
+    } catch {}
+  }, [scene, path, atlas.scope])
+  function reset() {
+    locate(undefined)
+    scene?.reset()
+  }
+  const retry = () => {
+    reconnect()
+    atlas.refresh()
+    land.refresh()
+  }
   return {
+    loadAtlas,
+    path,
+    route,
+    navigate,
+    config,
+    atlas,
     land,
+    snapshot,
+    locate,
+    plot,
+    site,
     sessions,
     world,
     chain,
     selection,
     grid,
     wallet,
-    account,
+    account: wallet.player ?? wallet.account,
     canvas,
-    ready,
-    error,
+    ready: !!scene,
+    error: error || land.error || atlas.failed,
     toggle,
     clear: () => select([]),
-    enter(id: string) {
-      select([])
-      setGrid(true)
-      ref.current?.reset()
-      setCountry(id)
-      setEntered(wallet.player?.address)
-    },
     setGrid,
-    preview: () => setEntered(undefined),
-    reset: () => ref.current?.reset(),
-    scale: (factor: number) => ref.current?.scale(factor),
-    reconnect: () => {
-      setChain(undefined)
-      refresh()
-    },
+    reset,
+    scale: (factor: number) => scene?.scale(factor),
+    reconnect,
+    retry,
   }
 }
+export type Game = ReturnType<typeof useGame>

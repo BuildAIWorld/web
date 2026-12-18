@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, RefreshCw, Wallet } from 'lucide-react'
+import { ArrowLeft, MapPin, RefreshCw, Wallet } from 'lucide-react'
 import type { LandQuote, Plot } from '@myaiworld/protocol'
 import { key } from '@myaiworld/game-core'
 import type { useGame } from '../../app/useGame'
@@ -14,17 +14,23 @@ export function LandPanel({
   game,
   locale,
   close,
+  initial,
+  section: initialSection,
 }: {
   game: ReturnType<typeof useGame>
   locale: Locale
   close: () => void
+  initial?: string
+  section?: 'mine' | 'gather'
 }) {
   const t = landCopy[locale],
     common = messages[locale]
   const { land, world, wallet, selection, clear, toggle } = game
   const live = land.live
-  const [section, show] = useState<'land' | 'mine' | 'gather'>('land')
-  const [parcel, selectParcel] = useState('')
+  const [section, show] = useState<'land' | 'mine' | 'gather'>(
+    initialSection ?? (initial ? 'gather' : 'land'),
+  )
+  const [parcel, selectParcel] = useState(initial ?? '')
   const [quote, setQuote] = useState<{ offer: LandQuote; round: number; cells: string }>()
   const [phase, stage] = useState<'loading' | 'signing' | 'joining' | 'failed'>()
   const busy = !!phase && phase !== 'failed'
@@ -45,20 +51,32 @@ export function LandPanel({
         <button
           className="ghost option"
           onClick={() => {
-            game.preview()
+            game.navigate('/vara')
             close()
           }}
         >
-          {t.preview}
+          {common.continent}
         </button>
       </>
     )
+  function locate(id: string) {
+    game.locate(id)
+    close()
+  }
   function gather(id: string) {
     selectParcel(id)
     show('gather')
   }
   if (section === 'mine')
-    return <Holdings state={live.state} locale={locale} back={() => show('land')} gather={gather} />
+    return (
+      <Holdings
+        locate={locate}
+        state={live.state}
+        locale={locale}
+        back={() => show('land')}
+        gather={gather}
+      />
+    )
   if (section === 'gather')
     return (
       <GatherPanel
@@ -273,6 +291,14 @@ export function LandPanel({
           </p>
           {s.plots.map((p) => (
             <div className="plot" key={key(p)}>
+              <button
+                className="map-link"
+                aria-label={t.locate + ' ' + key(p)}
+                title={t.locate}
+                onClick={() => locate(key(p))}
+              >
+                <MapPin />
+              </button>
               <b>{key(p)}</b> {plotInfo(p)}
               <small title={p.discoverer}>
                 #{p.round} · {p.discoverer.slice(0, 10)}…{p.discoverer.slice(-6)}
@@ -286,11 +312,11 @@ export function LandPanel({
           className="ghost option"
           disabled={busy}
           onClick={() => {
-            game.preview()
+            game.navigate('/vara')
             close()
           }}
         >
-          {t.preview}
+          {common.continent}
         </button>
       )}
     </div>

@@ -62,6 +62,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
     try {
       await offer.quote.submit(wallet.connection, () => stage('waiting'))
       stage('confirmed')
+      live.sync()
     } catch {
       stage('failed')
     }

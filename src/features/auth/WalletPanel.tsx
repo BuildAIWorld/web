@@ -1,42 +1,27 @@
-import { BadgeCheck, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
-import type { Messages } from '../../i18n/en'
+import { ChevronRight, ShieldCheck } from 'lucide-react'
+import { messages, type Locale } from '../../i18n'
+import { accountCopy } from './copy'
 import type { usePlayer } from './usePlayer'
+
 export function WalletPanel({
-  t,
   state,
+  locale,
   online,
-  passports,
-  label,
+  close,
 }: {
-  t: Messages
   state: ReturnType<typeof usePlayer>
+  locale: Locale
   online: boolean
-  passports: () => void
-  label: string
+  close: () => void
 }) {
-  const { player, account, busy, error, names, connection, choose, select, login, logout, clear } =
-    state
+  const t = messages[locale],
+    u = accountCopy[locale]
+  const { account, busy, error, names, connection, choose, select, login, clear } = state
   return (
     <>
-      <h2 id="dialog-title">{player ? t.signedIn : account ? t.current : t.connect}</h2>
-      {player ? (
-        <>
-          <div className="player-id">
-            <BadgeCheck />
-            World ID <strong>{player.worldId}</strong>
-          </div>
-          <code>{player.address}</code>
-          <p>{t.passportHint}</p>
-          <button className="dark option" disabled={busy || !online} onClick={passports}>
-            {label}
-            <ChevronRight />
-          </button>
-          <button className="option" disabled={busy} onClick={logout}>
-            <LogOut />
-            {t.logout}
-          </button>
-        </>
-      ) : account ? (
+      <h2 id="dialog-title">{account ? t.current : t.connect}</h2>
+      {!account && !connection && <p>{u.visitor}</p>}
+      {account ? (
         <>
           <code>{account.address}</code>
           <p>{online ? t.proof : t.retryWallet}</p>
@@ -74,6 +59,11 @@ export function WalletPanel({
         </>
       ) : (
         <p>{t.noWallet}</p>
+      )}
+      {!account && !connection && (
+        <button className="option ghost" onClick={close}>
+          {u.explore}
+        </button>
       )}
       {error && <p role="alert">{t[error]}</p>}
     </>

@@ -1,0 +1,79 @@
+.folio .proof {
+  max-height: calc(94dvh - 160px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  color: #47636a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.folio .proof h3 {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--passport-paper);
+  color: var(--passport-ink);
+  padding: 10px 14px;
+  margin: 0;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.folio .proof h3 span {
+  color: var(--passport-accent);
+  font:
+    700 15px ui-monospace,
+    monospace;
+}
+.folio .proof h4 {
+  margin: 11px 0 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #d8e4e3;
+  color: var(--passport-accent);
+  font-size: 14px;
+}
+.folio .proof dl {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  font-size: inherit;
+  gap: 6px;
+  margin: 7px 0 0;
+}
+.folio .proof dd {
+  color: #173b42;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+.folio .identifier {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+.folio .identifier button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--passport-accent);
+  background: var(--passport-paper);
+}
+.folio .identifier button:hover {
+  box-shadow: inset 0 0 0 1px var(--passport-accent);
+}
+.folio .identifier [role='alert'] {
+  grid-column: 1/-1;
+}
+.folio .identifier code {
+  color: #173b42;
+  background: none;
+  padding: 0;
+  margin: 2px 0 0;
+  font:
+    500 12px/1.36 ui-monospace,
+    monospace;
+  user-select: all;
+  word-break: break-all;
+}

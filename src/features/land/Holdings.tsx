@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, MapPin } from 'lucide-react'
 import { holdings, key } from '@myaiworld/game-core'
 import type { LandSnapshot, Plot } from '@myaiworld/protocol'
 import type { Locale } from '../../i18n'
@@ -34,11 +34,13 @@ export function Holdings({
   locale,
   back,
   gather,
+  locate,
 }: {
   state: LandSnapshot
   locale: Locale
   back: () => void
   gather: (id: string) => void
+  locate: (id: string) => void
 }) {
   const t = landCopy[locale]
   const groups = holdings(state)
@@ -90,6 +92,10 @@ export function Holdings({
             )}
           </dl>
           <small>{t.edges}</small>
+          <button className="option" onClick={() => locate(key(plot))}>
+            <MapPin />
+            {t.locate}
+          </button>
           {site ? (
             <button className="option dark" onClick={() => gather(key(plot))}>
               {t.gather}

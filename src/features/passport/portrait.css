@@ -1,0 +1,19 @@
+.character {
+  width: 100%;
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background-color: #deece7;
+  color: #1f5755;
+}
+header .resident .character {
+  width: 30px;
+  border-radius: 50%;
+}
+@media (max-width: 375px) {
+  header .resident .character {
+    width: 22px;
+  }
+}

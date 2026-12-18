@@ -1,5 +1,4 @@
-.country,
-.book {
+.country {
   --accent: #116856;
   --tint: #d6f5e7;
   color: #143837;
@@ -25,8 +24,7 @@
   background: var(--tint);
   border-color: var(--accent);
 }
-.country > svg:first-child,
-.book svg {
+.country > svg:first-child {
   width: 42px;
   height: 42px;
   padding: 9px;
@@ -51,36 +49,10 @@
   display: block;
   margin-top: 5px;
 }
-.book {
-  padding: 18px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.book div,
-.verified,
-.avatars,
 .consent {
   display: flex;
   align-items: center;
   gap: 9px;
-}
-.book div + div,
-.book p {
-  margin-top: 12px;
-}
-.book div:first-child {
-  border-bottom: 1px dashed #183b3940;
-  padding-bottom: 12px;
-  color: var(--accent);
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-.book span {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-}
-.book strong {
-  font-size: 20px;
 }
 .passports fieldset {
   padding: 0;
@@ -91,18 +63,77 @@
   font-weight: 600;
 }
 .avatars {
-  margin: 8px 0 14px;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 7px;
+  margin: 10px 0 18px;
 }
 .avatars button {
-  flex: 1;
-}
-.avatars svg {
-  width: 23px;
-  height: 23px;
+  position: relative;
+  aspect-ratio: 1;
+  height: auto;
+  width: 100%;
+  padding: 0;
+  border-radius: 10px;
 }
 .avatars [aria-pressed='true'] {
-  background: var(--dark);
+  outline: 2px solid #126658;
+  outline-offset: 2px;
+}
+.avatars [aria-pressed='true']:after {
+  content: '✓';
+  background: #126658;
   color: white;
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+.avatars button:focus-visible {
+  outline: 3px solid #d57501;
+}
+.passports fieldset small {
+  float: right;
+  color: #526c71;
+}
+.passports .issuance-hint {
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.5;
+}
+dialog:has(.passports) {
+  width: min(464px, 95vw);
+  max-height: 94dvh;
+  overflow-anchor: none;
+}
+dialog:has(.passports) article {
+  padding: 20px 24px;
+}
+.passports h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+  padding-right: 32px;
+}
+dialog:has(.passports) .close {
+  top: 12px;
+  right: 12px;
+}
+.passports .option {
+  margin-top: 10px;
+}
+@media (max-width: 440px) {
+  .avatars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+    max-width: 264px;
+    margin-inline: auto;
+  }
+  dialog:has(.passports) article {
+    padding: 16px;
+  }
 }
 .passports input:not([type='checkbox']) {
   display: block;
@@ -128,8 +159,7 @@
   height: 16px;
   flex: none;
 }
-.passports [role='status'],
-.verified {
+.passports [role='status'] {
   color: #096454;
   font-weight: 600;
   justify-content: center;

@@ -1,0 +1,323 @@
+.folio {
+  --passport-accent: #125452;
+  --passport-paper: #e1efe6;
+  --passport-ink: #143939;
+  --passport-muted: #3c6461;
+  --gold: #eed49e;
+  margin: 0 auto;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+}
+.folio[data-design='solara'] {
+  --passport-accent: #803444;
+  --passport-paper: #f8ecda;
+  --passport-ink: #4e2820;
+  --passport-muted: #844939;
+  --gold: #f1c892;
+}
+
+.folio .binder {
+  position: relative;
+  width: min(98%, max(264px, calc((94dvh - 216px) * 0.71)), 386px);
+  aspect-ratio: 125/176;
+  margin: 20px auto 0;
+  container-type: inline-size;
+  isolation: isolate;
+}
+.folio .book-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 14px;
+  margin-top: 20px;
+  border-top: 1px solid #dfe9e9;
+  font-size: 13px;
+}
+.folio .book-actions span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #096454;
+  font-weight: 600;
+}
+.folio .book-actions svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.folio .book-actions button {
+  font-size: inherit;
+  padding: 8px 12px;
+  gap: 4px;
+  min-height: 40px;
+  height: auto;
+  color: var(--passport-accent);
+  background: var(--passport-paper);
+}
+.folio .book-actions button:hover {
+  box-shadow: inset 0 0 0 1px var(--passport-accent);
+}
+.folio .caption {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.folio .caption > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.folio .caption[aria-hidden='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+.folio .scene {
+  position: relative;
+  height: 67%;
+  overflow: hidden;
+}
+.folio .sign-page,
+.folio .id-page {
+  background: linear-gradient(95deg, var(--passport-paper), #fffaf0 54%, var(--passport-paper));
+}
+.folio .sign-page {
+  height: 33%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 7cqw;
+}
+.folio .hand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #243a5a;
+  flex-direction: column;
+  gap: 0;
+  width: 55%;
+  border-radius: 0;
+  background: none;
+  height: 93%;
+}
+.folio .hand svg {
+  width: 100%;
+  height: 67%;
+  min-height: 0;
+  stroke-width: unset;
+}
+.folio .hand span {
+  font-size: max(9px, 2.58cqw);
+  color: var(--passport-muted);
+  font-weight: 550;
+  letter-spacing: 0.044em;
+  width: 100%;
+  white-space: nowrap;
+  border-top: 1px solid #55796d73;
+  padding: 0.5cqw 0;
+}
+.folio .official {
+  width: 24%;
+  color: var(--passport-accent);
+  display: block;
+  transform: rotate(-12deg);
+  opacity: 0.87;
+  height: auto;
+}
+.folio .id-page {
+  padding: 3.2cqw 4cqw 0;
+}
+.folio .id-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 8.1cqw;
+  border-bottom: 1px solid #41634147;
+  padding-bottom: 1.25cqw;
+}
+.folio .id-head strong {
+  color: var(--passport-accent);
+  font:
+    600 4.25cqw/1 Georgia,
+    serif;
+  letter-spacing: 0.12em;
+}
+.folio[data-design='solara'] .id-head strong {
+  font:
+    600 4.25cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.13em;
+  order: 1;
+}
+.folio .issuer {
+  color: var(--passport-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.105em;
+  font:
+    600 3.17cqw/1 system-ui,
+    sans-serif;
+}
+.folio .id-head b {
+  font:
+    700 4.17cqw/1 'Courier New',
+    monospace;
+  color: #97372b;
+  letter-spacing: 0.03em;
+}
+.folio .citizen {
+  display: flex;
+  gap: 3.8cqw;
+  height: 32cqw;
+  margin-top: 2.5cqw;
+  align-items: stretch;
+}
+.folio .id-photo {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 30.5cqw;
+  height: 31.5cqw;
+  padding: 0;
+  border-radius: 0.5cqw;
+  border: 0.48cqw solid #fffbee;
+  box-shadow:
+    0 0 0 1px #1945445c,
+    0 1px 5px #31552926;
+  display: grid;
+  align-content: center;
+}
+.folio[data-design='solara'] .id-photo {
+  order: 1;
+}
+.folio .credentials {
+  flex: 1;
+  display: grid;
+  align-content: space-between;
+  gap: 0 2cqw;
+  font-size: 3.94cqw;
+  line-height: 1.15;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.folio .credentials small {
+  display: block;
+  font:
+    600 max(9px, 2.95cqw)/1.16 system-ui,
+    sans-serif;
+  color: var(--passport-muted);
+  margin-bottom: 0.55cqw;
+  white-space: nowrap;
+}
+.folio .address {
+  margin-top: 1.3cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.15cqw;
+  color: var(--passport-muted);
+  height: 5.6cqw;
+  font-weight: 600;
+}
+.folio .address b {
+  font:
+    600 3.7cqw/1.1 'Courier New',
+    monospace;
+  color: var(--passport-ink);
+}
+.folio .hash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 15.1cqw;
+  flex-direction: column;
+  gap: 0;
+  font:
+    500 3.99cqw/1.33 'Courier New',
+    monospace;
+  letter-spacing: 0.094em;
+  border-radius: 0;
+  background: #fffceab5;
+  color: var(--passport-ink);
+  white-space: nowrap;
+  border-top: 1px solid #385e494a;
+}
+.folio .jacket img,
+.folio .scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.folio .scene img {
+  object-fit: cover;
+}
+.folio[data-design='solara'] .official {
+  transform: rotate(8deg);
+  order: -1;
+  width: 28%;
+}
+.folio .name-field bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folio .long-name,
+.folio .id-head .long {
+  font-size: 3.3cqw;
+}
+.folio .full-name {
+  margin-top: 16px;
+  font-weight: 500;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.folio .id-photo .character {
+  width: 31.6cqw;
+  margin-left: -1cqw;
+}
+
+.folio .biography {
+  margin: 20px auto 0;
+  padding: 0 12px;
+  max-width: 390px;
+  color: var(--passport-ink);
+  text-align: center;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.folio .biography > bdi::before {
+  content: '“';
+}
+.folio .biography > bdi::after {
+  content: '”';
+}
+.folio .biography cite {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--passport-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .folio .caption {
+    transition:
+      grid-template-rows 1020ms ease-in-out,
+      opacity 400ms ease 580ms;
+  }
+  .folio .caption[aria-hidden='true'] {
+    transition:
+      grid-template-rows 1020ms ease-in-out,
+      opacity 350ms,
+      visibility 0s 350ms;
+  }
+}

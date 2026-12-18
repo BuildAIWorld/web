@@ -1,0 +1,364 @@
+.atlas {
+  position: absolute;
+  inset: 0;
+}
+.atlas aside {
+  top: calc(80px + 4vh);
+  left: 4vw;
+}
+.atlas h1 {
+  font-size: clamp(32px, 3.8vw, 62px);
+  margin: 4px 0 8px;
+  letter-spacing: -0.055em;
+}
+.chart-help,
+.veil,
+.stats,
+.nation-title,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-help {
+  font-size: 14px;
+  color: #194b59;
+}
+[data-region] {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  height: 0;
+  z-index: 1;
+}
+[data-region] button {
+  pointer-events: auto;
+}
+[data-region='vara'] {
+  left: 49%;
+  top: 55%;
+  width: min(46vw, 77vh);
+}
+[data-region='ethereum'] {
+  left: 82%;
+  top: 33%;
+  width: min(23vw, 37vh);
+}
+[data-region='bsc'] {
+  left: 16%;
+  top: 73%;
+  width: min(23vw, 36vh);
+}
+.veil,
+.destination,
+.nation-card,
+.resume {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  box-shadow: var(--shadow);
+  border: 1px solid #ffffff94;
+  backdrop-filter: blur(10px);
+}
+.veil {
+  margin-top: 13%;
+  padding: 9px 14px;
+  border-radius: 40px;
+  font-weight: 690;
+  font-size: 15px;
+  color: #274857;
+  background: #efffffcd;
+}
+.veil small {
+  font-weight: 500;
+}
+.veil svg {
+  width: 15px;
+}
+.destination,
+.nation-card {
+  margin-top: 20%;
+  border-radius: 22px;
+  background: #fffffff5;
+  padding: 12px;
+  height: auto;
+  gap: 23px;
+  text-align: left;
+  transition: box-shadow 0.2s;
+}
+.destination:hover {
+  background: #fff;
+  box-shadow: 0 10px 42px #10395354;
+}
+.destination:active,
+.resume:active {
+  transform: translateX(-50%) scale(0.98);
+}
+.destination > span {
+  padding-left: 10px;
+}
+.destination strong,
+.nation-title strong {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.destination small,
+.resume strong,
+.entry small {
+  display: block;
+}
+.destination b {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: white;
+  background: #102f3b;
+  padding: 16px;
+  border-radius: 15px;
+}
+.resume {
+  transition: background 0.17s;
+  bottom: 28px;
+  text-align: left;
+  height: auto;
+  background: #ffffffe8;
+  gap: 14px;
+  padding: 10px 16px;
+  z-index: 1;
+}
+.resume strong small {
+  display: block;
+  font-weight: 500;
+}
+.resume span {
+  font-size: 12px;
+  color: #306059;
+}
+.resume strong {
+  font-size: 15px;
+  color: var(--dark);
+}
+.atlas-offline {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 2;
+}
+[data-region='aurora'],
+[data-region='solara'] {
+  width: min(39vw, 56vh);
+  top: 48%;
+  left: 27%;
+}
+[data-region='solara'] {
+  left: 73%;
+}
+.nation-card {
+  margin-top: 16%;
+  padding: 16px 18px;
+  width: min(324px, 40vw);
+}
+.nation-title small {
+  background: #e1f7ed;
+  color: #176d58;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-weight: 740;
+}
+.stats {
+  margin: 9px 0 13px;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+}
+.entry button {
+  height: 48px;
+  flex: 1;
+  line-height: 1.2;
+  white-space: normal;
+  padding: 3px 8px;
+  font-size: 13px;
+}
+.entry svg {
+  flex-shrink: 0;
+}
+.atlas nav {
+  bottom: 30px;
+}
+@media (max-width: 740px) {
+  .atlas aside {
+    top: 85px;
+    left: 6vw;
+  }
+  .atlas h1 {
+    font-size: 30px;
+    margin-bottom: 4px;
+  }
+  .chart-help {
+    font-size: 12px;
+  }
+  [data-region='vara'] {
+    top: 51%;
+    left: 50%;
+    width: min(78vw, 48vh);
+  }
+  [data-region='bsc'] {
+    top: 76%;
+    left: 21%;
+    width: min(37vw, 22vh);
+  }
+  [data-region='ethereum'] {
+    top: 29%;
+    left: 78%;
+    width: min(35vw, 21vh);
+  }
+  .veil {
+    font-size: 12px;
+    max-width: 42vw;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .veil small {
+    font-size: 10px;
+  }
+  .veil svg {
+    flex-shrink: 0;
+  }
+  .globe .atlas-offline {
+    bottom: 75px;
+    max-width: 75vw;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .destination {
+    gap: 9px;
+    padding: 8px;
+    border-radius: 18px;
+    max-width: 94vw;
+    white-space: normal;
+  }
+  .destination b {
+    padding: 12px;
+    flex-shrink: 0;
+    font-size: 12px;
+    gap: 5px;
+    border-radius: 12px;
+  }
+  .destination strong,
+  .nation-title strong {
+    font-size: 19px;
+  }
+  .destination small {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .resume {
+    max-width: calc(100vw - 160px);
+    white-space: normal;
+    bottom: 14px;
+    padding: 7px 10px;
+    left: 14px;
+    transform: none;
+    gap: 6px;
+  }
+  .resume:active {
+    transform: scale(0.98);
+  }
+  .resume strong {
+    font-size: 12px;
+  }
+  .resume svg {
+    flex-shrink: 0;
+  }
+  .atlas nav {
+    bottom: 17px;
+    gap: 4px;
+    right: 10px;
+  }
+  .nations aside {
+    top: 74px;
+  }
+  .nations h1 {
+    font-size: 25px;
+  }
+  .nations .chart-help {
+    display: none;
+  }
+  [data-region='aurora'],
+  [data-region='solara'] {
+    width: min(60vw, 29vh);
+    top: 31%;
+    left: 50%;
+  }
+  [data-region='solara'] {
+    top: 67%;
+  }
+  .nation-card {
+    width: min(88vw, 325px);
+    padding: 10px 14px;
+    border-radius: 17px;
+    margin-top: 13%;
+  }
+  .nation-card > small {
+    display: none;
+  }
+  .stats {
+    margin: 2px 0 7px;
+  }
+  .entry button {
+    height: 39px;
+    font-size: 12px;
+  }
+  .entry small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .nations,
+  .globe {
+    min-height: 720px;
+  }
+  main:has(.atlas) {
+    overflow-y: auto;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .atlas aside {
+    top: 66px;
+  }
+  .atlas h1 {
+    font-size: 20px;
+  }
+  .atlas .chart-help,
+  .atlas .eyebrow,
+  .nation-card > small {
+    display: none;
+  }
+  [data-region='aurora'],
+  [data-region='solara'] {
+    width: 31vw;
+    top: 46%;
+    left: 25%;
+  }
+  [data-region='solara'] {
+    left: 75%;
+  }
+  .nation-card {
+    width: 41vw;
+    margin-top: 8%;
+    padding: 6px 10px;
+  }
+  .entry button {
+    font-size: 11px;
+    height: 35px;
+  }
+  .atlas nav {
+    display: none;
+  }
+  .resume {
+    left: 12px;
+    bottom: 10px;
+    transform: none;
+  }
+}

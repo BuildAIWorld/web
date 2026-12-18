@@ -9,10 +9,16 @@ import type {
 } from '@myaiworld/protocol'
 import { wallets } from '../../networks'
 
-export function usePassports(player: PlayerSession, enabled: boolean) {
+export function usePassports(
+  player: PlayerSession,
+  enabled: boolean,
+  initial: string | undefined,
+  issuedBook: () => void,
+) {
   const [client, setClient] = useState<PassportClient>()
   const [countries, list] = useState<Country[]>([])
   const [country, select] = useState<Country>()
+  const [issuedHash, setIssuedHash] = useState<string>()
   const [quote, review] = useState<PassportQuote>()
   const [round, reload] = useState(0)
   const [error, warn] = useState<'failure' | 'unavailable'>()
@@ -31,6 +37,7 @@ export function usePassports(player: PlayerSession, enabled: boolean) {
         const result = await opened.list()
         if (disposed) return
         list(result)
+        select(result.find((c) => c.id === initial))
         setClient(opened)
       } catch {
         if (!disposed) warn('unavailable')
@@ -43,7 +50,7 @@ export function usePassports(player: PlayerSession, enabled: boolean) {
       disposed = true
       opened?.close()
     }
-  }, [player, round, enabled])
+  }, [player, round, enabled, initial])
 
   async function estimate(profile: PublicProfile) {
     if (!client || !country || progress) return
@@ -63,7 +70,9 @@ export function usePassports(player: PlayerSession, enabled: boolean) {
       const passport = await quote.pay(wallet, () => show('pending'))
       const issued = { ...country, passport }
       list((items) => items.map((item) => (item.id === country.id ? issued : item)))
+      setIssuedHash(passport.hash)
       select(issued)
+      issuedBook()
       review(undefined)
     } catch {
       warn('failure')
@@ -80,6 +89,7 @@ export function usePassports(player: PlayerSession, enabled: boolean) {
     reload((n) => n + 1)
   }
   return {
+    client,
     countries,
     country,
     select,
@@ -89,6 +99,7 @@ export function usePassports(player: PlayerSession, enabled: boolean) {
     progress,
     error,
     refresh,
-    back: () => (quote ? review(undefined) : select(undefined)),
+    issuedHash,
+    edit: () => review(undefined),
   }
 }

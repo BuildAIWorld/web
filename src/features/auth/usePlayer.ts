@@ -131,9 +131,11 @@ export function usePlayer(chain: NetworkStatus | null | undefined) {
     try {
       await auth('logout', {})
       clear()
+      return true
     } catch {
       warn('logoutError')
       setBusy(false)
+      return false
     }
   }
   return { player, account, busy, error, names, connection, choose, select, login, logout, clear }

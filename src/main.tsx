@@ -1,10 +1,19 @@
 import { createRoot } from 'react-dom/client'
 import { useGame } from './app/useGame'
-import { App } from './ui/App'
+import { useRoute } from './app/useRoute'
+import { App, WorldHome } from './ui/App'
 
 const loadScene = async () => (await import('./engine/island')).island
+const loadAtlas = async () => (await import('./engine/atlas')).mountAtlas
 function Root() {
-  const game = useGame(loadScene)
+  const navigation = useRoute()
+  // The world has no active chain, wallet, user session or presence subscription.
+  if (navigation.route.page === 'world')
+    return <WorldHome navigate={navigation.navigate} loadAtlas={loadAtlas} />
+  return <Continent navigation={navigation} />
+}
+function Continent({ navigation }: { navigation: ReturnType<typeof useRoute> }) {
+  const game = useGame(loadScene, loadAtlas, navigation)
   return <App game={game} />
 }
 createRoot(document.getElementById('root')!).render(<Root />)

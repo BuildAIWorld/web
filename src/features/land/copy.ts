@@ -1,5 +1,8 @@
 import type { Locale } from '../../i18n/index.js'
 const en = {
+  locate: 'Show on map',
+  depleted: 'Depleted',
+  inspect: 'Inspect revealed plots by tapping them.',
   gather: 'Gather resources',
   inventory: 'My inventory',
   mine: 'My land',
@@ -57,6 +60,9 @@ const en = {
 export const landCopy: Record<Locale, typeof en> = {
   en,
   'zh-Hans': {
+    locate: '地图定位',
+    depleted: '已采尽',
+    inspect: '点击已揭晓地块查看余量。',
     gather: '资源采集',
     inventory: '我的库存',
     mine: '我的土地',
@@ -111,6 +117,9 @@ export const landCopy: Record<Locale, typeof en> = {
     close: '封单区块',
   },
   'zh-Hant': {
+    locate: '地圖定位',
+    depleted: '已採盡',
+    inspect: '點選已揭曉地塊查看餘量。',
     gather: '資源採集',
     inventory: '我的庫存',
     mine: '我的土地',
@@ -165,6 +174,9 @@ export const landCopy: Record<Locale, typeof en> = {
     close: '截止區塊',
   },
   ja: {
+    locate: '地図で表示',
+    depleted: '採取済み',
+    inspect: '公開済み区画をタップして残量を確認できます。',
     gather: '資源採取',
     inventory: '保有資源',
     mine: '自分の土地',
@@ -219,6 +231,9 @@ export const landCopy: Record<Locale, typeof en> = {
     close: '締切ブロック',
   },
   ko: {
+    locate: '지도에서 보기',
+    depleted: '고갈됨',
+    inspect: '공개된 토지를 눌러 잔여량을 확인하세요.',
     gather: '자원 채집',
     inventory: '내 보유량',
     mine: '내 토지',

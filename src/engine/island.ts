@@ -10,9 +10,10 @@ import { key } from '@myaiworld/game-core'
 
 import type { MountScene } from '../app/scene'
 import { Geometry } from './geometry'
+import { outline, pickSurface, drawResources } from './plots'
 import { landscape } from './official/landscape'
 
-export const island: MountScene = (canvas, world, pick) => {
+export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false }, true)
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2))
   const scene = new Scene(engine)
@@ -20,6 +21,12 @@ export const island: MountScene = (canvas, world, pick) => {
   const camera = new FreeCamera('view', new Vector3(12, 19, -22), scene)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   const heights = landscape(world, scene)
+  const surfaces = world.explored.map((cell) => ({ ...cell, y: heights.get(key(cell))! }))
+  const plots = new Map(world.plots?.map((p) => [key(p), p]))
+  const frontier = new Set(world.frontier.map(key))
+  const center = new Vector3(0, 0.55, 0)
+  let focus: string | undefined,
+    group: readonly string[] = []
   let rotation = 0.52,
     zoom = 1
   const frame = () => {
@@ -29,8 +36,12 @@ export const island: MountScene = (canvas, world, pick) => {
     camera.orthoRight = w / 2
     camera.orthoTop = w / aspect / 2
     camera.orthoBottom = -w / aspect / 2
-    camera.position.set(Math.sin(rotation) * 24, 20, -Math.cos(rotation) * 24)
-    camera.setTarget(new Vector3(0, 0.55, 0))
+    camera.position.set(
+      center.x + Math.sin(rotation) * 24,
+      center.y + 19.45,
+      center.z - Math.cos(rotation) * 24,
+    )
+    camera.setTarget(center)
   }
   const resize = new ResizeObserver(() => {
     engine.resize()
@@ -41,7 +52,8 @@ export const island: MountScene = (canvas, world, pick) => {
   let selected: readonly string[] = [],
     hover = '',
     showGrid = true
-  let overlay: Mesh | undefined
+  let overlay: Mesh | undefined, resources: Mesh | undefined
+  let stockKey = ''
   function draw() {
     overlay?.dispose(false, true)
     const g = new Geometry()
@@ -61,15 +73,19 @@ export const island: MountScene = (canvas, world, pick) => {
         g.box(x + 0.49, y, z, 0.014, 0, 0.98, '#ffffff')
         g.box(x, y, z + 0.49, 0.98, 0, 0.014, '#ffffff')
       }
-    overlay = g.build(scene, 'overlay')
+    for (const id of group) {
+      const plot = plots.get(id)
+      if (plot) outline(g, plot, heights.get(id)!, id === focus)
+    }
+    overlay = g.positions.length ? g.build(scene, 'overlay') : undefined
   }
   draw()
   const at = (e: PointerEvent) => {
     const box = canvas.getBoundingClientRect()
     const ray = scene.createPickingRay(e.clientX - box.left, e.clientY - box.top, null, camera)
-    const p = ray.origin.add(ray.direction.scale(-ray.origin.y / ray.direction.y))
-    const cell = key({ x: Math.round(p.x), z: Math.round(p.z) })
-    return world.frontier.some((v) => key(v) === cell) && (showGrid || selected.includes(cell))
+    const cell = pickSurface(ray.origin, ray.direction, surfaces)
+    return cell &&
+      (plots.has(cell) || (frontier.has(cell) && (showGrid || selected.includes(cell))))
       ? cell
       : ''
   }
@@ -93,14 +109,18 @@ export const island: MountScene = (canvas, world, pick) => {
   }
   canvas.onpointerup = (e) => {
     const cell = at(e)
-    if (drag && Math.hypot(e.clientX - drag.start, e.clientY - drag.y) < 5 && cell) pick(cell)
+    if (drag && Math.hypot(e.clientX - drag.start, e.clientY - drag.y) < 5 && cell) {
+      if (plots.has(cell)) inspect(cell)
+      else pick(cell)
+    } else if (drag) changed({ angle: rotation, zoom })
     drag = undefined
   }
   canvas.onpointercancel = () => {
     drag = undefined
   }
   const scale = (factor: number) => {
-    zoom = Math.min(1.55, Math.max(0.7, zoom * factor))
+    zoom = Math.min(focus ? 4 : 1.55, Math.max(0.7, zoom * factor))
+    changed({ angle: rotation, zoom })
     frame()
   }
   canvas.onwheel = (e) => {
@@ -110,9 +130,48 @@ export const island: MountScene = (canvas, world, pick) => {
   engine.runRenderLoop(() => scene.render())
   return {
     scale,
+    focus(id, nextGroup) {
+      if (
+        id === focus &&
+        nextGroup.length === group.length &&
+        nextGroup.every((value, i) => value === group[i])
+      )
+        return
+      const plot = id ? plots.get(id) : undefined
+      if (id !== focus) {
+        focus = id
+        if (plot) {
+          center.set(plot.x, heights.get(key(plot))! + 0.2, plot.z)
+          rotation = Math.atan2(plot.x, -plot.z)
+          zoom = 2.8
+        } else {
+          center.set(0, 0.55, 0)
+          rotation = 0.52
+          zoom = 1
+        }
+        frame()
+      }
+      group = nextGroup
+      draw()
+    },
+    resources(sites) {
+      const next = sites.map((p) => [key(p), p.wood, p.ore].join(':')).join('|')
+      if (next === stockKey) return
+      stockKey = next
+      resources?.dispose(false, true)
+      const g = new Geometry()
+      drawResources(g, heights, sites, world.region === 'solara')
+      resources = g.positions.length ? g.build(scene, 'resources') : undefined
+    },
+    restore(view) {
+      rotation = view.angle
+      zoom = Math.min(focus ? 4 : 1.55, view.zoom)
+      frame()
+    },
     reset: () => {
       rotation = 0.52
       zoom = 1
+      changed({ angle: rotation, zoom })
       frame()
     },
     update: (cells, grid) => {

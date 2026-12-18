@@ -57,9 +57,6 @@ export function landscape(world: SceneMap, scene: Scene) {
                 ? '#e6ba68'
                 : '#99ce61'
       g.box(x, -0.08, z, 1, y + 0.08, 1, paint)
-      if (plot.wood) pine(x - 0.08, y, z + 0.06, 0.52 + plot.wood / 60)
-      if (plot.ore && plot.elevation > 0)
-        g.tier(x + 0.23, y, z - 0.18, 0.31, 0.23, 0.15, '#765e53', 6)
       if (plot.private) {
         g.box(x - 0.34, y, z - 0.31, 0.035, 0.56, 0.035, '#684936')
         g.box(x - 0.21, y + 0.36, z - 0.31, 0.26, 0.17, 0.025, '#eb5938')

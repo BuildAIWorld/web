@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#125452" viewBox="0 0 110 110">
+<defs><path id="ap4-pine" fill="currentColor" d="M0 0L-7 23L-3 21L-12 38L-5 35L-16 53L-9 50L-19 67L-2 65V75H2V65L19 67L9 50L16 53L5 35L12 38L3 21L7 23Z" />
+<path id="ap4-compass" fill="currentColor" d="M0-21L3-5L10-10L5-3L18 0L5 3L10 10L3 5L0 21L-3 5L-10 10L-5 3L-18 0L-5-3L-10-10L-3-5Z" />
+<symbol id="ap4-north" viewBox="0 0 200 200">
+<g fill="none" stroke="currentColor" stroke-width="1.6">
+<g id="ap4-leaf"><path d="M34 52Q-10 149 115 179" />
+<g fill="currentColor" stroke="none"><path d="M28 69Q25 42 44 35Q41 53 28 69M24 84Q9 72 16 53Q25 63 24 84M23 103Q4 93 6 74Q20 85 23 103M27 122Q7 117 3 98Q20 104 27 122M37 138Q15 138 9 122Q28 124 37 138M53 154Q31 157 20 142Q38 141 53 154M72 165Q55 177 37 161Q56 157 72 165M92 173Q69 191 56 177Q74 169 92 173" />
+<path d="M23 89Q24 74 36 67Q35 81 23 89M24 108Q22 96 32 86Q35 100 24 108M30 126Q24 113 36 103Q38 117 30 126M43 143Q29 131 43 121Q47 132 43 143M60 157Q47 149 52 137Q64 144 60 157M81 168Q66 165 66 150Q80 156 81 168" /></g></g>
+
+<use href="#ap4-leaf" transform="translate(200 0) scale(-1 1)" />
+<path d="M81 34a64 64 0 1 0 38 0M77 41a59 59 0 1 0 46 0" />
+<path stroke-width="2" d="M42 105L73 75L84 86L104 55L125 90L134 80L158 106M44 110L71 90L79 94L98 75L103 81L112 70L131 102L138 96L156 114" />
+<path d="M50 120Q72 109 105 119T150 120M57 130Q81 119 101 128T142 130M67 141Q81 132 103 140T131 141M86 151Q95 147 109 152" />
+</g>
+<use href="#ap4-compass" transform="translate(100 29) scale(1.18)" />
+<use href="#ap4-compass" transform="translate(100 178) scale(.52)" />
+<use href="#ap4-compass" transform="translate(73 55) scale(.32)" />
+<use href="#ap4-compass" transform="translate(127 55) scale(.32)" />
+<use href="#ap4-pine" transform="translate(61 90) scale(.37)" />
+<use href="#ap4-pine" transform="translate(137 93) scale(.41)" />
+<use href="#ap4-pine" transform="translate(147 103) scale(.21)" />
+</symbol>
+</defs>
+
+<g stroke="currentColor" fill="none"><circle cx="55" cy="55" r="51" stroke-width="2.4"/><circle cx="55" cy="55" r="47"/><circle cx="55" cy="55" r="32" stroke-dasharray="1.2 2.5"/></g>
+<path id="ap4-arc" d="M17 55A38 38 0 1 1 93 55A38 38 0 1 1 17 55" fill="none"/>
+<text fill="currentColor" font-family="Georgia,serif" font-size="11" letter-spacing="1.52"><textPath href="#ap4-arc">✦ AURORA ✦ VARA ✦ ISSUED ✦</textPath></text>
+<use href="#ap4-north" x="25" y="25" width="60" height="60"/>
+</svg>

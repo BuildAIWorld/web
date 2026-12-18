@@ -1,56 +1,68 @@
-import { useState } from 'react'
-import {
-  ArrowLeft,
-  BadgeCheck,
-  Bird,
-  Cat,
-  ChevronRight,
-  Fish,
-  Rabbit,
-  Sun,
-  Trees,
-  Wallet,
-} from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ChevronRight, Pencil, Sun, Trees, Wallet } from 'lucide-react'
 import type { PlayerSession } from '@myaiworld/protocol'
 import type { usePlayer } from '../auth/usePlayer'
 import { messages, type Locale } from '../../i18n'
-import { copy } from './copy'
+import { Portrait } from './Portrait'
+import { portraits, birthplace } from './catalog'
+import { PassportBook } from './PassportBook'
+import { copy, portraitNames } from './copy'
 import { usePassports } from './usePassports'
 import './passport.css'
-
-const avatars = [Cat, Bird, Fish, Rabbit]
 
 export function PassportPanel({
   locale,
   player,
   wallet,
   enabled,
-  enter,
+  initial,
+  issuedBook,
 }: {
   locale: Locale
   player: PlayerSession
   wallet: ReturnType<typeof usePlayer>
   enabled: boolean
-  enter: (id: string) => void
+  initial?: string
+  issuedBook: () => void
 }) {
   const t = copy[locale],
     common = messages[locale]
-  const { countries, country, select, quote, estimate, pay, progress, error, refresh, back } =
-    usePassports(player, enabled)
-  const [name, setName] = useState('')
+  const {
+    client,
+    countries,
+    country,
+    select,
+    quote,
+    estimate,
+    pay,
+    progress,
+    error,
+    refresh,
+    edit,
+    issuedHash,
+  } = usePassports(player, enabled, initial, issuedBook)
+  const [draftName, setName] = useState<string>()
   const [bio, setBio] = useState('')
-  const [avatar, setAvatar] = useState(0)
+  const [selected, setAvatar] = useState<number>()
   const [consent, agree] = useState(false)
   const book = country?.passport
-  const Avatar = avatars[book?.avatar ?? avatar] ?? Cat
+  const previous = birthplace(countries)?.passport
+  const name = draftName ?? previous?.name ?? ''
+  const avatar =
+    selected ??
+    (previous && portraits.some((p) => p.code === previous.avatar) ? previous.avatar : 0)
+  const messageLimit = country?.messageLimit ?? 160
+  const count = Array.from(bio.trim()).length
   const valid =
-    Array.from(name.trim()).length <= 32 &&
-    Array.from(bio.trim()).length <= 160 &&
-    !/\p{Cc}/u.test(name + bio)
+    Array.from(name.trim()).length <= 32 && count <= messageLimit && !/\p{Cc}/u.test(name + bio)
   const money = (value: string, symbol = country?.nativeSymbol) => value + ' ' + symbol
   const connection = wallet.connection
+  const panel = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    panel.current?.closest('dialog')?.scrollTo(0, 0)
+  }, [country, quote, error])
   return (
-    <div className="passports">
+    <div className="passports" ref={panel}>
       <h2 id="dialog-title">{book ? t.title : quote ? t.review : (country?.name ?? t.pick)}</h2>
       {!enabled ? (
         <p>{t.dev}</p>
@@ -73,6 +85,7 @@ export function PassportPanel({
                 onClick={() => {
                   select(item)
                   agree(false)
+                  setBio('')
                 }}
               >
                 <Icon />
@@ -89,30 +102,17 @@ export function PassportPanel({
         </>
       ) : (
         <>
-          {book || quote ? (
-            <div className={'book ' + country.id}>
-              <div>
-                {country.name} · VARA DEV{' '}
-                <span>{book ? '#' + String(book.serial).padStart(6, '0') : country.token}</span>
-              </div>
-              <div>
-                <Avatar />
-                <strong>{book?.name ?? name.trim()}</strong>
-              </div>
-              {(book?.bio ?? bio.trim()) && <p>{book?.bio ?? bio.trim()}</p>}
-              <div>
-                {t.linked}
-                <span title={player.address}>
-                  {player.address.slice(0, 8)}…{player.address.slice(-6)}
-                </span>
-              </div>
-              {book && (
-                <div>
-                  {t.date}
-                  <span>{new Date(book.issuedAt).toLocaleDateString(locale)}</span>
-                </div>
-              )}
-            </div>
+          {client && (book || quote) ? (
+            <PassportBook
+              key={book?.hash ?? 'preview'}
+              newlyIssued={!!book && issuedHash === book.hash}
+              client={client}
+              player={player}
+              country={country}
+              countries={countries}
+              profile={book ?? { name: name.trim(), avatar, bio: bio.trim() }}
+              locale={locale}
+            />
           ) : (
             <form
               id="profile"
@@ -125,15 +125,15 @@ export function PassportPanel({
               <fieldset disabled={!!progress}>
                 <legend>{t.avatar}</legend>
                 <div className="avatars">
-                  {avatars.map((Icon, i) => (
+                  {portraits.map(({ code, species }) => (
                     <button
                       type="button"
-                      key={i}
-                      aria-label={t.avatar + ' ' + (i + 1)}
-                      aria-pressed={i === avatar}
-                      onClick={() => setAvatar(i)}
+                      key={code}
+                      aria-label={portraitNames[locale][species]}
+                      aria-pressed={code === avatar}
+                      onClick={() => setAvatar(code)}
                     >
-                      <Icon />
+                      <Portrait code={code} />
                     </button>
                   ))}
                 </div>
@@ -147,10 +147,14 @@ export function PassportPanel({
                   />
                 </label>
                 <label>
-                  {t.bio}
+                  {t.bio}{' '}
+                  <small>
+                    {count} / {messageLimit}
+                  </small>
                   <input value={bio} onChange={(e) => setBio(e.target.value)} autoComplete="off" />
                 </label>
-                {!valid && <p role="alert">{t.invalid}</p>}
+                {!valid && <p role="alert">{t.invalid.replace('{limit}', String(messageLimit))}</p>}
+                {!previous && <p className="issuance-hint">{t.identityHint}</p>}
                 <label className="consent">
                   <input
                     type="checkbox"
@@ -163,18 +167,7 @@ export function PassportPanel({
               </fieldset>
             </form>
           )}
-          {book ? (
-            <>
-              <p className="verified">
-                <BadgeCheck />
-                {t.proof}
-              </p>
-              <button className="dark option" onClick={() => enter(country.id)}>
-                {t.enter}
-                <ChevronRight />
-              </button>
-            </>
-          ) : (
+          {!book && (
             <>
               <dl>
                 <dt>{t.title}</dt>
@@ -228,12 +221,14 @@ export function PassportPanel({
                   {t.confirm}
                 </button>
               )}
+              {quote && (
+                <button className="ghost option" disabled={!!progress} onClick={edit}>
+                  <Pencil />
+                  {t.edit}
+                </button>
+              )}
             </>
           )}
-          <button className="ghost option" disabled={!!progress} onClick={back}>
-            <ArrowLeft />
-            {t.edit}
-          </button>
         </>
       )}
       {progress && <p role="status">{progress === 'signing' ? common.signing : t[progress]}</p>}

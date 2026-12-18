@@ -1,96 +1,134 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  Wallet,
-  UsersRound,
-  Layers,
-  RotateCcw,
-  Plus,
-  Minus,
-  Info,
-  X,
-  ChevronRight,
-  Check,
-  Globe2,
-  MapPin,
-  LoaderCircle,
-  RefreshCw,
-  Languages,
-  ChevronDown,
-} from 'lucide-react'
-import { key, previewFees } from '@myaiworld/game-core'
+import { Wallet, X, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
 import { landCopy } from '../features/land/copy'
+import { Portrait } from '../features/passport/Portrait'
 import { PassportPanel } from '../features/passport/PassportPanel'
-import { copy } from '../features/passport/copy'
+import { AccountPanel } from '../features/auth/AccountPanel'
+import { accountCopy } from '../features/auth/copy'
 import { WalletPanel } from '../features/auth/WalletPanel'
-import type { useGame } from '../app/useGame'
-import { names } from '../i18n'
+import type { Game } from '../app/useGame'
+import { names, type Locale } from '../i18n'
 import { useLanguage } from '../i18n/useLanguage'
+import { Country, type Action } from './Country'
 import './style.css'
+import { Atlas } from '../features/world/Atlas'
+import { atlasCopy, serial, shortAddress } from '../features/world/copy'
 
-export function App({ game }: { game: ReturnType<typeof useGame> }) {
-  const { t, locale, choice, change } = useLanguage()
-  const {
-    sessions,
-    world,
-    chain,
-    selection,
-    grid,
-    wallet,
-    account,
-    canvas,
-    ready,
-    error,
-    toggle,
-    clear,
-    setGrid,
-    reset,
-    scale,
-    reconnect,
-  } = game
-  const [panel, show] = useState<'wallet' | 'passport' | 'review' | 'network' | 'guide' | null>(
-    null,
+const flags: Record<Locale, string> = {
+  'zh-Hans': '🇨🇳',
+  'zh-Hant': '🇹🇼',
+  ja: '🇯🇵',
+  en: '🇺🇸',
+  ko: '🇰🇷',
+}
+function Language({ locale, choice, t, change }: ReturnType<typeof useLanguage>) {
+  return (
+    <label className="language" title={t.language}>
+      <b className="flag" aria-hidden="true">
+        {flags[locale]}
+      </b>
+      <span>{names[locale]}</span>
+      <ChevronDown aria-hidden="true" />
+      <select aria-label={t.language} value={choice} onChange={(e) => change(e.target.value)}>
+        <option value="auto">🌐 {t.auto}</option>
+        {Object.entries(names).map(([id, label]) => (
+          <option lang={id} key={id} value={id}>
+            {flags[id as Locale]} {label}
+          </option>
+        ))}
+      </select>
+    </label>
   )
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (panel) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [panel])
-  const islandName = world?.country.id === 'solara' ? copy[locale].island : t.island
-  const land = game.land
-  const live = land.live?.state
-  const labels = landCopy[locale]
-  const count = selection.length
-  const fees = world && previewFees(world.fees, selection)
-  const limit = world && fees && fees.maximum.toLocaleString(locale) + ' ' + world.fees.symbol
+}
+export function WorldHome({ navigate, loadAtlas }: Pick<Game, 'navigate' | 'loadAtlas'>) {
+  const language = useLanguage()
   return (
     <main>
-      <canvas aria-label={t.map.replace(t.island, islandName)} ref={canvas} />
+      <Atlas navigate={navigate} loadAtlas={loadAtlas} locale={language.locale} />
       <header>
         <div className="brand">
           <img src="/logo.svg" width="36" alt="" />
           MyAIWorld
         </div>
-        <label className="language" title={t.language}>
-          <Languages aria-hidden="true" />
-          <span>{names[locale]}</span>
-          <ChevronDown aria-hidden="true" />
-          <select aria-label={t.language} value={choice} onChange={(e) => change(e.target.value)}>
-            <option value="auto">{t.auto}</option>
-            {Object.entries(names).map(([id, label]) => (
-              <option lang={id} key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Language {...language} />
+      </header>
+    </main>
+  )
+}
+export function App({ game }: { game: Game }) {
+  const language = useLanguage()
+  const { t, locale } = language
+  const { chain, config, account, wallet, land, atlas, route, navigate, reconnect } = game
+  const a = atlasCopy[locale],
+    labels = landCopy[locale]
+  const [panel, show] = useState<Action | 'wallet' | 'passport' | 'network' | null>(null)
+  const [initial, choose] = useState<string>()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const close = () => show(null)
+  useEffect(() => {
+    close()
+  }, [game.path])
+  const tools = panel === 'site' || panel === 'mine' || panel === 'gather' || panel === 'review'
+  useEffect(() => {
+    if (tools && !land.active) close()
+    else if (panel) dialog.current?.showModal()
+    else dialog.current?.close()
+  }, [panel, land.active, tools])
+  const apply = (id?: string) => {
+    choose(id)
+    show('passport')
+  }
+  const book = atlas.country?.passport
+  const code = book && serial(book.serial)
+  const address = account && shortAddress(account.address)
+
+  return (
+    <main>
+      {route.page === 'country' ? (
+        <Country game={game} locale={locale} show={show} apply={() => apply(route.country)} />
+      ) : (
+        <Atlas
+          game={game}
+          loadAtlas={game.loadAtlas}
+          navigate={navigate}
+          locale={locale}
+          apply={apply}
+        />
+      )}
+      <header>
+        <div className="trail">
+          <button
+            className="brand"
+            onClick={() => navigate('/')}
+            aria-label={'MyAIWorld · ' + a.world}
+          >
+            <img src="/logo.svg" width="36" alt="" />
+            <span>MyAIWorld</span>
+          </button>
+          {route.page !== 'world' && (
+            <>
+              <ChevronRight />
+              <button className="crumb" onClick={() => navigate('/vara')}>
+                Vara
+              </button>
+            </>
+          )}
+          {route.country && (
+            <>
+              <ChevronRight />
+              <span className="place">{atlas.country?.name ?? '…'}</span>
+            </>
+          )}
+        </div>
+        <Language {...language} />
         <button
           className="network"
-          aria-label={t.network + (world ? ' · ' + world.environment.toUpperCase() : '')}
+          aria-label={t.network + (config ? ' · ' + config.environment.toUpperCase() : '')}
           onClick={() => show('network')}
         >
           <i className={chain ? 'live' : ''} />
-          Vara {world?.environment.toUpperCase()}{' '}
+          Vara {config?.environment.toUpperCase()}{' '}
           <span>
             {chain
               ? '#' + chain.finalizedHeight.toLocaleString(locale)
@@ -99,136 +137,41 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
                 : t.connecting}
           </span>
         </button>
+
         <button
-          className="dark wallet"
+          className={'dark wallet' + (book ? ' resident' : '')}
           aria-label={account ? t.current : t.connect}
+          title={account?.address}
           onClick={() => show('wallet')}
         >
-          <Wallet />
-          <span>
-            {wallet.player
-              ? 'ID ' + wallet.player.worldId
-              : account
-                ? account.address.slice(0, 5) + '…' + account.address.slice(-4)
-                : t.connect}
-          </span>
+          {book ? <Portrait code={book.avatar} /> : <Wallet />}
+          {book ? (
+            <span className="identity">
+              <b>
+                <em>{book.name}</em> {code}
+              </b>
+              <small>{address}</small>
+            </span>
+          ) : (
+            <span>{address ?? t.connect}</span>
+          )}
         </button>
       </header>
-      <aside>
-        <div className="eyebrow">
-          <Globe2 /> {t.continent} <span>/</span> {world?.country.name.toUpperCase() || '…'}
-        </div>
-        <h1>
-          {islandName}
-          <button className="ghost" aria-label={t.guide} onClick={() => show('guide')}>
-            <Info />
-          </button>
-        </h1>
-        <div className="meta">
-          <b>{land.active ? labels.live : t.preview}</b>
-          <UsersRound />
-          {sessions ? t.sessions(sessions) : t.reconnecting}
-        </div>
-      </aside>
-      {!ready && (
-        <div className="loading">
-          {error ? (
-            <>
-              <p>{t.loadFailed}</p>
-              <button onClick={() => location.reload()}>
-                <RefreshCw />
-                {t.reload}
-              </button>
-            </>
-          ) : (
-            <>
-              <LoaderCircle className="spin" />
-              {t.loading}
-            </>
-          )}
-        </div>
-      )}
-      <nav aria-label={t.controls}>
-        <button
-          aria-label={t.grid}
-          aria-pressed={grid}
-          title={t.grid}
-          onClick={() => setGrid(!grid)}
-        >
-          <Layers />
-        </button>
-        <button aria-label={t.reset} title={t.reset} onClick={reset}>
-          <RotateCcw />
-        </button>
-        <div className="zoom">
-          <button aria-label={t.zoomIn} onClick={() => scale(1.15)}>
-            <Plus />
-          </button>
-          <button aria-label={t.zoomOut} onClick={() => scale(1 / 1.15)}>
-            <Minus />
-          </button>
-        </div>
-      </nav>
-      <section className="tray">
-        <div className="marker">
-          <MapPin />
-        </div>
-        <div className="summary">
-          <strong>
-            {live?.pending.length
-              ? labels.pending
-              : count
-                ? t.selected(count)
-                : land.active
-                  ? labels.live
-                  : t.explore}
-          </strong>
-          <small>
-            {land.error
-              ? t.offline
-              : land.active && !live
-                ? labels.loading
-                : live?.pending.length
-                  ? labels.round +
-                    ' ' +
-                    live.round +
-                    ' · ' +
-                    Math.max(0, live.deadline - live.block) +
-                    ' ' +
-                    labels.blocks
-                  : count
-                    ? t.limit + ' ' + limit
-                    : grid
-                      ? t.hint
-                      : t.gridOff}
-          </small>
-        </div>
-        {count > 0 && (
-          <button className="ghost" onClick={clear}>
-            {t.clear}
-          </button>
-        )}
-        <button className="dark" disabled={!ready} onClick={() => show('review')}>
-          {land.active
-            ? live?.pending.length
-              ? labels.pending
-              : labels.live
-            : count
-              ? t.estimate
-              : t.select}
-          <ChevronRight />
-        </button>
-      </section>
       <dialog
+        className={
+          panel === 'wallet' || (panel === 'passport' && !wallet.player)
+            ? 'wallet-dialog'
+            : undefined
+        }
         ref={dialog}
         aria-labelledby="dialog-title"
-        onCancel={() => show(null)}
+        onCancel={close}
         onClick={(e) => {
-          if (e.target === dialog.current) show(null)
+          if (e.target === dialog.current) close()
         }}
       >
         <article>
-          <button aria-label={t.close} className="close ghost" onClick={() => show(null)}>
+          <button aria-label={t.close} className="close ghost" onClick={close}>
             <X />
           </button>
           {panel === 'network' && (
@@ -237,8 +180,8 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
               {chain ? (
                 <>
                   <p>
-                    {world?.environment !== 'dev' && t.readOnly + ' · '}
-                    {world?.environment.toUpperCase()} · {chain.name}
+                    {config?.environment !== 'dev' && t.readOnly + ' · '}
+                    {config?.environment.toUpperCase()} · {chain.name}
                   </p>
                   <dl>
                     <dt>{t.height}</dt>
@@ -248,11 +191,13 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
                     <dt>{t.checked}</dt>
                     <dd>{new Date(chain.checkedAt).toLocaleTimeString(locale)}</dd>
                   </dl>
+                  <small>{accountCopy[locale].genesis}</small>
+                  <code>{chain.genesisHash}</code>
                   <small>{t.hash}</small>
                   <code>{chain.finalizedHash}</code>
                 </>
               ) : (
-                <p>{chain === null ? t.unavailable : t.connecting}</p>
+                <p>{chain === null ? a.offline : t.connecting}</p>
               )}
               <button onClick={reconnect}>
                 <RefreshCw />
@@ -260,28 +205,34 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
               </button>
             </>
           )}
+
           {panel === 'guide' && (
             <>
-              <h2 id="dialog-title">{t.guideTitle.replace(t.island, islandName)}</h2>
-              <p>{t.instructions}</p>
-              <p>
-                {land.active
-                  ? labels.note
-                  : world && t.rules(world.country.name, world.country.token, world.fees.symbol)}
-              </p>
-              <button className="dark" onClick={() => show('review')}>
-                {t.select}
+              <h2 id="dialog-title">{t.guide}</h2>
+              <p>{land.active ? t.instructions : a.tip}</p>
+              <p>{labels.inspect}</p>
+              {land.active && <p>{labels.note}</p>}
+              <button
+                className="dark option"
+                onClick={() => (land.active ? show('review') : apply(route.country))}
+              >
+                {land.active ? t.select : a.apply}
               </button>
             </>
           )}
-          {(panel === 'wallet' || (panel === 'passport' && !wallet.player)) && (
-            <WalletPanel
-              state={wallet}
-              t={t}
-              online={!!chain}
-              label={copy[locale].title}
-              passports={() => show('passport')}
+          {panel === 'wallet' && wallet.player && (
+            <AccountPanel
+              key={wallet.player.genesis + wallet.player.address}
+              player={wallet.player}
+              game={game}
+              locale={locale}
+              apply={apply}
+              show={show}
+              close={close}
             />
+          )}
+          {(panel === 'wallet' || panel === 'passport') && !wallet.player && (
+            <WalletPanel state={wallet} locale={locale} online={!!chain} close={close} />
           )}
           {panel === 'passport' && wallet.player && (
             <PassportPanel
@@ -289,58 +240,20 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
               player={wallet.player}
               locale={locale}
               wallet={wallet}
-              enabled={world?.environment === 'dev'}
-              enter={(id) => {
-                game.enter(id)
-                show(null)
-              }}
+              enabled={config?.environment === 'dev'}
+              initial={initial}
+              issuedBook={atlas.refresh}
             />
           )}
-          {panel === 'review' && land.active && (
-            <LandPanel game={game} locale={locale} close={() => show(null)} />
-          )}
-          {panel === 'review' && !land.active && (
-            <>
-              <h2 id="dialog-title">{t.review}</h2>
-              <p>
-                {t.selected(count)} · {t.simulation}
-              </p>
-              <div className="cells">
-                {world?.frontier.map((c) => (
-                  <button
-                    key={key(c)}
-                    aria-pressed={selection.includes(key(c))}
-                    onClick={() => toggle(key(c))}
-                  >
-                    {key(c)}
-                  </button>
-                ))}
-              </div>
-              <dl>
-                <dt>{t.rates}</dt>
-                <dd>
-                  {world?.fees.privateCell.toLocaleString(locale)} /{' '}
-                  {world?.fees.publicCell.toLocaleString(locale)} {world?.fees.symbol}
-                </dd>
-                <dt>{t.limit}</dt>
-                <dd>{limit}</dd>
-              </dl>
-              <small>
-                {fees &&
-                  world &&
-                  t.refund(fees.publicRefund.toLocaleString(locale) + ' ' + world.fees.symbol)}
-              </small>
-              <button
-                className="dark done"
-                onClick={() => {
-                  setGrid(true)
-                  show(null)
-                }}
-              >
-                <Check />
-                {t.back}
-              </button>
-            </>
+          {tools && land.active && (
+            <LandPanel
+              key={panel}
+              game={game}
+              locale={locale}
+              close={close}
+              initial={panel === 'site' ? route.plot : undefined}
+              section={panel === 'mine' || panel === 'gather' ? panel : undefined}
+            />
           )}
         </article>
       </dialog>

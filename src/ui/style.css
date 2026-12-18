@@ -490,10 +490,10 @@ code {
   }
 }
 @media (max-width: 407px) {
-  .wallet span {
+  .wallet:not(.resident) span {
     display: none;
   }
-  .wallet {
+  .wallet:not(.resident) {
     width: 38px;
   }
 }
@@ -527,21 +527,129 @@ code {
     bottom: 90px;
   }
 }
-.player-id {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #066452;
-  border-radius: 12px;
-  background: #def6e9;
-  padding: 14px;
-  font-size: 14px;
-}
-.player-id strong {
-  margin-left: auto;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 1px;
-}
 [role='alert'] {
   color: #a13917;
+}
+.trail,
+.crumb,
+.identity b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.trail {
+  margin-right: auto;
+}
+.trail > svg {
+  width: 14px;
+  opacity: 0.52;
+}
+button.brand,
+button.crumb {
+  background: transparent;
+  padding: 0;
+}
+.crumb:hover {
+  text-decoration: underline;
+}
+.place {
+  font-size: 14px;
+  text-transform: capitalize;
+}
+.identity {
+  text-align: left;
+  line-height: 1.18;
+  font-size: 12px;
+}
+.identity em {
+  font-style: normal;
+  max-width: 10ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.identity small {
+  font-size: 11px;
+  color: #c0ebdf;
+}
+.actions-bar {
+  white-space: nowrap;
+}
+.tray:not(.actions-bar) .summary {
+  white-space: normal;
+}
+@media (max-width: 960px) {
+  .trail .place,
+  .trail .crumb + svg,
+  .trail:has(.crumb) .brand span {
+    display: none;
+  }
+  header {
+    gap: 6px;
+  }
+  .identity em {
+    max-width: 6ch;
+  }
+}
+@media (max-width: 740px) {
+  .actions-bar button {
+    padding: 4px 6px;
+    white-space: normal;
+    height: auto;
+    min-height: 42px;
+    flex: 1;
+  }
+  .actions-bar svg {
+    display: none;
+  }
+  .trail {
+    gap: 2px;
+  }
+  .identity em,
+  .identity small {
+    display: none;
+  }
+  .wallet.resident {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .tray:not(.actions-bar) .dark {
+    white-space: normal;
+    height: auto;
+    min-height: 42px;
+  }
+  .tray:not(.actions-bar) .dark svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 480px) {
+  .trail:has(.crumb) .brand span {
+    display: none;
+  }
+  button.network {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  header .wallet {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 375px) {
+  .trail .brand span {
+    display: none;
+  }
+  header .resident svg,
+  .trail > svg {
+    display: none;
+  }
+  .trail {
+    gap: 5px;
+  }
+}
+
+.flag {
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 400;
 }
