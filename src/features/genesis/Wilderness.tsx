@@ -1,7 +1,10 @@
+import './wilderness.css'
+import { LandVisit, visitCopy } from './LandVisit'
 import { genesisCopy } from './copy'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import {
   Boxes,
+  Footprints,
   Map as MapIcon,
   List,
   RotateCw,
@@ -27,7 +30,6 @@ import type { Game } from '../../app/useGame'
 import type { SceneControls } from '../../app/scene'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
-import './wilderness.css'
 
 type Props = { game: Game; locale: Locale; login: () => void }
 type Quote = Awaited<ReturnType<GenesisClient['quote']>>
@@ -103,12 +105,20 @@ export function Wilderness(props: Props) {
   )
 }
 
-function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props & Live) {
+function Board({
+  game: { wallet, loadScene, loadParcel, route, navigate },
+  locale,
+  login,
+  client,
+  s,
+}: Props & Live) {
   const l = genesisCopy[locale],
     t = messages[locale]
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<SceneControls | undefined>(undefined)
-  const [center, move] = useState<number>()
+  const visiting = route.plot
+  const plot = visiting ? s.plots.find((p) => key(p) === visiting) : undefined
+  const [center, move] = useState<number | undefined>(plot?.id)
   const [full, setFull] = useState(false)
   const [menu, openMenu] = useState(false)
   const [stats, openStats] = useState(false)
@@ -231,9 +241,18 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
             : [id],
     )
   }
+  useEffect(() => {
+    if (plot) {
+      move(plot.id)
+      reset()
+      mode(true)
+      select([plot.id])
+    }
+  }, [plot?.id])
   const onPick = useRef(choose)
   onPick.current = choose
   useEffect(() => {
+    if (visiting) return
     let disposed = false
     fail(false)
     if (cursor.current) cursor.current.hidden = true
@@ -264,7 +283,7 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
       controls.current?.dispose()
       controls.current = undefined
     }
-  }, [world, loadScene])
+  }, [world, loadScene, visiting])
   function update(view: SceneControls) {
     const keys = ids.map((id) => key(point(id)))
     view.update(buying ? [] : keys, true)
@@ -274,7 +293,7 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
     if (controls.current) update(controls.current)
   }, [ids, buying, world])
   useEffect(() => {
-    if (!s.last || last.current === s.last[0]) return
+    if (visiting || !s.last || last.current === s.last[0]) return
     last.current = s.last[0]
     const won = s.plots.filter((p) => p.round === last.current && p.discoverer === s.owner)
     reset()
@@ -286,7 +305,7 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
     mode(true)
     select(won.filter((p) => state(p) === 'priority').map((p) => p.id))
     reveal(won.map((p) => p.id))
-  }, [s.last?.[0]])
+  }, [s.last?.[0], visiting])
   const expired = !!s.deadline && s.block >= s.deadline + s.window
   const valid =
     ids.length > 0 &&
@@ -335,6 +354,25 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
     focus.elevation <= 3
   const recipe = l.prepare + ' · 2 ' + l.wood + ' + 1 ' + l.ore
   const active = !!(info.length || list || notice || quote || s.pending.length || expired || busy)
+  const destination = focus ?? map.get(center ?? s.centers[0]!) ?? map.get(s.centers[0]!)
+  if (visiting) {
+    const exit = () => navigate('/vara', true)
+    return plot ? (
+      <LandVisit
+        key={plot.id}
+        {...{ locale, client, plot, s, wallet, login, exit, loadParcel }}
+        walk={!!route.walk && plot.elevation > 0}
+        visit={(p, walk) =>
+          navigate('/vara/land/' + p.x + '/' + p.z + (walk && p.elevation > 0 ? '/walk' : ''), true)
+        }
+      />
+    ) : (
+      <div className="wild-error">
+        {visitCopy[locale].unknown}
+        <button onClick={exit}>{l.map}</button>
+      </div>
+    )
+  }
   const harvest = quote?.action === 'wood' || quote?.action === 'ore'
   return (
     <>
@@ -559,6 +597,15 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
                       {t.close}
                     </button>
                   )}
+                  {focus && ids.length === 1 && !quote && (
+                    <button
+                      className="visit-enter"
+                      disabled={busy}
+                      onClick={() => navigate('/vara/land/' + focus.x + '/' + focus.z)}
+                    >
+                      {visitCopy[locale].enter}
+                    </button>
+                  )}
                   {enabled && canPrepare && !quote && (
                     <button
                       disabled={busy || s.wood < 2 || s.ore < 1}
@@ -627,6 +674,17 @@ function Board({ game: { wallet, loadScene }, locale, login, client, s }: Props 
           >
             <MapIcon />
             {l.matrix}
+          </button>
+          <button
+            className="wild-walk"
+            disabled={busy || !!quote || !destination || destination.elevation <= 0}
+            title={destination ? key(destination) : undefined}
+            onClick={() =>
+              destination && navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
+            }
+          >
+            <Footprints />
+            3D {visitCopy[locale].walk}
           </button>
         </div>
       </div>

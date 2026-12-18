@@ -1,7 +1,19 @@
 import type { CameraView } from './scene.js'
-export type Route = { page: 'world' | 'continent' | 'country'; country?: string; plot?: string }
+export type Route = {
+  page: 'world' | 'continent' | 'country'
+  country?: string
+  plot?: string
+  walk?: boolean
+}
 
 export function parseRoute(path: string): Route {
+  const site = /^\/vara\/land\/(-?\d{1,6})\/(-?\d{1,6})(?:\/(walk))?\/?$/.exec(path)
+  if (site)
+    return {
+      page: 'continent',
+      plot: Number(site[1]) + ',' + Number(site[2]),
+      ...(site[3] ? { walk: true } : {}),
+    }
   const match = /^\/vara(?:\/(aurora|solara)(?:\/land\/(-?\d{1,5})\/(-?\d{1,5}))?)?\/?$/.exec(path)
   if (!match) return { page: 'world' }
   const [, country, x, z] = match

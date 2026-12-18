@@ -1,3 +1,4 @@
+import type { MountParcel } from './sceneParcel'
 import { useEffect, useRef, useState } from 'react'
 import { holdings, key, landMap } from '@myaiworld/game-core'
 import { useLand } from '../features/land/useLand'
@@ -12,6 +13,7 @@ export function useGame(
   loadScene: () => Promise<MountScene>,
   loadAtlas: () => Promise<MountAtlas>,
   navigation: ReturnType<typeof useRoute>,
+  loadParcel: () => Promise<MountParcel>,
 ) {
   const sessions = usePresence()
   const { config, chain, reconnect } = useNetwork()
@@ -124,6 +126,7 @@ export function useGame(
   }
   return {
     loadScene,
+    loadParcel,
     loadAtlas,
     path,
     route,

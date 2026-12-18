@@ -456,3 +456,29 @@
     display: none;
   }
 }
+.wild-switch .wild-walk {
+  color: #ffe5a7;
+  background: #574324aa;
+  border: 1px solid #ffc76d88;
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 560px), (max-height: 535px) {
+  .wild-switch button {
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .wild-switch button:not(.wild-walk) svg {
+    display: none;
+  }
+}
+@media (max-width: 365px), (max-height: 535px) {
+  .wild-switch button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .wild-switch .wild-walk svg {
+    display: none;
+  }
+}
