@@ -6,6 +6,7 @@ import type { useGame } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { copy } from '../passport/copy'
 import { landCopy } from './copy'
+import { GatherPanel } from './GatherPanel'
 import './land.css'
 
 export function LandPanel({
@@ -21,6 +22,7 @@ export function LandPanel({
     common = messages[locale]
   const { land, world, wallet, selection, clear, toggle } = game
   const live = land.live
+  const [gathering, gather] = useState(false)
   const [quote, setQuote] = useState<{ offer: LandQuote; round: number; cells: string }>()
   const [phase, stage] = useState<'loading' | 'signing' | 'joining' | 'failed'>()
   const busy = !!phase && phase !== 'failed'
@@ -49,6 +51,8 @@ export function LandPanel({
         </button>
       </>
     )
+  if (gathering)
+    return <GatherPanel live={live} wallet={wallet} locale={locale} back={() => gather(false)} />
   const { state: s, client } = live
   const { privateCell, publicCell, symbol } = s.fees
   const pending = s.pending.length > 0
@@ -62,6 +66,7 @@ export function LandPanel({
     [
       p.private ? t.owned : t.public,
       p.elevation <= 0 ? t.water : p.elevation >= 3 ? t.ridge : t.plain,
+      t.initial,
       t.wood + ' ' + p.wood,
       t.ore + ' ' + p.ore,
     ].join(' · ')
@@ -99,6 +104,11 @@ export function LandPanel({
           {full ? t.settling : s.deadline ? t.close + ' #' + s.deadline : s.window + ' ' + t.blocks}
         </span>
       </div>
+      {!offer && (
+        <button className="option" disabled={busy} onClick={() => gather(true)}>
+          {t.gather}
+        </button>
+      )}
       {pending ? (
         <div className="registered">
           <strong>

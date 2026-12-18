@@ -71,3 +71,36 @@
   color: #71490a;
   font-weight: 600;
 }
+.gather label {
+  display: block;
+  margin-top: 16px;
+  font-weight: 600;
+}
+.gather select,
+.gather input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #b2ceca;
+  border-radius: 10px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.gather .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gather .actions button {
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+}
+.gather .actions [aria-pressed='true'] {
+  background: #ffce77;
+  color: #513506;
+}
