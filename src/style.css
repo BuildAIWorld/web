@@ -489,13 +489,15 @@ code {
     width: 16px;
   }
 }
-@media (max-width: 389px) {
+@media (max-width: 407px) {
   .wallet span {
     display: none;
   }
   .wallet {
     width: 38px;
   }
+}
+@media (max-width: 389px) {
   .tray .dark svg {
     display: none;
   }
@@ -506,9 +508,8 @@ code {
 }
 @media (max-width: 370px) {
   .network {
-    width: 37px;
-    font-size: 0;
-    gap: 0;
+    font-size: 11px;
+    padding-inline: 5px;
   }
   .summary small {
     font-size: 10px;

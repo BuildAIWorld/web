@@ -159,9 +159,13 @@ function App() {
             ))}
           </select>
         </label>
-        <button className="network" onClick={() => show('network')}>
+        <button
+          className="network"
+          aria-label={t.network + (world ? ' · ' + world.environment.toUpperCase() : '')}
+          onClick={() => show('network')}
+        >
           <i className={chain ? 'live' : ''} />
-          {chain?.name === 'Development' ? 'Vara DEV' : 'Vara'}{' '}
+          Vara {world?.environment.toUpperCase()}{' '}
           <span>
             {chain
               ? '#' + chain.finalizedHeight.toLocaleString(locale)
@@ -276,7 +280,7 @@ function App() {
               {chain ? (
                 <>
                   <p>
-                    {t.readOnly} · {chain.name}
+                    {t.readOnly} · {world?.environment.toUpperCase()} · {chain.name}
                   </p>
                   <dl>
                     <dt>{t.height}</dt>
