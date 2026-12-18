@@ -46,7 +46,7 @@ export const en = {
     token +
     ', exploration in ' +
     native +
-    '. This sandbox uses sample plots and prices. No asset contracts are connected.',
+    '. This sandbox uses sample plots and prices. Land claims are simulated.',
   connect: 'Connect wallet',
   current: 'Current account',
   privacy: 'Connecting only reads public addresses. Choose an account to continue.',

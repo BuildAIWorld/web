@@ -47,7 +47,7 @@ export const zhHans: Messages = {
     token +
     ' 结算建造与商品，探索用 ' +
     native +
-    '。岛屿、费率与地块均为演示数据，未接入资产合约。',
+    '。岛屿、费率与地块均为演示数据，土地尚未确权。',
   connect: '连接钱包',
   current: '当前账户',
   privacy: '连接只读取公开地址。请选择要使用的账户。',

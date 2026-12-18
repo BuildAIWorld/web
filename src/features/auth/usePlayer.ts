@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { BadgeCheck, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import { loginMessage } from '@myaiworld/protocol'
 import type {
   LoginChallenge,
@@ -8,8 +7,7 @@ import type {
   WalletAccount,
   WalletConnection,
 } from '@myaiworld/protocol'
-import type { Messages } from './i18n/en'
-import { wallets } from './networks'
+import { wallets } from '../../networks'
 
 async function auth<T>(action: string, data?: object): Promise<T> {
   const response = await fetch('/api/auth/' + action, {
@@ -87,10 +85,12 @@ export function usePlayer(chain: NetworkStatus | null | undefined) {
     warn(undefined)
     setBusy(true)
     try {
-      const wallet = await adapter.connect(name, genesis)
+      const wallet = await adapter.connect(name, genesis, player?.address)
       if (generation.current !== id) return
-      if (wallet.accounts.length) setConnection(wallet)
-      else warn('noAccounts')
+      if (wallet.accounts.length) {
+        setConnection(wallet)
+        if (player) select(wallet.accounts[0])
+      } else warn('noAccounts')
     } catch {
       if (generation.current === id) warn('denied')
     } finally {
@@ -137,75 +137,4 @@ export function usePlayer(chain: NetworkStatus | null | undefined) {
     }
   }
   return { player, account, busy, error, names, connection, choose, select, login, logout, clear }
-}
-
-export function WalletPanel({
-  t,
-  state,
-  online,
-}: {
-  t: Messages
-  state: ReturnType<typeof usePlayer>
-  online: boolean
-}) {
-  const { player, account, busy, error, names, connection, choose, select, login, logout, clear } =
-    state
-  return (
-    <>
-      <h2 id="dialog-title">{player ? t.signedIn : account ? t.current : t.connect}</h2>
-      {player ? (
-        <>
-          <div className="player-id">
-            <BadgeCheck />
-            World ID <strong>{player.worldId}</strong>
-          </div>
-          <code>{player.address}</code>
-          <p>{t.passportHint}</p>
-          <button className="option" disabled={busy} onClick={logout}>
-            <LogOut />
-            {t.logout}
-          </button>
-        </>
-      ) : account ? (
-        <>
-          <code>{account.address}</code>
-          <p>{online ? t.proof : t.retryWallet}</p>
-          <button className="dark option" disabled={busy || !online} onClick={login}>
-            <ShieldCheck />
-            {busy ? t.signing : t.signIn}
-          </button>
-          <button className="ghost option" disabled={busy} onClick={clear}>
-            {t.changeAccount}
-          </button>
-        </>
-      ) : !online ? (
-        <p>{t.retryWallet}</p>
-      ) : connection ? (
-        <>
-          {connection.accounts.map((a) => (
-            <button className="option" key={a.address} onClick={() => select(a)}>
-              {a.name} {a.address.slice(0, 8)}…{a.address.slice(-6)}
-              <ChevronRight />
-            </button>
-          ))}
-          <button className="ghost option" onClick={clear}>
-            {t.disconnect}
-          </button>
-        </>
-      ) : names.length ? (
-        <>
-          <p>{t.privacy}</p>
-          {names.map((name) => (
-            <button className="option" key={name} disabled={busy} onClick={() => choose(name)}>
-              {name}
-              <ChevronRight />
-            </button>
-          ))}
-        </>
-      ) : (
-        <p>{t.noWallet}</p>
-      )}
-      {error && <p role="alert">{t[error]}</p>}
-    </>
-  )
 }

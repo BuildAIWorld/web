@@ -20,6 +20,7 @@ export default defineConfig(() => {
           '**/.local/**',
           '**/backend/**',
           '**/blockchain/*/scripts/**',
+          '**/blockchain/*/node/**',
           '**/blockchain/*/contracts/**',
         ],
       },

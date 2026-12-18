@@ -37,3 +37,12 @@ test('all language options retain the sandbox identifiers and amounts', () => {
   assert.equal(messages.en.selected(1), '1 plot selected')
   assert.equal(messages.en.selected(2), '2 plots selected')
 })
+
+test('every supported language covers passport disclosure, fees, errors and confirmation', async () => {
+  const { copy } = await import('../src/features/passport/copy.js')
+  assert.deepEqual(Object.keys(copy).sort(), Object.keys(messages).sort())
+  for (const text of Object.values(copy)) {
+    assert.deepEqual(Object.keys(text).sort(), Object.keys(copy.en).sort())
+    for (const value of Object.values(text)) assert(value.trim().length > 0)
+  }
+})

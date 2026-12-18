@@ -1,0 +1,157 @@
+.country,
+.book {
+  --accent: #116856;
+  --tint: #d6f5e7;
+  color: #143837;
+  background: linear-gradient(125deg, var(--tint), #f7fbfa);
+  border: 1px solid #12383612;
+  border-radius: 18px;
+}
+.solara {
+  --accent: #a4491b;
+  --tint: #ffebc6;
+}
+.country {
+  margin-top: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 94px;
+  padding: 15px 12px;
+  text-align: left;
+  font-size: 11px;
+  gap: 8px;
+}
+.country:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.country > svg:first-child,
+.book svg {
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: #ffffffab;
+  flex: none;
+}
+.country span {
+  margin-right: auto;
+}
+.country strong {
+  font-size: 17px;
+  margin-right: 7px;
+}
+.country b {
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.country small {
+  display: block;
+  margin-top: 5px;
+}
+.book {
+  padding: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.book div,
+.verified,
+.avatars,
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.book div + div,
+.book p {
+  margin-top: 12px;
+}
+.book div:first-child {
+  border-bottom: 1px dashed #183b3940;
+  padding-bottom: 12px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.book span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.book strong {
+  font-size: 20px;
+}
+.passports fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.avatars {
+  margin: 8px 0 14px;
+}
+.avatars button {
+  flex: 1;
+}
+.avatars svg {
+  width: 23px;
+  height: 23px;
+}
+.avatars [aria-pressed='true'] {
+  background: var(--dark);
+  color: white;
+}
+.passports input:not([type='checkbox']) {
+  display: block;
+  margin: 6px 0 14px;
+  width: 100%;
+  border: 1px solid #ccdfe2;
+  border-radius: 10px;
+  background: #f9fcfc;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+}
+.consent {
+  align-items: flex-start;
+  font-weight: 400;
+  color: #455f66;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.consent input {
+  accent-color: var(--dark);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.passports [role='status'],
+.verified {
+  color: #096454;
+  font-weight: 600;
+  justify-content: center;
+  text-align: center;
+}
+.passports button:disabled {
+  cursor: default;
+}
+.passports dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .country {
+    padding: 12px 9px;
+    gap: 6px;
+  }
+  .country > svg:first-child {
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+  }
+  .country > svg:last-child {
+    display: none;
+  }
+}
