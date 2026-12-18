@@ -9,18 +9,21 @@ import { landCopy } from './copy'
 
 type Game = ReturnType<typeof useGame>
 type Props = {
+  initial: string
   live: NonNullable<Game['land']['live']>
   wallet: Game['wallet']
   locale: Locale
   back: () => void
 }
-export function GatherPanel({ live, wallet, locale, back }: Props) {
+export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
   const t = landCopy[locale],
     common = messages[locale]
   const { state, client } = live
   const { stock, owner } = state
-  const [selected, select] = useState('')
-  const [action, choose] = useState<GatherAction>('wood')
+  const [selected, select] = useState(initial)
+  const [action, choose] = useState<GatherAction>(() =>
+    stock?.sites.find((p) => key(p) === initial)?.wood === 0 ? 'ore' : 'wood',
+  )
   const [value, setValue] = useState('1')
   const [phase, stage] = useState<'loading' | 'signing' | 'waiting' | 'failed' | 'confirmed'>()
   const [offer, setOffer] = useState<{ quote: GatherQuote; site: ResourceSite }>()

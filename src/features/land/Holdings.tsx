@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { holdings, key } from '@myaiworld/game-core'
+import type { LandSnapshot, Plot } from '@myaiworld/protocol'
+import type { Locale } from '../../i18n'
+import { landCopy } from './copy'
+
+function Shape({ plots, active }: { plots: Plot[]; active: string }) {
+  const xs = plots.map((p) => p.x),
+    zs = plots.map((p) => p.z)
+  const left = Math.min(...xs),
+    top = Math.min(...zs)
+  const width = Math.max(...xs) - left + 1,
+    height = Math.max(...zs) - top + 1
+  return (
+    <svg className="parcel-shape" aria-hidden="true" viewBox={[left, top, width, height].join(' ')}>
+      {plots.map((p) => (
+        <rect
+          key={key(p)}
+          x={p.x + 0.025}
+          y={p.z + 0.025}
+          width={0.95}
+          height={0.95}
+          rx={0.08}
+          fill={key(p) === active ? '#ffbe48' : '#238472'}
+        />
+      ))}
+    </svg>
+  )
+}
+
+export function Holdings({
+  state,
+  locale,
+  back,
+  gather,
+}: {
+  state: LandSnapshot
+  locale: Locale
+  back: () => void
+  gather: (id: string) => void
+}) {
+  const t = landCopy[locale]
+  const groups = holdings(state)
+  const [active, set] = useState('')
+  const group = groups.find((g) => g.some((p) => key(p) === active)) ?? groups[0]
+  const plot = group?.find((p) => key(p) === active) ?? group?.[0]
+  const site = plot && state.stock?.sites.find((s) => key(s) === key(plot))
+  return (
+    <div className="land holdings">
+      <h2 id="dialog-title">
+        {t.mine} · {groups.flat().length}
+      </h2>
+      {!plot || !group ? (
+        <p>{t.emptyLand}</p>
+      ) : (
+        <>
+          <div className="round">
+            <strong>
+              {t.previewGroup} · {group.length}
+            </strong>
+            <span>{key(plot)}</span>
+          </div>
+          <Shape plots={group} active={key(plot)} />
+          <div className="cells">
+            {groups.flat().map((p) => (
+              <button key={key(p)} aria-pressed={key(p) === key(plot)} onClick={() => set(key(p))}>
+                {key(p)}
+              </button>
+            ))}
+          </div>
+          <dl>
+            <dt>
+              {t.round} {plot.round}
+            </dt>
+            <dd>{plot.elevation <= 0 ? t.water : plot.elevation >= 3 ? t.ridge : t.plain}</dd>
+            <dt>{t.initial}</dt>
+            <dd>
+              {t.wood} {plot.wood} · {t.ore} {plot.ore}
+            </dd>
+            {site && (
+              <>
+                <dt>{t.left}</dt>
+                <dd>
+                  {t.wood} {site.wood} · {t.ore} {site.ore}
+                </dd>
+                <dt>{t.share}</dt>
+                <dd>{site.share === null ? t.closed : site.share + '%'}</dd>
+              </>
+            )}
+          </dl>
+          <small>{t.edges}</small>
+          {site ? (
+            <button className="option dark" onClick={() => gather(key(plot))}>
+              {t.gather}
+            </button>
+          ) : (
+            <p role="alert">{t.unavailable}</p>
+          )}
+        </>
+      )}
+      <button className="option ghost" onClick={back}>
+        <ArrowLeft />
+        {t.live}
+      </button>
+    </div>
+  )
+}

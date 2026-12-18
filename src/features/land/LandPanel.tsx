@@ -6,6 +6,7 @@ import type { useGame } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { copy } from '../passport/copy'
 import { landCopy } from './copy'
+import { Holdings } from './Holdings'
 import { GatherPanel } from './GatherPanel'
 import './land.css'
 
@@ -22,7 +23,8 @@ export function LandPanel({
     common = messages[locale]
   const { land, world, wallet, selection, clear, toggle } = game
   const live = land.live
-  const [gathering, gather] = useState(false)
+  const [section, show] = useState<'land' | 'mine' | 'gather'>('land')
+  const [parcel, selectParcel] = useState('')
   const [quote, setQuote] = useState<{ offer: LandQuote; round: number; cells: string }>()
   const [phase, stage] = useState<'loading' | 'signing' | 'joining' | 'failed'>()
   const busy = !!phase && phase !== 'failed'
@@ -51,8 +53,22 @@ export function LandPanel({
         </button>
       </>
     )
-  if (gathering)
-    return <GatherPanel live={live} wallet={wallet} locale={locale} back={() => gather(false)} />
+  function gather(id: string) {
+    selectParcel(id)
+    show('gather')
+  }
+  if (section === 'mine')
+    return <Holdings state={live.state} locale={locale} back={() => show('land')} gather={gather} />
+  if (section === 'gather')
+    return (
+      <GatherPanel
+        initial={parcel}
+        live={live}
+        wallet={wallet}
+        locale={locale}
+        back={() => show('land')}
+      />
+    )
   const { state: s, client } = live
   const { privateCell, publicCell, symbol } = s.fees
   const pending = s.pending.length > 0
@@ -105,9 +121,14 @@ export function LandPanel({
         </span>
       </div>
       {!offer && (
-        <button className="option" disabled={busy} onClick={() => gather(true)}>
-          {t.gather}
-        </button>
+        <div className="land-tools">
+          <button className="option" disabled={busy} onClick={() => show('mine')}>
+            {t.mine}
+          </button>
+          <button className="option" disabled={busy} onClick={() => gather('')}>
+            {t.gather}
+          </button>
+        </div>
       )}
       {pending ? (
         <div className="registered">
