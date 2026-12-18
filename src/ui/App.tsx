@@ -18,6 +18,8 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { key, previewFees } from '@myaiworld/game-core'
+import { LandPanel } from '../features/land/LandPanel'
+import { landCopy } from '../features/land/copy'
 import { PassportPanel } from '../features/passport/PassportPanel'
 import { copy } from '../features/passport/copy'
 import { WalletPanel } from '../features/auth/WalletPanel'
@@ -55,6 +57,9 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
     else dialog.current?.close()
   }, [panel])
   const islandName = world?.country.id === 'solara' ? copy[locale].island : t.island
+  const land = game.land
+  const live = land.live?.state
+  const labels = landCopy[locale]
   const count = selection.length
   const fees = world && previewFees(world.fees, selection)
   const limit = world && fees && fees.maximum.toLocaleString(locale) + ' ' + world.fees.symbol
@@ -120,7 +125,7 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
           </button>
         </h1>
         <div className="meta">
-          <b>{t.preview}</b>
+          <b>{land.active ? labels.live : t.preview}</b>
           <UsersRound />
           {sessions ? t.sessions(sessions) : t.reconnecting}
         </div>
@@ -169,8 +174,34 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
           <MapPin />
         </div>
         <div className="summary">
-          <strong>{count ? t.selected(count) : t.explore}</strong>
-          <small>{count ? t.limit + ' ' + limit : grid ? t.hint : t.gridOff}</small>
+          <strong>
+            {live?.pending.length
+              ? labels.pending
+              : count
+                ? t.selected(count)
+                : land.active
+                  ? labels.live
+                  : t.explore}
+          </strong>
+          <small>
+            {land.error
+              ? t.offline
+              : land.active && !live
+                ? labels.loading
+                : live?.pending.length
+                  ? labels.round +
+                    ' ' +
+                    live.round +
+                    ' · ' +
+                    Math.max(0, live.deadline - live.block) +
+                    ' ' +
+                    labels.blocks
+                  : count
+                    ? t.limit + ' ' + limit
+                    : grid
+                      ? t.hint
+                      : t.gridOff}
+          </small>
         </div>
         {count > 0 && (
           <button className="ghost" onClick={clear}>
@@ -178,7 +209,13 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
           </button>
         )}
         <button className="dark" disabled={!ready} onClick={() => show('review')}>
-          {count ? t.estimate : t.select}
+          {land.active
+            ? live?.pending.length
+              ? labels.pending
+              : labels.live
+            : count
+              ? t.estimate
+              : t.select}
           <ChevronRight />
         </button>
       </section>
@@ -227,7 +264,11 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
             <>
               <h2 id="dialog-title">{t.guideTitle.replace(t.island, islandName)}</h2>
               <p>{t.instructions}</p>
-              <p>{world && t.rules(world.country.name, world.country.token, world.fees.symbol)}</p>
+              <p>
+                {land.active
+                  ? labels.note
+                  : world && t.rules(world.country.name, world.country.token, world.fees.symbol)}
+              </p>
               <button className="dark" onClick={() => show('review')}>
                 {t.select}
               </button>
@@ -255,7 +296,10 @@ export function App({ game }: { game: ReturnType<typeof useGame> }) {
               }}
             />
           )}
-          {panel === 'review' && (
+          {panel === 'review' && land.active && (
+            <LandPanel game={game} locale={locale} close={() => show(null)} />
+          )}
+          {panel === 'review' && !land.active && (
             <>
               <h2 id="dialog-title">{t.review}</h2>
               <p>

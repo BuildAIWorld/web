@@ -1,0 +1,73 @@
+.land {
+  font-size: 14px;
+}
+.land .round,
+.land .registered,
+.land .receipt,
+.land .order {
+  background: #e3f7ef;
+  color: #114f42;
+  border-radius: 14px;
+  padding: 13px;
+  overflow-wrap: anywhere;
+}
+.land .round,
+.land .receipt div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.land .round span {
+  font-size: 12px;
+  text-align: right;
+}
+.land .cells {
+  max-height: 21vh;
+  overscroll-behavior: contain;
+}
+.land .cells button:disabled {
+  cursor: default;
+}
+.land progress {
+  display: block;
+  width: 100%;
+  accent-color: #1c8c76;
+  margin: 12px 0;
+}
+.land .receipt,
+.land .registered,
+.land details {
+  margin-top: 16px;
+}
+.land .receipt {
+  background: #fff1d5;
+  color: #6a451b;
+}
+.land .receipt div,
+.land .plot {
+  font-size: 13px;
+  padding: 9px 0;
+}
+.land .plot small {
+  display: block;
+}
+.land summary {
+  cursor: pointer;
+  color: #1f6777;
+  font-weight: 600;
+}
+.land .plot {
+  border-top: 1px solid #dce9e9;
+}
+.land dd {
+  overflow-wrap: anywhere;
+}
+.land dl {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
+.land .order {
+  background: #fef0cd;
+  color: #71490a;
+  font-weight: 600;
+}

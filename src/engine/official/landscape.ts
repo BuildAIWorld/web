@@ -24,7 +24,8 @@ export function landscape(world: SceneMap, scene: Scene) {
       rand() < 0.4 ? '#d3faf7' : '#83dadf',
     )
   }
-  const known = new Set(world.explored.map(key))
+  const plots = new Map(world.plots?.map((p) => [key(p), p]))
+  const known = new Set(world.explored.map(key).filter((id) => !plots.has(id)))
   const edge = (x: number, z: number) => !known.has(key({ x, z }))
   function pine(x: number, y: number, z: number, h: number) {
     g.tier(x + 0.045, y + 0.005, z + 0.05, 0.56 * h, 0, 0.56 * h, '#64995b', 8, 0.75)
@@ -41,6 +42,30 @@ export function landscape(world: SceneMap, scene: Scene) {
   const heights = new Map<string, number>()
   for (const cell of world.explored) {
     const { x, z } = cell
+    const plot = plots.get(key(cell))
+    if (plot) {
+      const y = plot.elevation <= 0 ? 0.015 : 0.16 + 0.17 * (plot.elevation - 1)
+      heights.set(key(cell), y)
+      const paint =
+        plot.elevation <= 0
+          ? ['#37aec5', '#259bb9', '#248bab', '#1d7ca4'][-plot.elevation]!
+          : plot.elevation === 1
+            ? '#f4d08a'
+            : plot.elevation >= 3
+              ? '#93a090'
+              : sunny
+                ? '#e6ba68'
+                : '#99ce61'
+      g.box(x, -0.08, z, 1, y + 0.08, 1, paint)
+      if (plot.wood) pine(x - 0.08, y, z + 0.06, 0.52 + plot.wood / 60)
+      if (plot.ore && plot.elevation > 0)
+        g.tier(x + 0.23, y, z - 0.18, 0.31, 0.23, 0.15, '#765e53', 6)
+      if (plot.private) {
+        g.box(x - 0.34, y, z - 0.31, 0.035, 0.56, 0.035, '#684936')
+        g.box(x - 0.21, y + 0.36, z - 0.31, 0.26, 0.17, 0.025, '#eb5938')
+      }
+      continue
+    }
     const coast = edge(x + 1, z) || edge(x - 1, z) || edge(x, z + 1) || edge(x, z - 1)
     const y = coast ? 0.16 : 0.38 + Math.max(0, Math.round((z - 1) * 0.6)) * 0.16
     heights.set(key(cell), y)

@@ -46,3 +46,12 @@ test('every supported language covers passport disclosure, fees, errors and conf
     for (const value of Object.values(text)) assert(value.trim().length > 0)
   }
 })
+
+test('all locales include live exploration and settlement text', async () => {
+  const { landCopy } = await import('../src/features/land/copy.js')
+  assert.deepEqual(Object.keys(landCopy).sort(), Object.keys(messages).sort())
+  for (const text of Object.values(landCopy)) {
+    assert.deepEqual(Object.keys(text).sort(), Object.keys(landCopy.en).sort())
+    assert(Object.values(text).every((value) => value.trim()))
+  }
+})
