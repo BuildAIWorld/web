@@ -49,8 +49,18 @@ export const en = {
     '. This sandbox uses sample plots and prices. No asset contracts are connected.',
   connect: 'Connect wallet',
   current: 'Current account',
-  privacy:
-    'Only your public address is read in this browser. No signature is requested. Connecting does not sign you in or grant a passport.',
+  privacy: 'Connecting only reads public addresses. Choose an account to continue.',
+  signIn: 'Sign in with wallet',
+  signing: 'Check your wallet…',
+  proof:
+    'Sign this message to prove you own the account. No payment, transaction or passport purchase.',
+  signedIn: 'Signed in',
+  passportHint: 'You can explore the preview. A national passport will be required to claim land.',
+  logout: 'Sign out',
+  signError:
+    'Sign-in failed or was cancelled. Try again with a wallet that supports message signing.',
+  logoutError: 'Could not sign out. Check your connection and retry.',
+  changeAccount: 'Change account',
   disconnect: 'Disconnect locally',
   retryWallet: 'Try again once the Vara connection is restored.',
   noWallet: 'No compatible wallet found. Enable SubWallet, Talisman or Polkadot.js and refresh.',

@@ -25,7 +25,7 @@ import {
   type Presence,
   type World,
 } from '@myaiworld/protocol'
-import { accounts, walletNames, type Account } from './wallet'
+import { WalletPanel, usePlayer } from './WalletPanel'
 import type { island } from './island'
 import { names } from './i18n'
 import { useLanguage } from './i18n/useLanguage'
@@ -77,10 +77,8 @@ function App() {
   const [selection, select] = useState<string[]>([])
   const [grid, setGrid] = useState(true)
   const [panel, show] = useState<'wallet' | 'review' | 'network' | 'guide' | null>(null)
-  const [account, connect] = useState<Account>()
-  const [list, setList] = useState<Account[]>([])
-  const [walletError, warn] = useState<'denied' | 'noAccounts' | null>(null)
-  const [busy, setBusy] = useState(false)
+  const wallet = usePlayer(chain)
+  const account = wallet.player ?? wallet.account
   const canvas = useRef<HTMLCanvasElement>(null)
   const ref = useRef<ReturnType<typeof island> | null>(null)
   const [ready, setReady] = useState(false)
@@ -88,19 +86,26 @@ function App() {
   function toggle(id: string) {
     select((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]))
   }
+  const continent = world?.continent
   function refresh() {
-    read<NetworkStatus>('networks/vara')
+    if (!continent) return
+    read<NetworkStatus>('networks/' + continent)
       .then(setChain)
       .catch(() => setChain(null))
   }
   useEffect(() => {
     refresh()
     const timer = setInterval(refresh, 20000)
+    return () => clearInterval(timer)
+  }, [continent])
+  useEffect(() => {
     let stop = false
-    Promise.all([read<World>('world'), import('./island')])
-      .then(([data, module]) => {
-        if (stop || !canvas.current) return
+    read<World>('world')
+      .then(async (data) => {
+        if (stop) return
         setWorld(data)
+        const module = await import('./island')
+        if (stop || !canvas.current) return
         ref.current = module.island(canvas.current, data, toggle)
         setReady(true)
       })
@@ -110,7 +115,6 @@ function App() {
       })
     return () => {
       stop = true
-      clearInterval(timer)
       ref.current?.dispose()
     }
   }, [])
@@ -121,20 +125,6 @@ function App() {
     if (panel) dialog.current?.showModal()
     else dialog.current?.close()
   }, [panel])
-  async function chooseWallet(name: string) {
-    if (!chain) return
-    warn(null)
-    setBusy(true)
-    try {
-      const result = await accounts(name, chain.genesisHash)
-      setList(result)
-      if (!result.length) warn('noAccounts')
-    } catch {
-      warn('denied')
-    } finally {
-      setBusy(false)
-    }
-  }
   const count = selection.length
   const fees = world && previewFees(world.fees, selection)
   const limit = world && fees && fees.maximum.toLocaleString(locale) + ' ' + world.fees.symbol
@@ -177,15 +167,15 @@ function App() {
         <button
           className="dark wallet"
           aria-label={account ? t.current : t.connect}
-          onClick={() => {
-            warn(null)
-            setList([])
-            show('wallet')
-          }}
+          onClick={() => show('wallet')}
         >
           <Wallet />
           <span>
-            {account ? account.address.slice(0, 5) + '…' + account.address.slice(-4) : t.connect}
+            {wallet.player
+              ? 'ID ' + wallet.player.worldId
+              : account
+                ? account.address.slice(0, 5) + '…' + account.address.slice(-4)
+                : t.connect}
           </span>
         </button>
       </header>
@@ -317,55 +307,7 @@ function App() {
               </button>
             </>
           )}
-          {panel === 'wallet' && (
-            <>
-              <h2 id="dialog-title">{account ? t.current : t.connect}</h2>
-              <p>{t.privacy}</p>
-              {account ? (
-                <>
-                  <code>{account.address}</code>
-                  <button
-                    onClick={() => {
-                      connect(undefined)
-                      show(null)
-                    }}
-                  >
-                    {t.disconnect}
-                  </button>
-                </>
-              ) : list.length ? (
-                list.map((a) => (
-                  <button
-                    className="option"
-                    key={a.address}
-                    onClick={() => {
-                      connect(a)
-                      show(null)
-                    }}
-                  >
-                    {a.name} {a.address.slice(0, 8)}…{a.address.slice(-6)}
-                  </button>
-                ))
-              ) : !chain ? (
-                <p>{t.retryWallet}</p>
-              ) : walletNames().length ? (
-                walletNames().map((name) => (
-                  <button
-                    className="option"
-                    key={name}
-                    disabled={busy}
-                    onClick={() => chooseWallet(name)}
-                  >
-                    {name}
-                    <ChevronRight />
-                  </button>
-                ))
-              ) : (
-                <p>{t.noWallet}</p>
-              )}
-              {walletError && <p>{t[walletError]}</p>}
-            </>
-          )}
+          {panel === 'wallet' && <WalletPanel state={wallet} t={t} online={!!chain} />}
           {panel === 'review' && (
             <>
               <h2 id="dialog-title">{t.review}</h2>

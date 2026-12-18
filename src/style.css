@@ -527,3 +527,21 @@ code {
     bottom: 90px;
   }
 }
+.player-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #066452;
+  border-radius: 12px;
+  background: #def6e9;
+  padding: 14px;
+  font-size: 14px;
+}
+.player-id strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+[role='alert'] {
+  color: #a13917;
+}

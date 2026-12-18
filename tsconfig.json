@@ -1,14 +1,19 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "rootDir": "src",
-    "outDir": "dist",
+    "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "composite": true,
+    "verbatimModuleSyntax": true,
     "types": ["vite/client"],
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": "src",
+    "outDir": "dist",
     "jsx": "react-jsx",
     "noEmit": true
   },
-  "include": ["src"],
-  "references": [{ "path": "../../packages/protocol" }]
+  "include": ["src"]
 }
