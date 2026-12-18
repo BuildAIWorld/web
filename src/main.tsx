@@ -161,7 +161,7 @@ function App() {
         </label>
         <button className="network" onClick={() => show('network')}>
           <i className={chain ? 'live' : ''} />
-          Vara{' '}
+          {chain?.name === 'Development' ? 'Vara DEV' : 'Vara'}{' '}
           <span>
             {chain
               ? '#' + chain.finalizedHeight.toLocaleString(locale)

@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
+      // Do not serve local wallet files through Vite's workspace /@fs/ route.
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/mnemonic-seed.txt*'] },
       proxy: {
         '/api': 'http://' + backend,
         '/ws': { target: 'ws://' + backend, ws: true },
