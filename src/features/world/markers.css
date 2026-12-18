@@ -1,0 +1,209 @@
+.network-marker {
+  --signal: #68ffe1;
+  --delay: 0s;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  user-select: none;
+}
+.network-marker[data-open='false'] {
+  --signal: #d7e6f2;
+  --delay: 0.13s;
+}
+.network-wire {
+  position: absolute;
+  stroke: var(--signal);
+  stroke-width: 2;
+  fill: var(--signal);
+  filter: drop-shadow(0 1px 2px #021c38) drop-shadow(0 0 3px #003452ad);
+}
+.network-wire .trace {
+  fill: none;
+  stroke: white;
+  stroke-width: 10;
+  stroke-dasharray: 1 2;
+  stroke-linecap: butt;
+  animation: network-draw 0.39s var(--delay) ease-in both;
+}
+.network-wire .baseline {
+  animation-delay: calc(var(--delay) + 0.38s);
+  animation-timing-function: ease-out;
+}
+.network-marker[data-open='false'] .connector {
+  stroke-dasharray: 5 5;
+}
+.network-wire .beacon {
+  animation: network-light 0.26s var(--delay) ease-out both;
+}
+.network-wire .target-ring {
+  fill: #062d42b8;
+  stroke-width: 1.5;
+}
+.network-wire .radar {
+  fill: none;
+  stroke-width: 1;
+  animation: network-pulse 2.4s ease-out infinite;
+}
+.network-label {
+  pointer-events: auto;
+  position: absolute;
+  transform: translateY(-100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 0 8px 0 17px;
+  color: white;
+  background: linear-gradient(110deg, #042134f5, #05384ce8);
+  border-top: 1px solid #99fff86b;
+  clip-path: polygon(0 12px, 12px 0, 100% 0, 100% 100%, 0 100%);
+  backdrop-filter: blur(10px);
+  animation: network-fade 0.36s calc(var(--delay) + 0.73s) ease-out both;
+}
+.network-label strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 20px;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.network-label strong img {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.network-label button {
+  pointer-events: auto;
+  height: 36px;
+  color: #04343d;
+  background: linear-gradient(110deg, #aeffda, #46efd9);
+  font-weight: 800;
+  border-radius: 0;
+  padding: 0 10px 0 14px;
+  gap: 4px;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 9px);
+  animation: network-enable 0.01s 0.78s both;
+}
+.network-label button:hover,
+.network-label button:focus-visible {
+  background: #fff;
+}
+.network-label button svg {
+  stroke-width: 2.6;
+}
+.network-marker[data-open='false'] .network-label {
+  height: 39px;
+  padding: 0 12px;
+  background: linear-gradient(105deg, #243849ee, #2e4659d4);
+  border-color: #dae7ed6b;
+}
+.network-marker[data-open='false'] strong {
+  font-size: 14px;
+  color: #edf5fc;
+}
+.network-label span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #d5e2ea;
+  white-space: nowrap;
+}
+.network-label span svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.3;
+}
+@keyframes network-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes network-light {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes network-pulse {
+  from {
+    opacity: 0.95;
+    transform: scale(0.78);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@keyframes network-fade {
+  from {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+  }
+}
+@keyframes network-enable {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@media (max-width: 740px), (max-height: 520px) {
+  .network-label {
+    height: 44px;
+    padding: 0 5px 0 11px;
+  }
+  .network-label strong {
+    gap: 5px;
+    font-size: 16px;
+  }
+  .network-label strong img {
+    width: 17px;
+    height: 17px;
+  }
+  .network-label button {
+    font-size: 12px;
+    padding: 0 6px 0 10px;
+    height: 34px;
+    gap: 1px;
+  }
+  .network-marker[data-open='false'] .network-label {
+    height: 32px;
+    padding: 0 7px 0 9px;
+  }
+  .network-marker[data-open='false'] strong {
+    font-size: 11px;
+  }
+  .network-label span {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .network-label span svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-marker * {
+    animation: none !important;
+  }
+}

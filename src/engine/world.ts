@@ -1,0 +1,194 @@
+import { frontierMist } from './official/mist'
+import { life } from './official/life'
+import '@babylonjs/core/Meshes/instancedMesh'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { Color3 } from '@babylonjs/core/Maths/math.color'
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import { worldControls } from './worldControls'
+import { tide } from './official/tide'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
+import { Engine } from '@babylonjs/core/Engines/engine'
+import { Scene } from '@babylonjs/core/scene'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { Camera } from '@babylonjs/core/Cameras/camera'
+import { Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
+import { Color4 } from '@babylonjs/core/Maths/math.color'
+import '@babylonjs/core/Culling/ray'
+import type { MountWorld, Region } from '../app/scene'
+import { sail } from './official/archipelago'
+import { terrain } from './official/world'
+
+export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
+  const engine = new Engine(canvas, true)
+  engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2))
+  const scene = new Scene(engine)
+  scene.clearColor = Color4.FromHexString('#52c4d6ff')
+  const camera = new FreeCamera('world', new Vector3(0, 45, -48), scene)
+  camera.mode = Camera.ORTHOGRAPHIC_CAMERA
+  camera.setTarget(Vector3.Zero())
+  scene.skipPointerMovePicking = true
+  scene.fogMode = Scene.FOGMODE_LINEAR
+  scene.fogColor = new Color3(0.71, 0.88, 0.98)
+  const world = new TransformNode('world', scene)
+  const sea = tide(scene)
+  sea.mesh.parent = world
+  const sky = new HemisphericLight('sky', Vector3.Up(), scene)
+  sky.intensity = 0.79
+  sky.diffuse = new Color3(0.87, 0.94, 1.05)
+  sky.groundColor = new Color3(0.84, 0.88, 1)
+  const sun = new DirectionalLight('sun', new Vector3(0.68, -1, 0.48), scene)
+  sun.position = new Vector3(-20.4, 30, -14.4)
+  sun.diffuse = new Color3(1, 0.91, 0.74)
+  sun.intensity = 0.57
+  sun.shadowFrustumSize = 38
+  sun.shadowMinZ = 1
+  sun.shadowMaxZ = 85
+  const shadows = new ShadowGenerator(2048, sun)
+  shadows.usePercentageCloserFiltering = true
+  shadows.bias = 0.00035
+  shadows.normalBias = 0.018
+  shadows.filteringQuality = ShadowGenerator.QUALITY_LOW
+  const regions = new Map<AbstractMesh, Region>(
+    (['Vara', 'Ethereum', 'BSC'] as const).map((id) => {
+      const shape = terrain(id)
+      const normals: number[] = []
+      VertexData.ComputeNormals(shape.positions, shape.indices, normals)
+      // Horizontal caps from earcut and the tier builder use opposite windings.
+      for (let i = 0; i < normals.length; i += 3) {
+        if (normals[i + 1]! <= 0) {
+          normals[i] = -normals[i]!
+          normals[i + 1] = -normals[i + 1]!
+          normals[i + 2] = -normals[i + 2]!
+        }
+      }
+      shape.data.normals = normals
+      const mesh = shape.build(scene, id)
+      mesh.parent = world
+      const mat = mesh.material as StandardMaterial
+      mat.disableLighting = false
+      mat.emissiveColor = Color3.Black()
+      mat.specularColor = Color3.Black()
+      mesh.receiveShadows = true
+      shadows.addShadowCaster(mesh)
+      mesh.isPickable = true
+      return [mesh, id]
+    }),
+  )
+  const animate = life(scene, world)
+  const shadowMap = shadows.getShadowMap()!
+  const boats = [sail().build(scene, 'west'), sail().build(scene, 'east')]
+  const mist = frontierMist(scene)
+  const frame = new Vector4()
+  const controls = worldControls(canvas, hit, enter)
+  let radiusX = 1,
+    radiusY = 1
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let start = 0,
+    portrait = false,
+    width = 1,
+    height = 1
+  let previousView: [number, number, number] | undefined
+  function layout() {
+    previousView = undefined
+    engine.resize()
+    const aspect = canvas.clientWidth / canvas.clientHeight
+    portrait = aspect < 0.9
+    width = portrait ? Math.max(7.85, 12 * aspect) : Math.max(14.45, 7.9 * aspect)
+    camera.position.y = portrait ? 76 : 42
+    camera.setTarget(Vector3.Zero())
+    scene.fogStart = camera.position.length() - 1
+    scene.fogEnd = scene.fogStart + 27
+    sea.water.setFloat('portrait', portrait ? 1 : 0)
+    height = width / aspect
+    radiusX = portrait ? 8.35 : 14.25
+    radiusY = portrait ? 12.4 : 7.65
+    mist.setVector2('radii', new Vector2(radiusX, radiusY))
+    controls.setBounds(radiusX / (2 * width), radiusY / (2 * height))
+    world.rotation.y = portrait ? -Math.PI / 2 : 0
+    shadowMap.refreshRate = 0
+    shadowMap.resetRefreshCounter()
+  }
+  layout()
+  const resize = new ResizeObserver(layout)
+  resize.observe(canvas)
+  function hit(e: PointerEvent): Region | undefined {
+    const box = canvas.getBoundingClientRect()
+    const x =
+      camera.orthoLeft! +
+      ((camera.orthoRight! - camera.orthoLeft!) * (e.clientX - box.left)) / box.width
+    const y =
+      camera.orthoTop! -
+      ((camera.orthoTop! - camera.orthoBottom!) * (e.clientY - box.top)) / box.height -
+      1
+    if (Math.hypot(x / radiusX, y / radiusY) > 1.23) return
+    const mesh = scene.pick(e.clientX - box.left, e.clientY - box.top)?.pickedMesh
+    return mesh ? regions.get(mesh) : undefined
+  }
+  engine.runRenderLoop(() => {
+    const now = performance.now()
+    if (!start) start = now
+    const t = motion.matches ? 0 : (now - start) / 1000
+    const progress = motion.matches ? 1 : Math.min(t / 1.85, 1)
+    const distance = 1 + 1.15 * (1 - progress) ** 3 * (1 + 3 * progress)
+    const { x, y, zoom } = controls.frame(engine.getDeltaTime() / 1000, motion.matches)
+    const scale = distance / zoom
+    camera.orthoLeft = width * (2 * x - scale)
+    camera.orthoRight = width * (2 * x + scale)
+    camera.orthoTop = height * (scale - 2 * y) + 1
+    camera.orthoBottom = height * (-scale - 2 * y) + 1
+    mist.setVector4(
+      'frame',
+      frame.set(2 * width * x, -2 * height * y, width * scale, height * scale),
+    )
+    mist.setFloat('clock', t)
+    animate(t)
+    sea.water.setFloat('time', t)
+    for (const [i, boat] of boats.entries()) {
+      const side = i === 0 ? -1 : 1
+      boat.position.set(
+        portrait ? -side * 6.35 : side * 5.75 + 1.12 * Math.sin(t * 0.13 + i),
+        0.07 + 0.025 * Math.sin(t * 2 + i),
+        portrait ? side * 10 + Math.sin(t * 0.13 + i) : -8.45 + 0.36 * side,
+      )
+      boat.rotation.z = 0.045 * Math.sin(t * 1.6 + i)
+    }
+    scene.render()
+    // Project landmarks in CSS pixels, using the camera that drew this frame.
+    if (
+      progress < 1 ||
+      (previousView && previousView[0] === x && previousView[1] === y && previousView[2] === zoom)
+    )
+      return
+    previousView = [x, y, zoom]
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    const viewport = camera.viewport.toGlobal(w, h)
+    const project = (px: number, py: number, pz: number) =>
+      Vector3.Project(
+        new Vector3(px, py, pz),
+        world.getWorldMatrix(),
+        scene.getTransformMatrix(),
+        viewport,
+      )
+    positionLabels(
+      {
+        Vara: portrait ? project(0.12, 0.55, -1.5) : project(-2.45, 0.42, -4.06),
+        Ethereum: project(-10.7, 0.48, 3.35),
+        BSC: project(11.52, 0.55, -5.46),
+      },
+      w,
+      h,
+      portrait,
+    )
+  })
+  return () => {
+    resize.disconnect()
+    controls.dispose()
+    engine.dispose()
+  }
+}

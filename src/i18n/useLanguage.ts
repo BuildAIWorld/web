@@ -25,7 +25,7 @@ export function useLanguage() {
   }, [])
   useEffect(() => {
     document.documentElement.lang = locale
-    document.title = 'MyAIWorld · ' + t.title
+    document.title = 'My AI World · ' + t.title
   }, [locale, t])
   function change(value: string) {
     const next = preference(value)

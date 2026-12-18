@@ -14,10 +14,16 @@ import { outline, pickSurface, drawResources } from './plots'
 import { landscape } from './official/landscape'
 
 export const island: MountScene = (canvas, world, pick, inspect, changed) => {
-  const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false }, true)
+  const engine = new Engine(
+    canvas,
+    true,
+    { preserveDrawingBuffer: false, stencil: false, alpha: world.region === 'wilderness' },
+    true,
+  )
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2))
   const scene = new Scene(engine)
-  scene.clearColor = Color4.FromHexString('#60c5d2ff')
+  const wild = world.region === 'wilderness'
+  scene.clearColor = Color4.FromHexString(wild ? '#00182400' : '#60c5d2ff')
   const camera = new FreeCamera('view', new Vector3(12, 19, -22), scene)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   const heights = landscape(world, scene)
@@ -28,10 +34,10 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   let focus: string | undefined,
     group: readonly string[] = []
   let rotation = 0.52,
-    zoom = 1
+    zoom = wild ? 1.83 : 1
   const frame = () => {
     const aspect = canvas.clientWidth / canvas.clientHeight
-    const w = Math.max(19, aspect * 15) / zoom
+    const w = (wild ? Math.max(10, aspect * 10) : Math.max(19, aspect * 15)) / zoom
     camera.orthoLeft = -w / 2
     camera.orthoRight = w / 2
     camera.orthoTop = w / aspect / 2
@@ -61,9 +67,10 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
       const id = key({ x, z }),
         active = selected.includes(id)
       if (!showGrid && !active) continue
-      const shade = active ? '#ffb549' : hover === id ? '#f4fffd' : '#9dece7'
+      const shade = active ? '#ffb549' : hover === id ? '#f4fffd' : wild ? '#488190' : '#9dece7'
       g.box(x, 0, z, 0.976, 0, 0.976, shade)
-      if (!active) g.box(x, 0.009, z, 0.905, 0, 0.905, hover === id ? '#80e5ea' : '#48b2c4')
+      if (!active)
+        g.box(x, 0.009, z, 0.905, 0, 0.905, hover === id ? '#80e5ea' : wild ? '#123e50' : '#48b2c4')
       g.box(x, 0.018, z, 0.24, 0, 0.043, active ? '#80512c' : '#defdf6')
       if (!active) g.box(x, 0.018, z, 0.043, 0, 0.24, '#defdf6')
     }
@@ -89,12 +96,60 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
       ? cell
       : ''
   }
-  let drag: { start: number; y: number; angle: number } | undefined
+  let drag:
+    { start: number; y: number; angle: number; x0: number; z0: number; pan: boolean } | undefined
+  const pointers = new Map<number, [number, number]>()
+  const distance = () => {
+    const [a, b] = [...pointers.values()]
+    return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0
+  }
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
-    drag = { start: e.clientX, y: e.clientY, angle: rotation }
+    pointers.set(e.pointerId, [e.clientX, e.clientY])
+    drag =
+      pointers.size > 1
+        ? undefined
+        : {
+            start: e.clientX,
+            y: e.clientY,
+            angle: rotation,
+            x0: center.x,
+            z0: center.z,
+            pan: wild && !e.shiftKey,
+          }
   }
   canvas.onpointermove = (e) => {
+    if (pointers.has(e.pointerId)) {
+      const before = distance()
+      pointers.set(e.pointerId, [e.clientX, e.clientY])
+      if (before) {
+        scale(distance() / before)
+        return
+      }
+    }
+    if (drag?.pan) {
+      const unit = (camera.orthoRight! - camera.orthoLeft!) / canvas.clientWidth
+      const dx = (e.clientX - drag.start) * unit,
+        dz = ((e.clientY - drag.y) * unit * Math.hypot(24, 19.45)) / 19.45
+      // Keep the explored coastline within reach even after a long swipe.
+      const x = drag.x0 - dx * Math.cos(rotation) - dz * Math.sin(rotation)
+      const z = drag.z0 - dx * Math.sin(rotation) + dz * Math.cos(rotation)
+      let near = surfaces[0]!
+      let best = Infinity
+      for (const tile of surfaces) {
+        const d = (tile.x - x) ** 2 + (tile.z - z) ** 2
+        if (d < best) {
+          best = d
+          near = tile
+        }
+      }
+      const range = Math.sqrt(best)
+      const factor = range > 1 ? (1 + 0.5 * Math.tanh(range - 1)) / range : 1
+      center.x = near.x + (x - near.x) * factor
+      center.z = near.z + (z - near.z) * factor
+      frame()
+      return
+    }
     if (drag) {
       rotation = drag.angle - (e.clientX - drag.start) * 0.008
       frame()
@@ -108,6 +163,7 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
     }
   }
   canvas.onpointerup = (e) => {
+    pointers.delete(e.pointerId)
     const cell = at(e)
     if (drag && Math.hypot(e.clientX - drag.start, e.clientY - drag.y) < 5 && cell) {
       if (plots.has(cell)) inspect(cell)
@@ -115,11 +171,12 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
     } else if (drag) changed({ angle: rotation, zoom })
     drag = undefined
   }
-  canvas.onpointercancel = () => {
+  canvas.onpointercancel = (e) => {
+    pointers.delete(e.pointerId)
     drag = undefined
   }
   const scale = (factor: number) => {
-    zoom = Math.min(focus ? 4 : 1.55, Math.max(0.7, zoom * factor))
+    zoom = Math.min(wild ? 4 : focus ? 4 : 1.55, Math.max(0.7, zoom * factor))
     changed({ angle: rotation, zoom })
     frame()
   }
@@ -138,7 +195,7 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
       )
         return
       const plot = id ? plots.get(id) : undefined
-      if (id !== focus) {
+      if (id !== focus && !wild) {
         focus = id
         if (plot) {
           center.set(plot.x, heights.get(key(plot))! + 0.2, plot.z)
@@ -151,6 +208,7 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
         }
         frame()
       }
+      if (wild) focus = id
       group = nextGroup
       draw()
     },
@@ -165,12 +223,13 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
     },
     restore(view) {
       rotation = view.angle
-      zoom = Math.min(focus ? 4 : 1.55, view.zoom)
+      zoom = Math.min(wild ? 4 : focus ? 4 : 1.55, view.zoom)
       frame()
     },
     reset: () => {
+      center.set(0, 0.55, 0)
       rotation = 0.52
-      zoom = 1
+      zoom = wild ? 1.83 : 1
       changed({ angle: rotation, zoom })
       frame()
     },

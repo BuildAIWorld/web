@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
-  LockKeyhole,
   Globe2,
   RotateCcw,
   Plus,
   Minus,
   Compass,
-  ChevronRight,
   BookUser,
   LoaderCircle,
 } from 'lucide-react'
 import type { Game } from '../../app/useGame'
 import type { Locale } from '../../i18n'
 import { messages } from '../../i18n'
-import { cameraView, parseRoute, countryPath } from '../../app/routes'
+import { cameraView, countryPath } from '../../app/routes'
 import { landCopy } from '../land/copy'
 import { copy } from '../passport/copy'
 import { atlasCopy, serial } from './copy'
@@ -29,38 +27,29 @@ export function Atlas({
   navigate,
   loadAtlas,
 }: {
-  game?: Game
+  game: Game
   navigate: Game['navigate']
   loadAtlas: Game['loadAtlas']
   locale: Locale
   apply?: (country: string) => void
 }) {
-  const home = !game
-  const config = game?.config
-  const failed = game?.atlas.failed
-  const [recent] = useState(() => {
-    if (!home) return
-    try {
-      return parseRoute(localStorage.getItem('myaiworld.lastVisit') ?? '').country
-    } catch {
-      return undefined
-    }
-  })
+  const config = game.config
+  const failed = game.atlas.failed
   const t = messages[locale],
     a = atlasCopy[locale],
     p = copy[locale]
   const canvas = useRef<HTMLCanvasElement>(null)
   const [error, fail] = useState(false)
   const [stage, set] = useState<Stage>()
-  const countries = game?.atlas.countries ?? []
-  const ids = home ? 'vara,ethereum,bsc' : countries.map((c) => c.id).join(',')
+  const countries = game.atlas.countries ?? []
+  const ids = countries.map((c) => c.id).join(',')
   const storage = 'myaiworld.chart.' + (config?.environment ?? 'world')
   useEffect(() => {
     let disposed = false,
       instance: Stage | undefined
     set(undefined)
     fail(false)
-    if (!ids || (!home && !config && !failed)) return
+    if (!ids || (!config && !failed)) return
     loadAtlas()
       .then((mountAtlas) => {
         if (disposed || !canvas.current) return
@@ -78,7 +67,7 @@ export function Atlas({
         instance = mountAtlas(
           canvas.current,
           targets,
-          (id) => navigate(home ? '/vara' : '/vara/' + id),
+          (id) => navigate('/vara/' + id),
           view,
           (v) => {
             try {
@@ -95,100 +84,62 @@ export function Atlas({
       disposed = true
       instance?.dispose()
     }
-  }, [ids, home, navigate, storage, failed, loadAtlas])
+  }, [ids, navigate, storage, failed, loadAtlas])
   const issue = failed ? a.offline : config && config.environment !== 'dev' ? a.unsupported : null
   return (
-    <div className={'atlas ' + (home ? 'globe' : 'nations')}>
-      <canvas ref={canvas} aria-label={home ? a.choose : p.pick} />
+    <div className="atlas nations">
+      <canvas ref={canvas} aria-label={p.pick} />
       <aside>
         <div className="eyebrow">
           <Globe2 />
-          {home ? a.world : t.continent}
+          {t.continent}
         </div>
-        <h1>{home ? a.choose : p.pick}</h1>
+        <h1>{p.pick}</h1>
         <div className="chart-help">
           <Compass />
           {a.rotate}
-          {!home && config && ' · ' + config.symbol}
+          {config && ' · ' + config.symbol}
         </div>
       </aside>
-      {home ? (
-        <>
-          {['Ethereum', 'BSC'].map((id) => (
-            <div key={id} data-region={id.toLowerCase()} data-locked="">
-              <div className="veil">
-                <LockKeyhole />
-                {id}
-                <small>{a.soon}</small>
-              </div>
+      {countries.map((c) => (
+        <div data-region={c.id} key={c.id}>
+          <div className="nation-card">
+            <div className="nation-title">
+              <strong>{c.name}</strong> <small>{c.token}</small>
             </div>
-          ))}
-          <div data-region="vara">
-            <button className="destination" onClick={() => navigate('/vara')}>
-              <span>
-                <strong>Vara</strong>
-              </span>
-              <b>
-                {a.visit}
-                <ArrowRight />
-              </b>
-            </button>
-          </div>
-          {recent && (
-            <button className="resume" onClick={() => navigate(countryPath(recent))}>
-              <RotateCcw />
-              <span>
-                {a.resume}
-                <strong>
-                  {recent[0]?.toUpperCase()}
-                  {recent.slice(1)}
-                </strong>
-              </span>
-              <ChevronRight />
-            </button>
-          )}
-        </>
-      ) : (
-        countries.map((c) => (
-          <div data-region={c.id} key={c.id}>
-            <div className="nation-card">
-              <div className="nation-title">
-                <strong>{c.name}</strong> <small>{c.token}</small>
-              </div>
-              <small>{c.id === 'aurora' ? p.aurora : p.solara}</small>
-              <div className="stats">
-                {c.explored !== undefined && (
-                  <span>
-                    {a.plots} {c.explored}/{c.total}
-                  </span>
-                )}
-                {c.owned !== undefined && (
-                  <span>
-                    {landCopy[locale].mine} {c.owned}
-                  </span>
-                )}
-              </div>
-              <div className="entry">
-                <button className="dark" onClick={() => navigate(countryPath(c.id))}>
-                  {a.browse} <ArrowRight />
-                </button>
-                <button onClick={() => apply?.(c.id)}>
-                  <BookUser />
-                  <span>
-                    {c.passport ? serial(c.passport.serial) : a.apply}
-                    {!c.passport && (
-                      <small>
-                        {c.price} {c.nativeSymbol}
-                      </small>
-                    )}
-                  </span>
-                </button>
-              </div>
+            <small>{c.id === 'aurora' ? p.aurora : p.solara}</small>
+            <div className="stats">
+              {c.explored !== undefined && (
+                <span>
+                  {a.plots} {c.explored}/{c.total}
+                </span>
+              )}
+              {c.owned !== undefined && (
+                <span>
+                  {landCopy[locale].mine} {c.owned}
+                </span>
+              )}
+            </div>
+            <div className="entry">
+              <button className="dark" onClick={() => navigate(countryPath(c.id))}>
+                {a.browse} <ArrowRight />
+              </button>
+              <button onClick={() => apply?.(c.id)}>
+                <BookUser />
+                <span>
+                  {c.passport ? serial(c.passport.serial) : a.apply}
+                  {!c.passport && (
+                    <small>
+                      {c.price} {c.nativeSymbol}
+                    </small>
+                  )}
+                </span>
+              </button>
             </div>
           </div>
-        ))
-      )}
-      {((!home && !countries.length) || error) && (
+        </div>
+      ))}
+      {(!countries.length || error) && (
         <div className="loading" role="status">
           {issue ??
             (error ? (
@@ -200,7 +151,7 @@ export function Atlas({
               </>
             ))}
           {(failed || error) && (
-            <button onClick={() => (error ? location.reload() : game?.retry())}>{t.reload}</button>
+            <button onClick={() => (error ? location.reload() : game.retry())}>{t.reload}</button>
           )}
         </div>
       )}

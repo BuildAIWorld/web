@@ -1,3 +1,5 @@
+import { WorldMap } from '../features/world/WorldMap'
+import type { MountWorld } from '../app/scene'
 import { useEffect, useRef, useState } from 'react'
 import { Wallet, X, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
@@ -12,7 +14,8 @@ import { names, type Locale } from '../i18n'
 import { useLanguage } from '../i18n/useLanguage'
 import { Country, type Action } from './Country'
 import './style.css'
-import { Atlas } from '../features/world/Atlas'
+import { Wilderness } from '../features/genesis/Wilderness'
+import { Balance } from '../features/auth/Balance'
 import { atlasCopy, serial, shortAddress } from '../features/world/copy'
 
 const flags: Record<Locale, string> = {
@@ -41,15 +44,18 @@ function Language({ locale, choice, t, change }: ReturnType<typeof useLanguage>)
     </label>
   )
 }
-export function WorldHome({ navigate, loadAtlas }: Pick<Game, 'navigate' | 'loadAtlas'>) {
+export function WorldHome({
+  navigate,
+  loadWorld,
+}: Pick<Game, 'navigate'> & { loadWorld: () => Promise<MountWorld> }) {
   const language = useLanguage()
   return (
     <main>
-      <Atlas navigate={navigate} loadAtlas={loadAtlas} locale={language.locale} />
+      <WorldMap navigate={navigate} loadWorld={loadWorld} locale={language.locale} />
       <header>
         <div className="brand">
-          <img src="/logo.svg" width="36" alt="" />
-          MyAIWorld
+          <img className="world-emblem" src="/logo.svg" width="76" height="76" alt="" />
+          <img className="world-name" src="/wordmark.svg" width="225" alt="My AI World" />
         </div>
         <Language {...language} />
       </header>
@@ -66,6 +72,9 @@ export function App({ game }: { game: Game }) {
   const [initial, choose] = useState<string>()
   const dialog = useRef<HTMLDialogElement>(null)
   const close = () => show(null)
+  useEffect(() => {
+    if (wallet.player && route.page === 'continent') close()
+  }, [wallet.player])
   useEffect(() => {
     close()
   }, [game.path])
@@ -88,12 +97,11 @@ export function App({ game }: { game: Game }) {
       {route.page === 'country' ? (
         <Country game={game} locale={locale} show={show} apply={() => apply(route.country)} />
       ) : (
-        <Atlas
+        <Wilderness
+          key={[chain?.genesisHash, wallet.player?.address].join('/')}
           game={game}
-          loadAtlas={game.loadAtlas}
-          navigate={navigate}
           locale={locale}
-          apply={apply}
+          login={() => show('wallet')}
         />
       )}
       <header>
@@ -101,10 +109,10 @@ export function App({ game }: { game: Game }) {
           <button
             className="brand"
             onClick={() => navigate('/')}
-            aria-label={'MyAIWorld · ' + a.world}
+            aria-label={'My AI World · ' + a.world}
           >
             <img src="/logo.svg" width="36" alt="" />
-            <span>MyAIWorld</span>
+            <span>My AI World</span>
           </button>
           {route.page !== 'world' && (
             <>
@@ -220,7 +228,29 @@ export function App({ game }: { game: Game }) {
               </button>
             </>
           )}
-          {panel === 'wallet' && wallet.player && (
+          {panel === 'wallet' && wallet.player && !route.country && (
+            <>
+              <h2 id="dialog-title">{t.current}</h2>
+              <code>{wallet.player.address}</code>
+              {chain && <Balance locale={locale} player={wallet.player} symbol={chain.symbol} />}
+              {!wallet.connection &&
+                wallet.names.map((name) => (
+                  <button key={name} className="option" onClick={() => void wallet.choose(name)}>
+                    {t.connect} · {name}
+                  </button>
+                ))}
+              <button
+                className="option"
+                onClick={async () => {
+                  if (await wallet.logout()) close()
+                }}
+              >
+                {t.logout}
+              </button>
+              {wallet.error && <p role="alert">{t[wallet.error]}</p>}
+            </>
+          )}
+          {panel === 'wallet' && wallet.player && route.country && (
             <AccountPanel
               key={wallet.player.genesis + wallet.player.address}
               player={wallet.player}

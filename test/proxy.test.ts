@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer as vite } from 'vite'
 
@@ -23,13 +26,20 @@ test('login proxy preserves the browser origin and host for the signature challe
     if (previous === undefined) delete process.env.PORT
     else process.env.PORT = previous
   })
+  // A proxy-only server optimizes fewer dependencies. Sharing its cache with
+  // the running game evicts the Polkadot modules used on the continent page.
+  const cacheDir = await mkdtemp(join(tmpdir(), 'myaiworld-proxy-'))
   const proxy = await vite({
     root: fileURLToPath(new URL('../', import.meta.url)),
+    cacheDir,
     server: { port: 0, watch: null, ws: false },
     optimizeDeps: { noDiscovery: true },
     logLevel: 'error',
   })
-  t.after(() => proxy.close())
+  t.after(async () => {
+    await proxy.close()
+    await rm(cacheDir, { recursive: true, force: true })
+  })
   await proxy.listen()
   const address = proxy.httpServer?.address()
   assert.ok(address && typeof address === 'object')

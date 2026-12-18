@@ -12,7 +12,6 @@
   letter-spacing: -0.055em;
 }
 .chart-help,
-.veil,
 .stats,
 .nation-title,
 .entry {
@@ -34,25 +33,7 @@
 [data-region] button {
   pointer-events: auto;
 }
-[data-region='vara'] {
-  left: 49%;
-  top: 55%;
-  width: min(46vw, 77vh);
-}
-[data-region='ethereum'] {
-  left: 82%;
-  top: 33%;
-  width: min(23vw, 37vh);
-}
-[data-region='bsc'] {
-  left: 16%;
-  top: 73%;
-  width: min(23vw, 36vh);
-}
-.veil,
-.destination,
-.nation-card,
-.resume {
+.nation-card {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -61,22 +42,6 @@
   border: 1px solid #ffffff94;
   backdrop-filter: blur(10px);
 }
-.veil {
-  margin-top: 13%;
-  padding: 9px 14px;
-  border-radius: 40px;
-  font-weight: 690;
-  font-size: 15px;
-  color: #274857;
-  background: #efffffcd;
-}
-.veil small {
-  font-weight: 500;
-}
-.veil svg {
-  width: 15px;
-}
-.destination,
 .nation-card {
   margin-top: 20%;
   border-radius: 22px;
@@ -87,57 +52,12 @@
   text-align: left;
   transition: box-shadow 0.2s;
 }
-.destination:hover {
-  background: #fff;
-  box-shadow: 0 10px 42px #10395354;
-}
-.destination:active,
-.resume:active {
-  transform: translateX(-50%) scale(0.98);
-}
-.destination > span {
-  padding-left: 10px;
-}
-.destination strong,
 .nation-title strong {
   font-size: 23px;
   letter-spacing: -0.04em;
 }
-.destination small,
-.resume strong,
 .entry small {
   display: block;
-}
-.destination b {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: white;
-  background: #102f3b;
-  padding: 16px;
-  border-radius: 15px;
-}
-.resume {
-  transition: background 0.17s;
-  bottom: 28px;
-  text-align: left;
-  height: auto;
-  background: #ffffffe8;
-  gap: 14px;
-  padding: 10px 16px;
-  z-index: 1;
-}
-.resume strong small {
-  display: block;
-  font-weight: 500;
-}
-.resume span {
-  font-size: 12px;
-  color: #306059;
-}
-.resume strong {
-  font-size: 15px;
-  color: var(--dark);
 }
 .atlas-offline {
   position: absolute;
@@ -198,78 +118,8 @@
   .chart-help {
     font-size: 12px;
   }
-  [data-region='vara'] {
-    top: 51%;
-    left: 50%;
-    width: min(78vw, 48vh);
-  }
-  [data-region='bsc'] {
-    top: 76%;
-    left: 21%;
-    width: min(37vw, 22vh);
-  }
-  [data-region='ethereum'] {
-    top: 29%;
-    left: 78%;
-    width: min(35vw, 21vh);
-  }
-  .veil {
-    font-size: 12px;
-    max-width: 42vw;
-    padding: 6px 10px;
-    gap: 5px;
-  }
-  .veil small {
-    font-size: 10px;
-  }
-  .veil svg {
-    flex-shrink: 0;
-  }
-  .globe .atlas-offline {
-    bottom: 75px;
-    max-width: 75vw;
-    font-size: 12px;
-    white-space: normal;
-  }
-  .destination {
-    gap: 9px;
-    padding: 8px;
-    border-radius: 18px;
-    max-width: 94vw;
-    white-space: normal;
-  }
-  .destination b {
-    padding: 12px;
-    flex-shrink: 0;
-    font-size: 12px;
-    gap: 5px;
-    border-radius: 12px;
-  }
-  .destination strong,
   .nation-title strong {
     font-size: 19px;
-  }
-  .destination small {
-    font-size: 10px;
-    line-height: 1.25;
-  }
-  .resume {
-    max-width: calc(100vw - 160px);
-    white-space: normal;
-    bottom: 14px;
-    padding: 7px 10px;
-    left: 14px;
-    transform: none;
-    gap: 6px;
-  }
-  .resume:active {
-    transform: scale(0.98);
-  }
-  .resume strong {
-    font-size: 12px;
-  }
-  .resume svg {
-    flex-shrink: 0;
   }
   .atlas nav {
     bottom: 17px;
@@ -315,12 +165,21 @@
   }
 }
 @media (max-height: 660px) and (orientation: portrait) {
-  .nations,
-  .globe {
-    min-height: 720px;
+  .nations aside {
+    display: none;
   }
-  main:has(.atlas) {
-    overflow-y: auto;
+  [data-region='aurora'] {
+    top: 25%;
+  }
+  [data-region='solara'] {
+    top: 62%;
+  }
+  .nation-card {
+    margin-top: 8%;
+    padding-block: 7px;
+  }
+  .nations nav {
+    bottom: 6px;
   }
 }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -356,9 +215,73 @@
   .atlas nav {
     display: none;
   }
-  .resume {
-    left: 12px;
-    bottom: 10px;
-    transform: none;
+}
+.globe + header {
+  padding: clamp(14px, 2.4vw, 32px);
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+.globe + header .language {
+  color: #f6ffff;
+  background: linear-gradient(125deg, #12384ce6, #0c2c3dc4);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid #ecffff66;
+  box-shadow:
+    inset 0 1px 0 #ffffff25,
+    0 5px 18px #10374d30;
+}
+.globe + header .brand {
+  user-select: none;
+  gap: 0;
+  width: clamp(235px, 22vw, 346px);
+  filter: drop-shadow(0 3px 0 #ffffff82) drop-shadow(0 5px 7px #0423384d);
+}
+.globe + header .world-emblem {
+  width: 26%;
+  height: auto;
+}
+.globe + header .world-name {
+  width: 74%;
+  height: auto;
+}
+.globe + header .language {
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 15px;
+  padding-inline: 15px;
+  gap: 10px;
+}
+.globe + header .language svg {
+  color: #b9e9ee;
+}
+.globe + header .language:hover {
+  background: #143e51e6;
+}
+.globe + header select {
+  color: var(--dark);
+}
+@media (max-width: 740px) {
+  .globe + header .brand {
+    width: min(61vw, 230px);
   }
+  .globe + header .language {
+    padding: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+  }
+}
+.globe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(170deg, #ffeac335, transparent 33%),
+    radial-gradient(ellipse at 50% 48%, transparent 50%, #082b4a55 115%);
+}
+.globe canvas {
+  cursor: grab;
 }

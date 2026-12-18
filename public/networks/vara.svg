@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- https://vara.network/sprites/icons.svg#vara-coin -->
+  <circle cx="12" cy="12" r="12" fill="#00ffb2"/>
+  <path transform="translate(0 -.142822)" d="M15.158 10.5773L12.1687 6.14282H10.0573L15.158 13.7092V16.5968L8.11133 6.14282H6L14.1024 18.1628H15.158H16.213H17.2687V6.14282H15.158V10.5773Z"/>
+</svg>

@@ -10,8 +10,9 @@ export function landscape(world: SceneMap, scene: Scene) {
   const sunny = world.region === 'solara'
   let seed = sunny ? 51232 : 24680
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const wild = world.region === 'wilderness'
   // Water glints, foam and submerged sand banks.
-  for (let i = 0; i < 1100; i++) {
+  for (let i = 0; i < (wild ? 0 : 1100); i++) {
     const x = rand() * 46 - 23,
       z = rand() * 38 - 19
     g.box(
@@ -110,15 +111,16 @@ export function landscape(world: SceneMap, scene: Scene) {
       g.tier(x - 0.08, y, z - 0.08, 0.2, 0.13, 0.15, coast ? '#fff1c1' : '#afb599', 6)
     }
   }
-  for (const [x, z, w, h] of [
-    [-3.1, 1.7, 3.2, 2.9],
-    [-1.2, 2.3, 4.3, 4.1],
-    [0.65, 1.9, 2.8, 2.65],
-  ] as const) {
-    g.tier(x, 0.38, z, w, h * 0.32, w * 0.67, '#74926d', 8)
-    g.tier(x, 0.38 + h * 0.32, z, w * 0.67, h * 0.38, w * 0.31, '#88949b', 8)
-    g.tier(x, 0.38 + h * 0.7, z, w * 0.32, h * 0.3, 0.06, '#faffff', 8)
-  }
+  if (!wild)
+    for (const [x, z, w, h] of [
+      [-3.1, 1.7, 3.2, 2.9],
+      [-1.2, 2.3, 4.3, 4.1],
+      [0.65, 1.9, 2.8, 2.65],
+    ] as const) {
+      g.tier(x, 0.38, z, w, h * 0.32, w * 0.67, '#74926d', 8)
+      g.tier(x, 0.38 + h * 0.32, z, w * 0.67, h * 0.38, w * 0.31, '#88949b', 8)
+      g.tier(x, 0.38 + h * 0.7, z, w * 0.32, h * 0.3, 0.06, '#faffff', 8)
+    }
   g.build(scene, 'terrain')
   return heights
 }

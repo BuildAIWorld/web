@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 351 67">
+  <defs>
+    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x2="0" y2="51">
+      <stop offset=".58" stop-color="#fff"/>
+      <stop offset=".6" stop-color="#def6ff"/>
+      <stop offset="1" stop-color="#a4dcf2"/>
+    </linearGradient>
+    <linearGradient id="mint" gradientUnits="userSpaceOnUse" x2="0" y2="52">
+      <stop stop-color="#ffffb2"/>
+      <stop offset=".58" stop-color="#71ffcc"/>
+      <stop offset=".6" stop-color="#33efc1"/>
+      <stop offset="1" stop-color="#0dc6b0"/>
+    </linearGradient>
+    <g id="name" fill-rule="evenodd">
+      <path d="M6 51V10H19L28 28 37 10H50V51H39V28L31 44H25L17 28V51Z"/>
+      <path d="M52 16H64L71 29 78 16H90L76 39V51H65V39Z"/>
+      <g transform="translate(13)">
+      <path d="M157 10H169L174 36 181 14H191L198 36 203 10H215L205 51H192L186 32 180 51H167Z"/>
+      <path d="M217 24 225 16H245L252 24V44L245 51H224L217 44ZM228 27V40L230 42H239L241 40V27L239 25H230Z"/>
+      <path d="M256 51V16H282L288 22V35L282 40 290 51H277L270 41H267V51ZM267 25V33H275L277 31V27L275 25Z"/>
+      <path d="M293 16H304V42H318V51H293Z" transform="translate(-1)"/>
+      </g>
+    </g>
+    <g id="ai" transform="translate(4)" fill-rule="evenodd">
+      <path d="M93 51 108 9H124L139 51H126L124 44H107L105 51ZM110 35H121L115.5 19Z"/>
+      <path d="M142 9H154V51H142Z"/>
+    </g>
+    <g id="logo">
+      <use xlink:href="#name"/><use xlink:href="#ai"/>
+      <path transform="translate(13)" fill-rule="evenodd" d="M320 16H344L353 25V42L344 51H320ZM331 25V42H339L342 39V28L339 25Z"/>
+    </g>
+  </defs>
+  <g transform="translate(9 0) scale(.915 1) skewX(-8)" stroke-linejoin="round">
+    <use xlink:href="#logo" fill="#071e35" stroke="#071e35" stroke-width="11" y="5"/>
+    <use xlink:href="#logo" fill="#285675" stroke="#0a2b44" stroke-width="10"/>
+    <use xlink:href="#logo" fill="#47778d" y="3"/>
+    <use xlink:href="#logo" fill="url(#ice)" stroke="#f2ffff" stroke-width=".8"/>
+    <use xlink:href="#ai" fill="url(#mint)" stroke="#acffde" stroke-width="1"/>
+  </g>
+</svg>

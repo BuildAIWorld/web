@@ -1,7 +1,8 @@
 .folio .proof {
   max-height: calc(94dvh - 160px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
+  touch-action: pan-y;
   padding: 3px;
   color: #47636a;
   font-size: 13px;

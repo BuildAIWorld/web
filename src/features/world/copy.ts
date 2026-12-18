@@ -2,7 +2,8 @@ import type { Locale } from '../../i18n/index.js'
 const en = {
   choose: 'Choose a continent',
   visit: 'Enter Vara',
-  soon: 'Coming soon',
+  enter: 'Enter',
+  soon: 'Locked',
   countries: 'Countries',
   resume: 'Continue',
   world: 'World',
@@ -26,7 +27,8 @@ export const atlasCopy: Record<Locale, typeof en> = {
   'zh-Hans': {
     choose: '选择一块大陆',
     visit: '进入 Vara 大陆',
-    soon: '即将开放',
+    enter: '进入',
+    soon: '未开放',
     countries: '国家',
     resume: '继续游戏',
     world: '世界',
@@ -48,7 +50,8 @@ export const atlasCopy: Record<Locale, typeof en> = {
   'zh-Hant': {
     choose: '選擇一塊大陸',
     visit: '進入 Vara 大陸',
-    soon: '即將開放',
+    enter: '進入',
+    soon: '未開放',
     countries: '國家',
     resume: '繼續遊戲',
     world: '世界',
@@ -70,6 +73,7 @@ export const atlasCopy: Record<Locale, typeof en> = {
   ja: {
     choose: '大陸を選ぶ',
     visit: 'Vara 大陸へ',
+    enter: '入る',
     soon: '近日公開',
     countries: '国',
     resume: '続きから',
@@ -92,6 +96,7 @@ export const atlasCopy: Record<Locale, typeof en> = {
   ko: {
     choose: '대륙 선택',
     visit: 'Vara 대륙 입장',
+    enter: '입장',
     soon: '출시 예정',
     countries: '국가',
     resume: '이어하기',

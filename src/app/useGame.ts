@@ -18,7 +18,7 @@ export function useGame(
   const { route, navigate, locate, path } = navigation
   const wallet = usePlayer(chain)
   const { country, plot: focused } = route
-  const atlas = useAtlas(config, chain, wallet.player, country)
+  const atlas = useAtlas(country ? config : undefined, chain, wallet.player, country)
   const active = !!atlas.country?.passport && !!wallet.player
   const land = useLand(wallet.player, country ?? '', active)
   const snapshot = land.live?.state ?? atlas.snapshot
@@ -123,6 +123,7 @@ export function useGame(
     land.refresh()
   }
   return {
+    loadScene,
     loadAtlas,
     path,
     route,

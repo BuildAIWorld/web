@@ -1,6 +1,39 @@
-<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-<path fill="#073f48" d="M20 1 38 11v18L20 39 2 29V11z"/>
-<path fill="#79eaad" d="M20 1 38 11 20 21 2 11z"/>
-<path fill="#0cb69c" d="M20 21 38 11v18L20 39z"/>
-<path fill="#fff" d="M20 6 29 11 20 16 11 11Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  <defs>
+    <linearGradient id="rock" x2="0" y2="1">
+      <stop stop-color="#127c8b"/><stop offset="1" stop-color="#0b2449"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#edffff"/><stop offset=".38" stop-color="#54f9ff"/><stop offset="1" stop-color="#008ef7"/>
+    </linearGradient>
+    <linearGradient id="grass" x2=".65" y2="1">
+      <stop stop-color="#efff81"/><stop offset="1" stop-color="#22e390"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#09293f" stroke-width="6" stroke-linejoin="round">
+    <path fill="#09293f" d="M10 33 22 27 34 11 41 21 48 7 62 26 69 18 75 32 78 33 78 62 44 81 10 62Z"/>
+  </g>
+  <path fill="url(#rock)" d="M10 33 44 50 78 33V61L44 80 10 61Z"/>
+  <path fill="#0fa998" d="M44 50 78 33V61L44 80Z"/>
+  <path fill="#08818c" d="M44 80 52 52 63 69ZM66 45 78 54V61L63 69Z"/>
+  <path fill="#1c5979" d="M10 61 22 48 26 70ZM34 74 42 54 44 80Z"/>
+  <path fill="#0fa35e" d="M10 33V42L44 60 78 42V33L44 50Z"/>
+  <path fill="#42e670" d="M44 51V60L78 42V33Z"/>
+  <path fill="url(#grass)" d="M10 33 44 16 78 33 44 51Z"/>
+  <path fill="#caffe2" d="M10 33 44 49 78 33 44 53Z"/>
+  <path fill="#1f6f85" d="M18 33 34 11 47 32 32 37Z"/>
+  <path fill="#58b8bf" d="M18 33 34 11 32 37Z"/>
+  <path fill="#edffff" d="M26 22 34 11 40 21 34 19 32 23Z"/>
+  <path fill="#255174" d="M30 35 48 7 67 34 49 40Z"/>
+  <path fill="#609cad" d="M30 35 48 7 49 40Z"/>
+  <path fill="#b0e8ed" d="M30 35 48 7 41 29Z"/>
+  <path fill="#fff" d="M37 24 48 7 59 23 51 20 48 26 44 21Z"/>
+  <path fill="#01665a" d="M60 34 65 27 63 27 69 18 74 27 72 27 77 34Z"/>
+  <path fill="#039d63" d="M60 34 65 27 63 27 69 18 68 34Z"/>
+  <path fill="url(#water)" d="M52 37 40 40 44 44 33 48V69L24 65V41L35 39 32 36Z"/>
+  <path fill="#d3ffff" d="M24 41 27 43V59L24 64ZM31 48 33 47V63Z"/>
+  <path fill="#ffd053" stroke="#163549" stroke-width="1.4" d="M14 46C-6 64 14 65 44 56 63 50 77 41 80 34 91 45 65 57 46 62 8 74-10 65 14 46Z"/>
+  <path fill="#fff4a7" d="M4 60Q21 69 66 47 20 73 4 60Z"/>
+  <path fill="#ffe455" stroke="#12354a" stroke-width="2" stroke-linejoin="round" d="M68 39 71 47 80 50 71 53 68 62 65 53 56 50 65 47Z"/>
+  <path fill="#fff" d="M68 44 69.5 48.5 74 50 69.5 51.5 68 56 66.5 51.5 62 50 66.5 48.5Z"/>
 </svg>

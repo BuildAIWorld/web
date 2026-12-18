@@ -24,7 +24,6 @@
 }
 .land .cells {
   max-height: 21vh;
-  overscroll-behavior: contain;
 }
 .land .cells button:disabled {
   cursor: default;
@@ -89,6 +88,7 @@
   background: white;
   color: inherit;
   font: inherit;
+  font-size: 16px;
 }
 .gather .actions {
   display: grid;
