@@ -63,8 +63,11 @@ export type MountParcel = (
   pick: (node?: Node) => void,
   visit: (p: Parcel) => void,
   locked: () => boolean,
+  model: number,
+  arrival: boolean,
 ) => {
   refresh: (next: Parcel[]) => void
+  act: (action: Resource | 'prepare' | 'buy') => void
   clear: () => void
   zoom: (factor: number) => void
   view: (walk: boolean) => void

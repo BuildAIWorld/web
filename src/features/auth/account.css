@@ -301,3 +301,126 @@ dialog.wallet-dialog {
 .account-card .native-balance .amount strong {
   font-size: clamp(20px, 6vw, 27px);
 }
+
+.session-status {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e8f8f2;
+  color: #14594c;
+  display: grid;
+  gap: 7px;
+  margin: 14px 0;
+}
+.session-status[data-ready='false'] {
+  background: #fff5de;
+  color: #734412;
+}
+.session-status > div:first-child,
+.session-status b,
+.session-status span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.session-status > div:first-child {
+  justify-content: space-between;
+}
+.session-status b {
+  color: #05634c;
+}
+.session-status svg {
+  width: 16px;
+  height: 16px;
+}
+.session-status small,
+.wallet-reconnect small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.wallet-reconnect {
+  display: grid;
+  gap: 8px;
+}
+.wallet-reconnect .option {
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.session-status .option {
+  background: #143d48;
+  color: white;
+}
+.session-status .option:hover {
+  background: #186158;
+}
+.wallet-main {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  line-height: 1.1;
+}
+header .wallet[data-phase] small {
+  font-size: 10px;
+  display: block;
+  color: #88f3d6;
+}
+header .wallet[data-phase='readonly'] small {
+  color: #ffe098;
+}
+.wild + header .wallet[data-phase='readonly'] {
+  border-color: #ffce7c88;
+  background: #61462388;
+}
+header .wallet[data-phase='unsigned'],
+header .wallet[data-phase='expired'] {
+  background: #775022;
+}
+@media (max-width: 740px) {
+  header .wallet[data-phase] small {
+    font-size: 10px;
+    max-width: 24vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  header .wallet[data-phase] b {
+    font-size: 11px;
+  }
+  header .wallet[data-phase] .wallet-main b {
+    display: none;
+  }
+  header .wallet[data-phase] .wallet-main {
+    display: grid;
+  }
+  header .wallet[data-phase] .identity b {
+    display: none;
+  }
+  header .wallet[data-phase] {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
+    width: auto;
+  }
+  header .wallet[data-phase] > span {
+    display: block;
+    max-width: 27vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  header .wallet[data-phase] svg {
+    display: none;
+  }
+}
+header .wallet[data-phase] .wallet-short {
+  display: none;
+}
+@media (max-width: 740px) {
+  header .wallet[data-phase] .wallet-long {
+    display: none;
+  }
+  header .wallet[data-phase] .wallet-short {
+    display: block;
+    font-size: 12px;
+  }
+}

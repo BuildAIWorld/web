@@ -1,0 +1,309 @@
+.origin-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(70vw, 430px);
+}
+.journey-title .origin-heading button {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  backdrop-filter: none;
+  color: #95dcd8;
+  padding: 0;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.journey-title .origin-heading button:hover {
+  color: white;
+  background: #61ecc12b;
+}
+.journey-title button.origin-trigger {
+  gap: 8px;
+  border: 1px solid #78e5d454;
+  color: #ecfffc;
+  height: 38px;
+}
+.origin-trigger svg:first-child,
+.origin-top > svg {
+  color: #7df6d6;
+}
+.origin-trigger svg:last-child {
+  color: #8ec1ca;
+}
+.origin-trigger b,
+.origin-top b {
+  padding: 2px 7px;
+  background: #5bf6cf19;
+  color: #77f2d5;
+  border-radius: 8px;
+  font: 700 12px monospace;
+}
+dialog.origin-dialog {
+  width: min(808px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  background: radial-gradient(ellipse at 10% 0, #154354a8, transparent 58%), #061d2efa;
+  color: #f3fbfe;
+  border: 1px solid #82e9dd52;
+  box-shadow:
+    0 22px 80px #0007,
+    inset 0 1px #cffff81a;
+  border-radius: 22px;
+  padding: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.origin-dialog::backdrop {
+  background: #020f1d85;
+  backdrop-filter: blur(5px);
+}
+.origin-dialog[data-help='true'] {
+  width: min(415px, calc(100vw - 28px));
+}
+.origin-content {
+  padding: 20px 22px 23px;
+}
+.origin-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.origin-top h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+.origin-top > svg {
+  flex-shrink: 0;
+}
+.origin-top .origin-dismiss {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  flex-shrink: 0;
+  margin-left: auto;
+  background: #b2e8fd0d;
+}
+.origin-dialog p {
+  color: #b3cedb;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 6px 0 17px;
+}
+.origin-dialog ol {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.origin-dialog li {
+  counter-increment: step;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 13px 0;
+  color: #e0f4f5;
+}
+.origin-dialog li::before {
+  content: counter(step);
+  text-align: center;
+  border-radius: 50%;
+  background: #60eccf1a;
+  color: #7af6dc;
+  width: 24px;
+  flex: none;
+  font-weight: bold;
+}
+.origin-dialog .wild-go {
+  width: 100%;
+  height: 42px;
+}
+.origin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.wild .origin-grid button {
+  --tint: #9cf6cb;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  height: auto;
+  min-height: 74px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: linear-gradient(115deg, #20506661, #10314794);
+  border: 1px solid #98d7eb20;
+  border-radius: 13px;
+}
+.origin-grid button[data-kind='peak'] {
+  --tint: #9ed4ff;
+}
+.origin-grid button[data-kind='grass'] {
+  --tint: #ffda8f;
+}
+.origin-grid button:hover,
+.origin-grid button[aria-pressed='true'] {
+  background: #1a534f;
+  border-color: #6ae5cb;
+}
+.origin-name,
+.origin-coords {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.origin-name {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.origin-name svg {
+  color: var(--tint);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tint) 35%, transparent));
+}
+.origin-name svg + svg {
+  margin-left: auto;
+  color: #77ffdf;
+}
+.origin-coords {
+  font: 500 12px monospace;
+  color: #c0dbea;
+  justify-content: space-between;
+  gap: 3px;
+  white-space: nowrap;
+}
+.origin-coords span:first-child {
+  font: 500 11px system-ui;
+  color: #9abac7;
+}
+.origin-coords i {
+  font-style: normal;
+  color: #78b4c8;
+}
+@media (max-width: 765px) {
+  .origin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  dialog.origin-dialog {
+    width: min(462px, calc(100vw - 24px));
+    border-radius: 18px;
+  }
+  .origin-content {
+    padding: 14px;
+  }
+  .origin-top h2 {
+    font-size: 17px;
+  }
+  .wild .origin-grid button {
+    padding: 9px 11px;
+    gap: 5px;
+    min-height: 60px;
+  }
+  .origin-dialog p {
+    margin: 5px 0 13px;
+  }
+  .origin-coords {
+    font-size: 11px;
+  }
+  .origin-name {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .journey-title button.origin-trigger {
+    height: 34px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 365px) {
+  .origin-content {
+    padding: 10px;
+  }
+  .wild .origin-grid button {
+    padding: 7px;
+    min-height: 56px;
+  }
+  .origin-coords,
+  .origin-coords span:first-child {
+    font-size: 10px;
+  }
+  .origin-name {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-height: 560px) and (min-width: 600px) {
+  dialog.origin-dialog:not([data-help='true']) {
+    width: min(808px, calc(100vw - 24px));
+  }
+  .origin-content {
+    padding: 12px;
+  }
+  .origin-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .wild .origin-grid button {
+    padding: 7px;
+    min-height: 55px;
+    gap: 4px;
+  }
+  .origin-dialog p {
+    margin: 4px 0 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .origin-dialog[open] {
+    animation: open-origin 0.2s ease-out;
+  }
+  @keyframes open-origin {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+}
+.chosen-coords {
+  font: 500 12px monospace;
+  color: #bbdfeb;
+  margin-left: 6px;
+}
+@media (max-width: 740px) {
+  .wild:has(.atlas-preview) .origin-heading {
+    max-width: calc(51vw - 15px);
+    gap: 1px;
+  }
+  .wild:has(.atlas-preview) .origin-trigger {
+    max-width: calc(51vw - 15px);
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .wild:has(.atlas-preview) .origin-trigger svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (max-height: 730px) {
+  .origin-dialog[data-help='false'] .origin-content {
+    padding: 9px 11px;
+  }
+  .origin-dialog[data-help='false'] p {
+    font-size: 12px;
+    line-height: 1.35;
+    margin: 4px 0 9px;
+  }
+  .origin-dialog .origin-grid {
+    gap: 5px;
+  }
+  .wild .origin-dialog .origin-grid .origin-inventory {
+    padding-top: 2px;
+  }
+}

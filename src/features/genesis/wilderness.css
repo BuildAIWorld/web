@@ -208,7 +208,6 @@
 .wild-title button b {
   color: #83f3db;
 }
-.wild-list,
 .wild-stats {
   margin-top: 4px;
   display: grid;
@@ -222,25 +221,6 @@
 .wild-stats {
   padding: 16px;
   line-height: 1.7;
-}
-.wild-list {
-  max-height: max(96px, calc(100dvh - 265px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-}
-.wild-list button {
-  justify-content: flex-start;
-  gap: 12px;
-  height: 45px;
-  background: #83cbef09;
-  border-color: transparent;
-}
-.wild-list button small {
-  margin-left: auto;
-  color: #b4d4dd;
-  font: 12px monospace;
-  letter-spacing: 0;
 }
 .wild-pins {
   position: absolute;
@@ -280,16 +260,16 @@
 .wild-pins.global button:after {
   height: 9px;
 }
-:is(.wild-pins, .wild-list) button {
+.wild-pins button {
   --tone: #60ffda;
 }
-:is(.wild-pins, .wild-list) button:nth-child(3n + 2) {
+.wild-pins button:nth-child(3n + 2) {
   --tone: #ffbf63;
 }
-:is(.wild-pins, .wild-list) button:nth-child(3n) {
+.wild-pins button:nth-child(3n) {
   --tone: #9bdfff;
 }
-:is(.wild-pins, .wild-list) i {
+.wild-pins i {
   background: var(--tone);
   width: 7px;
   height: 7px;
@@ -398,9 +378,6 @@
   }
   .wild-card {
     max-height: 38vh;
-  }
-  .wild-list button {
-    height: 30px;
   }
 }
 .chart-cursor {

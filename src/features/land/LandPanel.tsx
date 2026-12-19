@@ -1,3 +1,4 @@
+import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
 import { ArrowLeft, MapPin, RefreshCw, Wallet } from 'lucide-react'
 import type { LandQuote, Plot } from '@myaiworld/protocol'
@@ -231,23 +232,7 @@ export function LandPanel({
                 {t.sign}
               </button>
             ) : (
-              <>
-                {wallet.names.length ? (
-                  wallet.names.map((name) => (
-                    <button
-                      className="option"
-                      key={name}
-                      disabled={wallet.busy}
-                      onClick={() => wallet.choose(name)}
-                    >
-                      {name}
-                    </button>
-                  ))
-                ) : (
-                  <p>{common.noWallet}</p>
-                )}
-                {wallet.error && <p role="alert">{common[wallet.error]}</p>}
-              </>
+              <Reconnect {...{ wallet, locale }} />
             )}
             {offer && (
               <button className="ghost option" disabled={busy} onClick={() => setQuote(undefined)}>

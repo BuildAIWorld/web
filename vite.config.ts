@@ -5,6 +5,8 @@ export default defineConfig(() => {
   const backend = '127.0.0.1:' + (process.env.PORT || '3001')
   return {
     plugins: [react()],
+    // Avoid reloading the form the first time a lazy character preview opens.
+    optimizeDeps: { include: ['@babylonjs/core/Meshes/transformNode.js'] },
     server: {
       host: '127.0.0.1',
       port: 5173,

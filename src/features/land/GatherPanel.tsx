@@ -1,3 +1,4 @@
+import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
 import { ArrowLeft, Wallet } from 'lucide-react'
 import { key } from '@myaiworld/game-core'
@@ -204,23 +205,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                             {t.confirm}
                           </button>
                         ) : (
-                          <>
-                            {wallet.names.length ? (
-                              wallet.names.map((name) => (
-                                <button
-                                  key={name}
-                                  className="option"
-                                  disabled={wallet.busy}
-                                  onClick={() => wallet.choose(name)}
-                                >
-                                  {name}
-                                </button>
-                              ))
-                            ) : (
-                              <p>{common.noWallet}</p>
-                            )}
-                            {wallet.error && <p role="alert">{common[wallet.error]}</p>}
-                          </>
+                          <Reconnect {...{ wallet, locale }} />
                         ))}
                     </>
                   )}

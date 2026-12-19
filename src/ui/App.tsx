@@ -8,6 +8,7 @@ import { Portrait } from '../features/passport/Portrait'
 import { PassportPanel } from '../features/passport/PassportPanel'
 import { AccountPanel } from '../features/auth/AccountPanel'
 import { accountCopy } from '../features/auth/copy'
+import { walletLabel } from '../features/auth/WalletStatus'
 import { WalletPanel } from '../features/auth/WalletPanel'
 import type { Game } from '../app/useGame'
 import { names, type Locale } from '../i18n'
@@ -15,7 +16,9 @@ import { useLanguage } from '../i18n/useLanguage'
 import { Country, type Action } from './Country'
 import './style.css'
 import { Wilderness } from '../features/genesis/Wilderness'
-import { Balance } from '../features/auth/Balance'
+import { useGenesis } from '../features/genesis/useGenesis'
+import { ResidentAvatar } from '../features/genesis/Birth'
+import { ResidentPanel } from '../features/genesis/ResidentPanel'
 import { atlasCopy, serial, shortAddress } from '../features/world/copy'
 
 const flags: Record<Locale, string> = {
@@ -70,6 +73,10 @@ export function App({ game }: { game: Game }) {
     labels = landCopy[locale]
   const [panel, show] = useState<Action | 'wallet' | 'passport' | 'network' | null>(null)
   const [initial, choose] = useState<string>()
+  const birthDraft = useRef<import('../features/genesis/Birth').Draft | undefined>(undefined)
+  const create = useRef<(() => void) | null>(null)
+  const world = useGenesis(game)
+  const person = world.live?.s.person
   const dialog = useRef<HTMLDialogElement>(null)
   const close = () => show(null)
   useEffect(() => {
@@ -88,8 +95,9 @@ export function App({ game }: { game: Game }) {
     choose(id)
     show('passport')
   }
-  const book = atlas.country?.passport
+  const book = route.country ? atlas.country?.passport : undefined
   const code = book && serial(book.serial)
+  const status = walletLabel({ wallet, locale })
   const address = account && shortAddress(account.address)
 
   return (
@@ -98,7 +106,10 @@ export function App({ game }: { game: Game }) {
         <Country game={game} locale={locale} show={show} apply={() => apply(route.country)} />
       ) : (
         <Wilderness
-          key={[chain?.genesisHash, wallet.player?.address].join('/')}
+          world={world}
+          create={create}
+          birthDraft={birthDraft}
+          key={[chain?.genesisHash ?? wallet.player?.genesis, wallet.player?.address].join('/')}
           game={game}
           locale={locale}
           login={() => show('wallet')}
@@ -147,29 +158,48 @@ export function App({ game }: { game: Game }) {
         </button>
 
         <button
-          className={'dark wallet' + (book ? ' resident' : '')}
-          aria-label={account ? t.current : t.connect}
-          title={account?.address}
+          className={'dark wallet' + (book ? ' resident' : person ? ' has-resident' : '')}
+          aria-label={[person?.name, status, address].filter(Boolean).join(' · ')}
+          aria-haspopup="dialog"
+          aria-expanded={panel === 'wallet'}
+          data-phase={wallet.phase}
+          title={[person?.name, status, account?.address].filter(Boolean).join(' · ')}
           onClick={() => show('wallet')}
         >
-          {book ? <Portrait code={book.avatar} /> : <Wallet />}
           {book ? (
+            <Portrait code={book.avatar} />
+          ) : person ? (
+            <ResidentAvatar model={person.model} />
+          ) : (
+            <Wallet />
+          )}
+          {book && wallet.player ? (
             <span className="identity">
               <b>
                 <em>{book.name}</em> {code}
               </b>
-              <small>{address}</small>
+              <small className="wallet-long">{status}</small>
+              <small className="wallet-short">{wallet.connection ? t.signedIn : t.viewOnly}</small>
+            </span>
+          ) : wallet.player ? (
+            <span className="wallet-main">
+              <b dir="auto">{person?.name ?? address}</b>
+              <small className="wallet-long">{status}</small>
+              <small className="wallet-short">{wallet.connection ? t.signedIn : t.viewOnly}</small>
             </span>
           ) : (
-            <span>{address ?? t.connect}</span>
+            <span>{status}</span>
           )}
+          {person && <ChevronDown aria-hidden="true" />}
         </button>
       </header>
       <dialog
         className={
-          panel === 'wallet' || (panel === 'passport' && !wallet.player)
-            ? 'wallet-dialog'
-            : undefined
+          panel === 'wallet' && wallet.player && !route.country
+            ? 'wallet-dialog resident-dialog'
+            : panel === 'wallet' || (panel === 'passport' && !wallet.player)
+              ? 'wallet-dialog'
+              : undefined
         }
         ref={dialog}
         aria-labelledby="dialog-title"
@@ -229,26 +259,18 @@ export function App({ game }: { game: Game }) {
             </>
           )}
           {panel === 'wallet' && wallet.player && !route.country && (
-            <>
-              <h2 id="dialog-title">{t.current}</h2>
-              <code>{wallet.player.address}</code>
-              {chain && <Balance locale={locale} player={wallet.player} symbol={chain.symbol} />}
-              {!wallet.connection &&
-                wallet.names.map((name) => (
-                  <button key={name} className="option" onClick={() => void wallet.choose(name)}>
-                    {t.connect} · {name}
-                  </button>
-                ))}
-              <button
-                className="option"
-                onClick={async () => {
-                  if (await wallet.logout()) close()
-                }}
-              >
-                {t.logout}
-              </button>
-              {wallet.error && <p role="alert">{t[wallet.error]}</p>}
-            </>
+            <ResidentPanel
+              key={wallet.player.genesis + wallet.player.address}
+              player={wallet.player}
+              game={game}
+              world={world}
+              locale={locale}
+              close={close}
+              create={() => {
+                close()
+                create.current?.()
+              }}
+            />
           )}
           {panel === 'wallet' && wallet.player && route.country && (
             <AccountPanel

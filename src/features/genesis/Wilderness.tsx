@@ -1,13 +1,22 @@
+import type { Live, useGenesis } from './useGenesis'
+import { transferCopy } from './transferCopy'
+import { ceremony } from './ceremonyCopy'
+import { OriginDialog } from './OriginDialog'
 import './wilderness.css'
+import { birthCandidate, guide, mapStage } from './mapGuide'
+import { walletLabel } from '../auth/WalletStatus'
+import { Compass, MapPin, Wallet, ArrowRight, TreePine, Pickaxe, Navigation } from 'lucide-react'
+import './journey.css'
+import { Birth, serial, type Draft } from './Birth'
+import { birthCopy } from './birthCopy'
+import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
 import { genesisCopy } from './copy'
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo, useImperativeHandle } from 'react'
 import {
-  Boxes,
   Footprints,
-  Map as MapIcon,
-  List,
-  RotateCw,
+  CircleHelp,
+  ChevronDown,
   Scan,
   Info,
   Minus,
@@ -17,74 +26,42 @@ import {
   X,
 } from 'lucide-react'
 import {
-  openWilderness,
+  isBirthplace,
   worldPoint,
-  worldId,
-  openFrontier,
   type GenesisClient,
   type GenesisSnapshot,
   type GenesisAction,
 } from '@myaiworld/vara/wallet'
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
-import type { SceneControls } from '../../app/scene'
+import { mountAtlas, type Atlas } from './atlasMap'
+import { AtlasPreview } from './AtlasPreview'
+import type { Point } from './atlasData'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
 
-type Props = { game: Game; locale: Locale; login: () => void }
+type Props = {
+  create: React.RefObject<(() => void) | null>
+  birthDraft: React.RefObject<Draft | undefined>
+  game: Game
+  locale: Locale
+  login: () => void
+}
 type Quote = Awaited<ReturnType<GenesisClient['quote']>>
 type Plot = GenesisSnapshot['plots'][number]
-type Live = { client: GenesisClient; s: GenesisSnapshot }
-function useGenesis({ game: { chain, wallet } }: Props) {
-  const [live, set] = useState<Live>()
-  const [failed, fail] = useState(false)
-  const [retry, attempt] = useState(0)
-  const genesis = chain?.genesisHash
-  useEffect(() => {
-    if (!genesis) return
-    let disposed = false,
-      client: GenesisClient | undefined,
-      timer: number
-    async function poll() {
-      try {
-        client ??= await openWilderness(genesis!, wallet.player)
-        if (disposed) return client.close()
-        const s = await client.snapshot()
-        if (!disposed) {
-          set({ client, s })
-          fail(false)
-        }
-      } catch {
-        if (!disposed) fail(true)
-      }
-      if (!disposed) timer = window.setTimeout(poll, 2400)
-    }
-    void poll()
-    return () => {
-      disposed = true
-      client?.close()
-      clearTimeout(timer)
-    }
-  }, [genesis, wallet.player, retry])
-  return {
-    live,
-    failed,
-    retry: () => {
-      set(undefined)
-      fail(false)
-      attempt((n) => n + 1)
-    },
-  }
-}
-
-export function Wilderness(props: Props) {
-  const { live, failed, retry } = useGenesis(props)
+export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis> }) {
+  const { live, failed, retry } = props.world
   const { game, locale } = props
   const l = genesisCopy[locale]
   const t = messages[locale]
   return (
     <div className="wild">
-      {failed || game.chain === null ? (
+      {failed && live && (
+        <span className="birth-offline" role="alert">
+          {ceremony[locale].offline}
+        </span>
+      )}
+      {!live && (failed || game.chain === null) ? (
         <div className="wild-error">
           {l.offline}
           <button
@@ -96,8 +73,12 @@ export function Wilderness(props: Props) {
             {t.refresh}
           </button>
         </div>
+      ) : game.wallet.phase === 'checking' && !game.route.plot ? (
+        <div className="wild-error" role="status">
+          {t.checkingSession}
+        </div>
       ) : live ? (
-        <Board {...props} {...live} />
+        <Board {...props} {...live} offline={failed} />
       ) : (
         <div className="wild-error">{t.connecting}</div>
       )}
@@ -106,43 +87,63 @@ export function Wilderness(props: Props) {
 }
 
 function Board({
-  game: { wallet, loadScene, loadParcel, route, navigate },
+  create,
+  birthDraft,
+  offline,
+  game: { wallet, loadParcel, route, navigate },
   locale,
   login,
   client,
   s,
-}: Props & Live) {
+}: Props & Live & { offline: boolean }) {
   const l = genesisCopy[locale],
     t = messages[locale]
   const canvas = useRef<HTMLCanvasElement>(null)
-  const controls = useRef<SceneControls | undefined>(undefined)
+  const controls = useRef<Atlas | undefined>(undefined)
+  const scale = useRef<HTMLOutputElement>(null)
+  const [preview, inspect] = useState<{ id: number; origin?: Point }>()
   const visiting = route.plot
   const plot = visiting ? s.plots.find((p) => key(p) === visiting) : undefined
-  const [center, move] = useState<number | undefined>(plot?.id)
-  const [full, setFull] = useState(false)
-  const [menu, openMenu] = useState(false)
+  const [center, move] = useState<number | undefined>(plot?.id ?? s.person?.tile)
+  const b = birthCopy[locale]
+  const [draft, edit] = useState<Draft | undefined>(() =>
+    s.owner && !s.person && !s.transfers.minted ? birthDraft.current : undefined,
+  )
+  useEffect(() => {
+    if (s.owner) birthDraft.current = undefined
+  }, [s.owner])
+  const [arrival, arrive] = useState<number>()
+  useEffect(() => {
+    if (arrival !== undefined) {
+      const timer = setTimeout(() => arrive(undefined), 4200)
+      return () => clearTimeout(timer)
+    }
+  }, [arrival])
+  const [menu, openMenu] = useState<false | 'origins' | 'help'>(false)
   const [stats, openStats] = useState(false)
-  const cursor = useRef<HTMLOutputElement>(null)
-  const pins = useRef<HTMLDivElement>(null)
-  const positionPins = (points: { x: number; y: number }[], close: boolean) => {
-    const root = pins.current
-    if (!root) return
-    root.hidden = close
-    points.forEach(({ x, y }, i) => {
-      const pin = root.children[i] as HTMLElement | undefined
-      if (pin) pin.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-100%)'
-    })
-  }
   const [ids, select] = useState<number[]>([])
   const [buying, mode] = useState(false)
   const [quote, review] = useState<Quote & { action: GenesisAction; round: number }>()
   const [busy, wait] = useState(false)
   const [notice, say] = useState('')
   const [result, reveal] = useState<number[]>([])
-  const [sceneError, fail] = useState(false)
   const [list, show] = useState(false)
   const last = useRef(s.last?.[0] ?? 0)
+  const formingAt = useRef<number | undefined>(undefined)
   const enabled = !!wallet.connection && !!wallet.player
+  const stage = mapStage(!!s.owner, !!s.person, enabled)
+  const g = guide[locale]
+  const tc = transferCopy[locale]
+  const vacant = !s.person && s.transfers.minted
+  const locked = !!s.transfers.outgoing
+  const incoming = !s.person && !!s.transfers.incoming.length
+  const playing = stage === 'resident' && !locked
+  const transferButton = (
+    <button className="wild-go" onClick={login}>
+      <Wallet />
+      {locked ? tc.outgoing : incoming ? tc.incoming : tc.receive}
+    </button>
+  )
   const map = useMemo(() => new Map(s.plots.map((p) => [p.id, p])), [s.plots])
 
   const state = (p: Plot) => titleState(p, s.block, s.owner)
@@ -151,55 +152,21 @@ function Board({
   const selected = ids.map((id) => map.get(id)).filter((p): p is Plot => !!p)
   const labels = l
   const point = worldPoint
-  const world = useMemo(() => {
-    const plots = s.plots.map((p) => ({
-      x: p.x,
-      z: p.z,
-      private: !!p.owner,
-      prepared: p.prepared,
-      elevation: p.elevation,
-      wood: p.wood,
-      ore: p.ore,
-    }))
-    return {
-      plots,
-      frontier: openFrontier(s.plots),
-      explored: plots,
-      centers: s.centers.map((id) => key(point(id))),
-      chart: {
-        side: s.side,
-        full,
-        markers: positionPins,
-        cursor: (x: number, y: number, cell?: string) => {
-          if (!cursor.current) return
-          cursor.current.hidden = !cell
-          if (cell) {
-            cursor.current.textContent = cell
-            cursor.current.style.transform = 'translate(' + x + 'px,' + y + 'px)'
-          }
-        },
-      },
-      region: 'wilderness',
-    }
-  }, [s.plots, full])
   function locate(id: number) {
     move(id)
-    controls.current?.flyTo?.(key(point(id)))
+    controls.current?.flyTo(id)
   }
   function overview() {
+    if (busy || quote) return
+    reset()
+    openStats(false)
     move(undefined)
     controls.current?.reset()
     openMenu(false)
   }
-  function switchMap() {
-    if (busy || quote) return
-    openMenu(false)
-    openStats(false)
-    show(false)
-    move(ids.at(-1))
-    setFull(!full)
-  }
   function reset() {
+    inspect(undefined)
+    if (!s.owner) birthDraft.current = undefined
     select([])
     review(undefined)
     say('')
@@ -212,16 +179,25 @@ function Board({
     openMenu(false)
     openStats(false)
     locate(id)
+    inspect({ id })
+    mode(true)
+    select([id])
   }
-  function choose(id: number, buy: boolean) {
+  function choose(id: number, buy: boolean, origin?: Point) {
     if (busy || quote || (buy && !map.has(id))) return
+    if (!s.owner) birthDraft.current = undefined
     say('')
     openMenu(false)
     openStats(false)
     show(false)
     reveal([])
+    inspect(buy ? { id, origin } : undefined)
     mode(buy)
     move(id)
+    if (!playing) {
+      select(buy ? [id] : [])
+      return
+    }
     const available = (p: Plot) => ['priority', 'available'].includes(state(p))
     if (
       buy &&
@@ -249,49 +225,43 @@ function Board({
       select([plot.id])
     }
   }, [plot?.id])
-  const onPick = useRef(choose)
-  onPick.current = choose
-  useEffect(() => {
-    if (visiting) return
-    let disposed = false
-    fail(false)
-    if (cursor.current) cursor.current.hidden = true
-    const id = (k: string) => {
-      const [x, z] = k.split(',').map(Number)
-      return worldId(x!, z!)
+  const onPick = useRef<Parameters<typeof mountAtlas>[4]>(() => {})
+  onPick.current = (id, known, origin, anchor) => {
+    if (busy || quote) return
+    if (id === undefined) {
+      reset()
+      openMenu(false)
+      openStats(false)
+      return
     }
-    loadScene()
-      .then((island) => {
-        if (disposed || !canvas.current) return
-        const view = island(
-          canvas.current,
-          world,
-          (k) => onPick.current(id(k), false),
-          (k) => onPick.current(id(k), true),
-          () => {},
-        )
-        controls.current = view
-        view.resources(world.plots)
-        if (center !== undefined) view.flyTo?.(key(point(center)))
-        update(view)
-      })
-      .catch(() => {
-        if (!disposed) fail(true)
-      })
-    return () => {
-      disposed = true
-      controls.current?.dispose()
-      controls.current = undefined
-    }
-  }, [world, loadScene, visiting])
-  function update(view: SceneControls) {
-    const keys = ids.map((id) => key(point(id)))
-    view.update(buying ? [] : keys, true)
-    view.focus(buying ? keys[0] : undefined, buying ? keys : [])
+    choose(id, known, origin)
+    if (anchor && !preview) locate(id)
   }
   useEffect(() => {
-    if (controls.current) update(controls.current)
-  }, [ids, buying, world])
+    if (visiting || !canvas.current || !scale.current) return
+    const view = mountAtlas(canvas.current, scale.current, s, playing, (...args) =>
+      onPick.current(...args),
+    )
+    controls.current = view
+    if (center !== undefined) view.flyTo(center)
+    return () => {
+      view.dispose()
+      controls.current = undefined
+    }
+  }, [visiting])
+  useEffect(() => {
+    controls.current?.refresh(s, playing)
+  }, [s.plots, playing, s.person?.serial])
+  useEffect(() => {
+    review(undefined)
+    if (locked || vacant) reset()
+    last.current = s.last?.[0] ?? 0
+  }, [s.person?.serial, locked, vacant])
+  useEffect(() => {
+    controls.current?.focus(
+      ids.length ? ids : center !== undefined && center === s.person?.tile ? [center] : [],
+    )
+  }, [ids, center, s.person?.tile, visiting])
   useEffect(() => {
     if (visiting || !s.last || last.current === s.last[0]) return
     last.current = s.last[0]
@@ -302,11 +272,12 @@ function Board({
       return
     }
     locate(won[0]!.id)
+    inspect({ id: won[0]!.id })
     mode(true)
     select(won.filter((p) => state(p) === 'priority').map((p) => p.id))
     reveal(won.map((p) => p.id))
   }, [s.last?.[0], visiting])
-  const expired = !!s.deadline && s.block >= s.deadline + s.window
+  const expired = !!s.person && !!s.deadline && s.block >= s.deadline + s.window
   const valid =
     ids.length > 0 &&
     (buying
@@ -317,6 +288,7 @@ function Board({
   async function transact(request: GenesisAction = quote?.action ?? action) {
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
+    if (!s.person && request !== 'expire') return
     wait(true)
     say('')
     try {
@@ -354,18 +326,108 @@ function Board({
     focus.elevation <= 3
   const recipe = l.prepare + ' · 2 ' + l.wood + ' + 1 ' + l.ore
   const active = !!(info.length || list || notice || quote || s.pending.length || expired || busy)
-  const destination = focus ?? map.get(center ?? s.centers[0]!) ?? map.get(s.centers[0]!)
+  const home = s.person && map.get(s.person.tile)
+  const destination =
+    focus ?? (center !== undefined ? map.get(center) : undefined) ?? home ?? map.get(s.centers[0]!)
+  const suggested = useMemo(
+    () => (!s.person ? birthCandidate(s.plots, destination) : undefined),
+    [s.plots, destination, !!s.person],
+  )
+  const selectedBirth = focus && isBirthplace(focus) ? focus : undefined
+  const reconnecting = wallet.reconnecting || wallet.busy
+  const prompt =
+    stage === 'readonly'
+      ? g.resume
+      : stage === 'guest'
+        ? g.tour
+        : stage === 'newcomer'
+          ? g.start
+          : g.play
+  function walk() {
+    if (destination && destination.elevation > 0)
+      navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
+  }
+  const launchTile = plot && isBirthplace(plot) ? plot.id : undefined
+  useImperativeHandle(create, () => () => {
+    if (s.person || vacant || !enabled || offline || busy || quote) return
+    const tile = visiting ? launchTile : selectedBirth?.id
+    if (tile !== undefined) edit({ tile, name: '', model: 1, gender: 0 })
+    else if (visiting) navigate('/vara')
+    else openMenu('origins')
+  })
+  const launch =
+    locked || vacant
+      ? transferButton
+      : !s.person && (
+          <>
+            {incoming && transferButton}
+            <button
+              className="birth-launch"
+              disabled={busy || !!quote || launchTile === undefined}
+              onClick={() => {
+                if (launchTile !== undefined)
+                  edit({ tile: launchTile, name: '', model: 1, gender: 0 })
+              }}
+            >
+              <UserRoundPlus size={17} />
+              <span>{launchTile !== undefined ? b.here : g.unavailable}</span>
+            </button>
+          </>
+        )
+  const panel = draft ? (
+    <Birth
+      {...{ s, client, wallet, locale, offline }}
+      initial={draft}
+      forming={(tile) => {
+        if (formingAt.current === tile) return
+        formingAt.current = tile
+        controls.current?.flyTo(tile)
+        void loadParcel().catch(() => {})
+      }}
+      close={() => edit(undefined)}
+      connect={(value) => {
+        birthDraft.current = value
+        edit(undefined)
+        login()
+      }}
+      enter={(id) => {
+        edit(undefined)
+        const p = point(id)
+        arrive(id)
+        navigate('/vara/land/' + p.x + '/' + p.z + '/walk', !!visiting)
+      }}
+    />
+  ) : null
   if (visiting) {
     const exit = () => navigate('/vara', true)
     return plot ? (
-      <LandVisit
-        key={plot.id}
-        {...{ locale, client, plot, s, wallet, login, exit, loadParcel }}
-        walk={!!route.walk && plot.elevation > 0}
-        visit={(p, walk) =>
-          navigate('/vara/land/' + p.x + '/' + p.z + (walk && p.elevation > 0 ? '/walk' : ''), true)
-        }
-      />
+      <>
+        {panel}
+        {arrival === plot.id && s.person && (
+          <div className="birth-arrival" role="status">
+            <span>{b.welcome}</span>
+            <b>{s.person.name}</b>
+            <code>
+              {serial(s.person.serial)} · X {plot.x}　Z {plot.z}
+            </code>
+            <time>{new Date(Number(s.person.time)).toLocaleString(locale)}</time>
+            <em>{ceremony[locale].story}</em>
+          </div>
+        )}
+        <LandVisit
+          launch={launch}
+          arrival={arrival === plot.id}
+          key={plot.id + '-' + (s.person?.serial ?? 0)}
+          {...{ locale, client, plot, s, wallet, login, exit, loadParcel }}
+          walk={!!route.walk && plot.elevation > 0}
+          visit={(p, walk) =>
+            navigate(
+              '/vara/land/' + p.x + '/' + p.z + (walk && p.elevation > 0 ? '/walk' : ''),
+              true,
+            )
+          }
+        />
+      </>
     ) : (
       <div className="wild-error">
         {visitCopy[locale].unknown}
@@ -373,57 +435,113 @@ function Board({
       </div>
     )
   }
+  const detail = preview && map.get(preview.id)
   const harvest = quote?.action === 'wood' || quote?.action === 'ore'
   return (
     <>
-      <canvas ref={canvas} aria-label={l.map} title={full ? l.pan : l.orbit} />
-      <output className="chart-cursor" ref={cursor} hidden />
-      <div ref={pins} className={'wild-pins' + (full ? ' global' : '')}>
-        {s.centers.map((id, i) => (
-          <button
-            key={id}
-            disabled={busy || !!quote}
-            onClick={() => jump(id)}
-            aria-label={l.origin + (i + 1)}
-          >
-            <i />
-            {String(i + 1).padStart(2, '0')}
-          </button>
-        ))}
-      </div>
-      <div className="wild-title">
-        <small>VARA　 /　 {full ? s.side + ' × ' + s.side : 'GENESIS'}</small>
-        <h1>{l.title}</h1>
-        <button
-          onClick={() => {
-            openMenu(!menu)
-            openStats(false)
-          }}
-          aria-expanded={menu}
-        >
-          <List />
-          {l.centers}
-          <b>{s.centers.length}</b>
-        </button>
-        {menu && (
-          <div className="wild-list cells">
-            {s.centers.map((id, i) => (
+      {panel}
+      <canvas ref={canvas} aria-label={l.map} />
+      <output className="atlas-scale" ref={scale} />
+      {detail && (
+        <AtlasPreview
+          plots={map}
+          tile={detail}
+          origin={preview?.origin}
+          locale={locale}
+          close={() => inspect(undefined)}
+        />
+      )}
+      {menu && (
+        <OriginDialog
+          locale={locale}
+          centers={s.centers}
+          population={s.originPopulation}
+          plots={map}
+          current={center}
+          help={menu === 'help'}
+          close={() => openMenu(false)}
+          browse={() => openMenu('origins')}
+          jump={jump}
+        />
+      )}
+      <div className="wild-title journey-title">
+        <small>
+          VARA　/　{s.active === 65536 ? 'GENESIS' : l.matrix}{' '}
+          <span data-stage={stage}>{stage === 'newcomer' ? t.signedIn : g[stage]}</span>
+        </small>
+        {stage === 'newcomer' && !vacant ? (
+          <div className="origin-heading">
+            <h1>{g.newcomer}</h1>
+            <button
+              aria-label={g.help}
+              title={g.help}
+              aria-haspopup="dialog"
+              onClick={() => {
+                openStats(false)
+                openMenu('help')
+              }}
+            >
+              <CircleHelp size={18} />
+            </button>
+          </div>
+        ) : (
+          <h1>{l.title}</h1>
+        )}
+        {s.person && (
+          <div className="journey-player">
+            <button
+              title={g.home}
+              aria-label={g.home}
+              disabled={busy || !!quote}
+              onClick={() => jump(s.person!.tile)}
+            >
+              <MapPin />
+              {g.here} <b>{key(point(s.person.tile))}</b>
+            </button>
+            <div className="journey-stock">
               <button
-                key={id}
-                aria-pressed={id === center}
                 disabled={busy || !!quote}
-                onClick={() => jump(id)}
+                aria-expanded={list}
+                onClick={() => {
+                  show(!list)
+                  openMenu(false)
+                  openStats(false)
+                }}
               >
-                <i />
-                {l.origin}
-                {String(i + 1).padStart(2, '0')}
-                <small>{key(point(id))}</small>
+                <Layers />
+                {l.land} <b>{mine.length}</b>
+                {rights.length > 0 && <em>+{rights.length}</em>}
               </button>
-            ))}
+              <span title={l.wood}>
+                <TreePine />
+                {s.wood}
+              </span>
+              <span title={l.ore}>
+                <Pickaxe />
+                {s.ore}
+              </span>
+            </div>
           </div>
         )}
+        <button
+          className="origin-trigger"
+          aria-haspopup="dialog"
+          disabled={busy || !!quote}
+          onClick={() => {
+            openMenu('origins')
+            openStats(false)
+          }}
+        >
+          <Compass size={16} />
+          {g.origins}
+          <b>{s.centers.length}</b>
+          <ChevronDown size={14} />
+        </button>
         {stats && (
           <div className="wild-stats">
+            <span>
+              {b.residents}　{s.population} · {b.place}　{s.habitable}
+            </span>
             <span>
               {l.explored}　<b>{s.plots.length}</b> / {s.active.toLocaleString(locale)}
             </span>
@@ -445,24 +563,11 @@ function Board({
                 {s.latest.refund !== '0' && ' · ' + l.refund + ' ' + s.latest.refund + ' TVARA'}
               </span>
             )}
-            <span>{full ? l.pan : l.orbit}</span>
+            <span>{l.pan}</span>
           </div>
         )}
       </div>
-      <div className="wild-tools">
-        <button
-          aria-label={l.land}
-          title={l.land}
-          disabled={busy || !!quote}
-          onClick={() => {
-            show(!list)
-            openMenu(false)
-            openStats(false)
-          }}
-        >
-          <Layers />
-          {mine.length + rights.length > 0 && <b>{mine.length + rights.length}</b>}
-        </button>
+      <div className="wild-tools atlas-tools">
         <button
           aria-label={l.explored}
           title={l.explored}
@@ -479,20 +584,133 @@ function Board({
         <button aria-label="Zoom out" onClick={() => controls.current?.scale(0.74)}>
           <Minus />
         </button>
-        <button
-          aria-label={l.rotate}
-          title={l.rotate}
-          onClick={() => controls.current?.rotate?.(Math.PI / 4)}
-        >
-          <RotateCw />
-        </button>
         <button aria-label={l.fit} title={l.fit} onClick={overview}>
           <Scan />
         </button>
       </div>
-      {sceneError && <div className="wild-error">{l.sceneError}</div>}
-      <div className="wild-dock">
-        {active && (
+      <div className="wild-dock journey-dock">
+        {locked || vacant ? (
+          <div className="journey-tip">{transferButton}</div>
+        ) : !s.person ? (
+          <div className="journey-guide">
+            {focus ? (
+              <div className="journey-selection">
+                <button title={g.view} aria-label={g.view} onClick={() => locate(focus.id)}>
+                  <LocateFixed />
+                </button>
+                <div>
+                  <strong>
+                    {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground}　
+                    <span className="chosen-coords">
+                      X {focus.x}　Z {focus.z}
+                    </span>
+                  </strong>
+                  <small>
+                    {selectedBirth ? (
+                      <>
+                        <TreePine />
+                        {focus.wood}　<Pickaxe />
+                        {focus.ore}
+                      </>
+                    ) : (
+                      g.unavailable
+                    )}
+                  </small>
+                </div>
+                <button aria-label={t.close} onClick={reset}>
+                  <X />
+                </button>
+              </div>
+            ) : (
+              <p>
+                <Compass />
+                {prompt}
+              </p>
+            )}
+            <div className="journey-choices">
+              {focus && (
+                <button onClick={() => navigate('/vara/land/' + focus.x + '/' + focus.z)}>
+                  {visitCopy[locale].enter}
+                </button>
+              )}
+              {stage === 'guest' && (
+                <>
+                  {selectedBirth && (
+                    <button
+                      onClick={() =>
+                        edit({ tile: selectedBirth.id, name: '', model: 1, gender: 0 })
+                      }
+                    >
+                      <UserRoundPlus />
+                      {g.preview}
+                    </button>
+                  )}
+                  <button
+                    className="wild-go"
+                    disabled={reconnecting}
+                    onClick={() => {
+                      if (selectedBirth)
+                        birthDraft.current = {
+                          tile: selectedBirth.id,
+                          name: '',
+                          model: 1,
+                          gender: 0,
+                        }
+                      else birthDraft.current = undefined
+                      login()
+                    }}
+                  >
+                    <Wallet />
+                    {walletLabel({ wallet, locale })}
+                    <ArrowRight />
+                  </button>
+                </>
+              )}
+              {stage === 'readonly' && (
+                <button className="wild-go" disabled={reconnecting} onClick={login}>
+                  <Wallet />
+                  {reconnecting ? t.reconnecting : t.resumeWallet}
+                </button>
+              )}
+              {incoming && transferButton}
+              {stage === 'newcomer' &&
+                (selectedBirth ? (
+                  <button
+                    className="wild-go"
+                    onClick={() => edit({ tile: selectedBirth.id, name: '', model: 1, gender: 0 })}
+                  >
+                    <UserRoundPlus />
+                    {b.here}
+                    <ArrowRight />
+                  </button>
+                ) : (
+                  <button
+                    className="wild-go"
+                    disabled={!suggested}
+                    onClick={() => suggested && jump(suggested.id)}
+                  >
+                    <Navigation />
+                    {g.suggest}
+                  </button>
+                ))}
+            </div>
+          </div>
+        ) : !active ? (
+          <div className="journey-tip">
+            {stage === 'readonly' ? (
+              <button className="wild-go" disabled={reconnecting} onClick={login}>
+                <Wallet />
+                {reconnecting ? t.reconnecting : t.resumeWallet}
+              </button>
+            ) : (
+              <>
+                <Compass />
+                {prompt}
+              </>
+            )}
+          </div>
+        ) : null}
+        {s.person && !locked && active && (
           <div className="wild-card">
             {list ? (
               <>
@@ -606,7 +824,7 @@ function Board({
                       {visitCopy[locale].enter}
                     </button>
                   )}
-                  {enabled && canPrepare && !quote && (
+                  {s.person && enabled && canPrepare && !quote && (
                     <button
                       disabled={busy || s.wood < 2 || s.ore < 1}
                       onClick={() => void transact('prepare')}
@@ -614,7 +832,8 @@ function Board({
                       {recipe}
                     </button>
                   )}
-                  {enabled &&
+                  {s.person &&
+                    enabled &&
                     canGather &&
                     !quote &&
                     (['wood', 'ore'] as const).map(
@@ -625,7 +844,13 @@ function Board({
                           </button>
                         ),
                     )}
-                  {(!enabled || valid || expired || quote) && (
+
+                  {s.person && !enabled && (canGather || canPrepare) && !valid && !expired && (
+                    <button className="wild-go" onClick={login}>
+                      {t.resumeWallet}
+                    </button>
+                  )}
+                  {(expired || (s.person && (valid || quote))) && (
                     <button
                       className="wild-go"
                       disabled={
@@ -643,7 +868,11 @@ function Board({
                       {busy
                         ? '…'
                         : !enabled
-                          ? t.connect
+                          ? wallet.player
+                            ? t.resumeWallet
+                            : wallet.account
+                              ? t.signIn
+                              : t.connect
                           : quote
                             ? l.confirm + ' · ' + quote.value + ' TVARA'
                             : expired
@@ -660,31 +889,13 @@ function Board({
         )}
         <div className="wild-switch">
           <button
-            aria-pressed={!full}
-            disabled={busy || !!quote}
-            onClick={() => (full ? switchMap() : overview())}
-          >
-            <Boxes />
-            {l.floating}
-          </button>
-          <button
-            aria-pressed={full}
-            disabled={busy || !!quote}
-            onClick={() => (!full ? switchMap() : overview())}
-          >
-            <MapIcon />
-            {l.matrix}
-          </button>
-          <button
             className="wild-walk"
             disabled={busy || !!quote || !destination || destination.elevation <= 0}
             title={destination ? key(destination) : undefined}
-            onClick={() =>
-              destination && navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
-            }
+            onClick={walk}
           >
             <Footprints />
-            3D {visitCopy[locale].walk}
+            {stage === 'guest' ? g.try : '3D ' + visitCopy[locale].walk}
           </button>
         </div>
       </div>

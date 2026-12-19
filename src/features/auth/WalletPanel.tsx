@@ -1,3 +1,4 @@
+import { walletName } from './session'
 import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
 import { accountCopy } from './copy'
@@ -17,14 +18,23 @@ export function WalletPanel({
   const t = messages[locale],
     u = accountCopy[locale]
   const { account, busy, error, names, connection, choose, select, login, clear } = state
+  if (state.phase === 'checking') return <h2 id="dialog-title">{t.checkingSession}</h2>
   return (
     <>
-      <h2 id="dialog-title">{account ? t.current : t.connect}</h2>
+      <h2 id="dialog-title">
+        {account ? t.signIn : connection ? t.chooseWalletAccount : t.connect}
+      </h2>
+      {state.phase === 'expired' && <p role="status">{t.expiredSession}</p>}
+      {connection && (
+        <p role="status">
+          {t.walletReady} · {walletName(state.provider ?? '')} · {t.unsigned}
+        </p>
+      )}
       {!account && !connection && <p>{u.visitor}</p>}
       {account ? (
         <>
           <code>{account.address}</code>
-          <p>{online ? t.proof : t.retryWallet}</p>
+          <p>{online ? t.proof + ' ' + t.loginDuration : t.retryWallet}</p>
           <button className="dark option" disabled={busy || !online} onClick={login}>
             <ShieldCheck />
             {busy ? t.signing : t.signIn}
@@ -51,8 +61,13 @@ export function WalletPanel({
         <>
           <p>{t.privacy}</p>
           {names.map((name) => (
-            <button className="option" key={name} disabled={busy} onClick={() => choose(name)}>
-              {name}
+            <button
+              className="option"
+              key={walletName(name)}
+              disabled={busy}
+              onClick={() => choose(name)}
+            >
+              {walletName(name)}
               <ChevronRight />
             </button>
           ))}

@@ -8,8 +8,9 @@ import '@babylonjs/core/Culling/ray'
 import { Geometry } from './geometry'
 import type { Parcel, Node } from '../app/sceneParcel'
 import { deposits, reconcile } from './parcelLayout'
-import { deposit, explorer, landscape, groundY } from './parcelArt'
+import { deposit, landscape, groundY } from './parcelArt'
 
+import { explorer, type Gesture } from './character'
 type Pick = (node?: Node) => void
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export function mountParcel(
@@ -18,6 +19,8 @@ export function mountParcel(
   pick: Pick,
   visit: (p: Parcel) => void,
   locked: () => boolean,
+  model: number,
+  arrival: boolean,
 ) {
   const engine = new Engine(canvas, true, { stencil: false }, true)
   engine.setHardwareScalingLevel(1 / Math.min(1.6, devicePixelRatio))
@@ -30,7 +33,35 @@ export function mountParcel(
   camera.maxZ = 150
   camera.fov = 0.8
   const home = parcels.find((p) => !p.dx && !p.dz)!
-  const walker = explorer(scene)
+  const walker = explorer(scene, model)
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const startTime = performance.now()
+  let gesture: Gesture | undefined = arrival ? 'wave' : undefined,
+    until = 2.4
+  const motes = arrival && motion ? new Geometry() : undefined
+  if (motes) {
+    for (let i = 0; i < 96; i++) {
+      const a = i * 2.4,
+        r = 0.42 + (i % 17) / 16
+      motes.tier(
+        Math.cos(a) * r,
+        (i % 23) * 0.12,
+        Math.sin(a) * r,
+        0.049,
+        0.101,
+        0,
+        i % 3 ? '#fff0a4' : '#afffff',
+        5,
+      )
+    }
+  }
+  const sparks = motes?.build(scene, 'birth light')
+  const shadow = new Geometry()
+  shadow.tier(0, 0.013, 0, 0.91, 0, 0.91, '#385048', 16, 0.7)
+  const shade = shadow.build(scene, 'contact shadow')
+  shade.visibility = 0.48
+  shade.parent = walker.root
+  walker.root.rotation.y = Math.PI - 0.38
   const afloat = home.elevation <= 0
   walker.root.setEnabled(!afloat)
   let focus: Node | undefined
@@ -97,6 +128,7 @@ export function mountParcel(
   let destination: { x: number; z: number } | undefined
   const keys = new Set<string>()
   const down = (e: KeyboardEvent) => {
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add(e.code)
     if (document.querySelector('dialog[open]') || e.metaKey || e.altKey || e.ctrlKey) return
     if (
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(
@@ -129,12 +161,13 @@ export function mountParcel(
       destination = undefined
       if (phase) {
         phase = 0
-        walker.step(0)
+
         dirty = true
       }
       return
     }
-    const speed = Math.min(4.2 * dt, len) / len
+    const running = keys.has('ShiftLeft') || keys.has('ShiftRight')
+    const speed = Math.min((running ? 6.6 : 3.65) * dt, len) / len
     const prevX = pos.x,
       prevZ = pos.z
     pos.x = clamp(pos.x + dx * speed, -7.65, 7.65)
@@ -149,21 +182,47 @@ export function mountParcel(
       pos.z = n.z + (b * min) / d
       if (destination && Math.hypot(pos.x - prevX, pos.z - prevZ) < 0.004) destination = undefined
     }
-    walker.root.rotation.y = Math.atan2(dx, dz)
-    phase += dt * 10
-    walker.step(phase)
+    const turn = Math.atan2(dx, dz) - walker.root.rotation.y
+    walker.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 18)
+    phase += dt * (running ? 14 : 9)
+
     dirty = true
   }
   function render() {
     step(Math.min(engine.getDeltaTime() / 1000, 0.05))
+    const t = (performance.now() - startTime) / 1000
+    if (gesture && t > until) {
+      gesture = undefined
+      dirty = true
+    }
+    const landing = arrival && motion ? Math.max(0, 1 - t / 2.4) ** 3 : 0
+    if (sparks && !sparks.isDisposed()) {
+      if (t >= 2.4) {
+        sparks.dispose(false, true)
+        for (const mesh of walker.root.getChildMeshes()) mesh.visibility = mesh === shade ? 0.48 : 1
+      } else {
+        sparks.rotation.y = t * 2.2
+        sparks.scaling.x = sparks.scaling.z = 0.56 + landing * 4 + t * 0.33
+        sparks.position.y = landing * 9
+        sparks.visibility = Math.min(1, (2.4 - t) * 1.25)
+        for (const mesh of walker.root.getChildMeshes())
+          mesh.visibility = Math.min(mesh === shade ? 0.48 : 1, Math.max(0, (t - 0.3) * 1.65))
+        dirty = true
+      }
+    }
+    if (!afloat && (follow || dirty || gesture)) {
+      walker.pose(motion ? t : 0, phase, motion ? gesture : undefined)
+      if ((follow && motion) || gesture) dirty = true
+    }
     if (!dirty) return
     const ratio = Math.max(0.2, canvas.clientWidth / Math.max(1, canvas.clientHeight))
-    const radius = distance * (follow ? 6.5 : Math.max(32, 32 / ratio))
+    const radius = distance * (follow ? 6.5 + landing * 32 : Math.max(32, 32 / ratio))
     const target = follow ? new Vector3(pos.x, 1.1, pos.z) : new Vector3(0, 0, 0)
+    const tilt = pitch + landing * 0.8
     camera.position.set(
-      target.x + radius * Math.cos(pitch) * Math.sin(angle),
-      target.y + radius * Math.sin(pitch),
-      target.z - radius * Math.cos(pitch) * Math.cos(angle),
+      target.x + radius * Math.cos(tilt) * Math.sin(angle),
+      target.y + radius * Math.sin(tilt),
+      target.z - radius * Math.cos(tilt) * Math.cos(angle),
     )
     camera.setTarget(target)
     // Fade trees between the traveler and the camera, including across parcel edges.
@@ -258,6 +317,11 @@ export function mountParcel(
     refresh(next: Parcel[]) {
       parcels = next
       refresh(next)
+    },
+    act(action: 'wood' | 'ore' | 'buy' | 'prepare') {
+      gesture = action === 'buy' ? 'celebrate' : action
+      until = (performance.now() - startTime) / 1000 + 1.6
+      dirty = true
     },
     clear() {
       select()

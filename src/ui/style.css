@@ -683,3 +683,14 @@ button.crumb {
   line-height: 1;
   font-weight: 400;
 }
+
+/* Keep double-tap zoom off on nested scroll surfaces, including modal dialogs. */
+:where(button, a, input, textarea, select, summary, [role='button'], .wild-card, .wild-chips) {
+  touch-action: pan-y;
+}
+/* Small form text can trigger a separate zoom when a mobile keyboard opens. */
+@media (any-pointer: coarse) {
+  #root :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+    font-size: 16px;
+  }
+}

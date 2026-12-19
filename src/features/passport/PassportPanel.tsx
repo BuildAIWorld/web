@@ -1,3 +1,4 @@
+import { Reconnect } from '../auth/WalletStatus'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Pencil, Sun, Trees, Wallet } from 'lucide-react'
 import type { PlayerSession } from '@myaiworld/protocol'
@@ -197,20 +198,7 @@ export function PassportPanel({
               ) : !quote.canPay ? (
                 <p role="alert">{t.low}</p>
               ) : !connection ? (
-                <>
-                  <p>{wallet.names.length ? t.connect : common.noWallet}</p>
-                  {wallet.names.map((n) => (
-                    <button
-                      key={n}
-                      className="option"
-                      disabled={wallet.busy}
-                      onClick={() => wallet.choose(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                  {wallet.error && <p role="alert">{common[wallet.error]}</p>}
-                </>
+                <Reconnect {...{ wallet, locale }} />
               ) : (
                 <button
                   className="dark option"

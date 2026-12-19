@@ -1,3 +1,4 @@
+import { WalletStatus } from './WalletStatus'
 import { useState } from 'react'
 import {
   ArrowLeft,
@@ -112,6 +113,7 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
           {online ? config?.environment.toUpperCase() : t.offline}
         </span>
       </div>
+      <WalletStatus {...{ wallet, locale }} />
       {details ? (
         <div className="account-details">
           <small>{u.wallet}</small>
@@ -278,7 +280,7 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
         </>
       )}
       {copied === 'failed' && <p role="alert">{u.copyError}</p>}
-      {wallet.error && <p role="alert">{t[wallet.error]}</p>}
+      {wallet.connection && wallet.error && <p role="alert">{t[wallet.error]}</p>}
     </div>
   )
 }

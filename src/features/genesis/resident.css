@@ -1,0 +1,716 @@
+.resident-avatar {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  background: radial-gradient(ellipse at bottom, #75f2c6, #174962);
+  border: 1px solid #a0fce554;
+  border-radius: 10px;
+  width: 35px;
+  aspect-ratio: 1;
+}
+.resident-avatar > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 600% 400%;
+  transform: scale(1.5);
+  transform-origin: 50% 19%;
+}
+.wild + header .wallet.has-resident {
+  height: 49px;
+  margin-block: -4px;
+  padding: 5px 10px 5px 6px;
+  gap: 9px;
+  text-align: left;
+}
+header .has-resident .wallet-main b {
+  max-width: 16vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+header .has-resident svg {
+  color: #8cf7dc;
+  width: 15px;
+}
+header .has-resident[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+@media (max-width: 740px) {
+  .wild + header .wallet.has-resident {
+    height: 39px;
+    padding: 4px 6px 4px 4px;
+    gap: 5px;
+  }
+  .wild + header .has-resident .resident-avatar {
+    width: 28px;
+  }
+  .wild + header .has-resident .resident-avatar > span {
+    display: block;
+  }
+  .wild + header .has-resident[data-phase] .wallet-main b {
+    display: block;
+    font-size: 12px;
+  }
+  .wild + header .has-resident[data-phase] .wallet-short {
+    font-size: 10px;
+  }
+}
+@keyframes resident-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+dialog.wallet-dialog.resident-dialog {
+  --green: #7cf3d4;
+  --muted: #b1ccd8;
+  --hair: 1px solid #90c9d634;
+  inset: 87px 3.1vw auto auto;
+  width: min(414px, 94vw);
+  max-height: calc(100dvh - 102px);
+  max-width: 100vw;
+  border-radius: 22px;
+  margin: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #537785 transparent;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #effbff;
+  background: linear-gradient(156deg, #0c2c3c, #092535 53%, #091f2e);
+  border: 1px solid #77e5d893;
+  box-shadow:
+    inset 0 1px #d4ffed55,
+    0 22px 50px #03203066;
+  transform-origin: 94% top;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: resident-in 0.2s ease-out;
+  }
+  @media (max-width: 740px) {
+    inset: 70px 10px auto auto;
+    width: min(414px, 100vw - 20px);
+    max-height: calc(100dvh - 80px);
+  }
+  &::backdrop {
+    background: #051c2c2e;
+    backdrop-filter: blur(2px);
+  }
+  article {
+    isolation: isolate;
+    padding: 0;
+    position: relative;
+  }
+  h2 {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding-left: 20px;
+    font-size: 17px;
+    letter-spacing: 0.6px;
+  }
+  p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 12px;
+  }
+  article > p {
+    margin-inline: 20px;
+  }
+  button {
+    padding: 0;
+    height: auto;
+    justify-content: flex-start;
+    background: none;
+    font: inherit;
+    color: inherit;
+    gap: 6px;
+  }
+  button:hover,
+  summary:hover {
+    color: var(--green);
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] > summary > svg:last-child,
+  .certhead > svg:last-child {
+    transform: rotate(180deg);
+  }
+  .close {
+    width: 32px;
+    height: 32px;
+    top: 12px;
+    right: 18px;
+    justify-content: center;
+    border: var(--hair);
+    border-radius: 50%;
+    background: #08253644;
+    border-color: #c4fff538;
+  }
+  .push {
+    margin-left: auto;
+  }
+  .mono,
+  .serial,
+  .copy-value {
+    font:
+      500 13px/1.35 ui-monospace,
+      Menlo,
+      monospace;
+  }
+  .copy-value {
+    display: inline-grid;
+    max-width: 100%;
+    min-width: 0;
+    gap: 4px;
+    color: var(--muted);
+  }
+  .copy-value svg,
+  .session-foot svg {
+    width: 14px;
+    height: 14px;
+  }
+  .copy-value .manual-copy {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    user-select: all;
+    padding: 4px;
+    font: inherit;
+    color: inherit;
+    background: #071f31;
+    border: var(--hair);
+  }
+  .new-resident {
+    padding: 16px;
+    margin: 0 13px;
+    background:
+      radial-gradient(ellipse at 12% 48%, #25747588, transparent 52%),
+      linear-gradient(142deg, #174d59, #10394b 63%, #102f40);
+    border-radius: 17px;
+    overflow: hidden;
+    border: 1px solid #69d2c956;
+    isolation: isolate;
+  }
+  .resident-cover {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 242px;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 63% 84% at 12% 46%, #278c8977, transparent 80%),
+      radial-gradient(ellipse 54% 100% at 92% 3%, #23738077, transparent 100%),
+      linear-gradient(140deg, #176965, #104351 54%, #103248);
+    mask-image: linear-gradient(black 42%, #000a 64%, #0002 85%, transparent 96%);
+  }
+  .resident-cover svg {
+    width: 100%;
+    height: 100%;
+    color: #73ffdb;
+    opacity: 0.3;
+    mask-image: linear-gradient(100deg, #000c, #0008 28%, #0002 46%, #0006 72%, #000e);
+  }
+  article:has(.certhead) .resident-cover {
+    height: 350px;
+    mask-image: linear-gradient(black, #0008 50%, transparent 92%);
+    svg {
+      height: 260px;
+    }
+  }
+  .birth-card {
+    position: relative;
+    --avatar: 94px;
+    --inset: 21px;
+  }
+  .resident-summary {
+    width: 100%;
+    padding: 12px var(--inset) 24px;
+    gap: 18px;
+    text-align: left;
+  }
+  .resident-summary:before {
+    content: '';
+    width: var(--avatar);
+    height: var(--avatar);
+    flex: none;
+  }
+  .resident-summary:hover,
+  .certhead:hover {
+    color: white;
+  }
+  .headshot {
+    position: absolute;
+    top: 12px;
+    left: var(--inset);
+    pointer-events: none;
+  }
+  .headshot .resident-avatar {
+    width: var(--avatar);
+    border-radius: 28%;
+    box-shadow:
+      0 10px 21px #04293244,
+      0 0 22px #69f4da21,
+      inset 0 1px #e2fff839;
+    background: radial-gradient(ellipse at 48% 89%, #64dec0, #267d80 68%, #185666);
+    border: 1px solid #aeffe37a;
+  }
+  .headshot canvas {
+    min-width: 0;
+    min-height: 0;
+  }
+  .brief {
+    display: grid;
+    min-width: 0;
+    gap: 8px;
+  }
+  .brief .serial {
+    font-size: 14px;
+    letter-spacing: 0.35px;
+  }
+  .brief b {
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    text-shadow: 0 2px 6px #00203633;
+    line-height: 1.16;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .born-at {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    font-size: 12px;
+    color: #dbedf5;
+    font-variant-numeric: tabular-nums;
+  }
+  .born-at time {
+    border-left: var(--hair);
+    padding-left: 10px;
+  }
+  .resident-summary > svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.2;
+    margin-left: auto;
+    flex: none;
+    color: var(--green);
+  }
+  .serial,
+  .serial .copy-value {
+    color: #ffe09a;
+    font-weight: 650;
+  }
+  .certhead {
+    padding: 7px 20px;
+    position: relative;
+    z-index: 1;
+    gap: 7px;
+    color: #a3ffea;
+    width: 100%;
+  }
+  .certhead b {
+    font-size: 14px;
+    color: #dcfff6;
+    letter-spacing: 0.06em;
+  }
+  .certhead small {
+    font:
+      600 10px ui-monospace,
+      monospace;
+    letter-spacing: 1.4px;
+    color: #a7d8d7;
+  }
+  .certhead .push {
+    font:
+      600 11px ui-monospace,
+      monospace;
+    letter-spacing: 1.6px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    align-items: center;
+    margin: 0 15px 7px;
+  }
+  .figure {
+    height: 154px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(ellipse, #68ffcf35, transparent 69%);
+  }
+  .figure:before,
+  .figure:after {
+    content: '';
+    position: absolute;
+    width: 81%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #aefff02b;
+    pointer-events: none;
+  }
+  .figure:after {
+    width: 90%;
+    border-style: dashed;
+    border-color: #93ffd328;
+  }
+  .figure canvas {
+    height: 180px;
+    width: 100%;
+    position: absolute;
+    top: -19px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .bio {
+    padding: 6px 0 0 11px;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .name b {
+    font-size: 27px;
+    line-height: 1.15;
+    letter-spacing: -0.6px;
+    overflow-wrap: anywhere;
+  }
+  .name span {
+    color: #b5e8ff;
+    font-size: 12px;
+    background: #92d3ff14;
+    padding: 2px 7px;
+    border-radius: 8px;
+    border: 1px solid #93dcff25;
+  }
+  .bio .serial {
+    margin-top: 8px;
+  }
+  .date {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #adced6;
+  }
+  .date + time {
+    display: block;
+    font-weight: 550;
+    font-size: 14px;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .birth-plot {
+    display: flex;
+    align-items: center;
+    border: 1px solid #9de4e428;
+    background: #051d2f6e;
+    border-radius: 12px;
+    margin: 0 18px;
+    padding: 9px 11px 9px 8px;
+    gap: 9px;
+  }
+  .birth-plot > svg {
+    width: 48px;
+    height: 45px;
+    flex: none;
+    filter: drop-shadow(0 3px 4px #061c29aa);
+  }
+  .birth-plot .coords {
+    font-size: 12px;
+    color: #bedaeb;
+    display: block;
+    margin-top: 4px;
+  }
+  .birth-plot .go {
+    white-space: normal;
+    text-align: left;
+  }
+  .birth-plot b {
+    font-size: 13px;
+  }
+  .go,
+  .wallet-reconnect button {
+    gap: 5px;
+    color: #93f7da;
+    font-size: 12px;
+    font-weight: 650;
+    background: #68edc80d;
+    border: 1px solid #73edcc52;
+    border-radius: 9px;
+    padding: 8px 9px;
+  }
+  .go:hover,
+  .wallet-reconnect button:hover {
+    background: #61f0bf25;
+  }
+
+  .new-resident p {
+    margin-top: 5px;
+  }
+  .proof {
+    margin-inline: 20px;
+    border-bottom: var(--hair);
+  }
+  .proof summary {
+    padding: 14px 0;
+    font-size: 12px;
+    font-weight: 580;
+    color: #c4dae3;
+    gap: 6px;
+  }
+  .proof summary > svg:first-child {
+    color: var(--green);
+  }
+  .proof .mono {
+    font-size: 12px;
+  }
+  .detail {
+    padding: 0 0 10px;
+    color: #bcd4dd;
+  }
+  .detail div {
+    display: grid;
+    gap: 4px;
+    border-top: var(--hair);
+    padding: 9px 0;
+    font-size: 12px;
+  }
+  .detail .copy-value button {
+    white-space: normal;
+    word-break: break-all;
+    text-align: left;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.5;
+    gap: 10px;
+  }
+  .detail .copy-value button span {
+    user-select: all;
+    min-width: 0;
+  }
+  .detail .copy-value svg {
+    flex: none;
+    color: var(--green);
+  }
+  .detail .copy-value {
+    color: #e1f4f7;
+  }
+  .resident-body {
+    padding: 0 20px;
+  }
+  .nationality {
+    border-bottom: var(--hair);
+  }
+  .nationality summary,
+  .funds-title {
+    display: flex;
+    align-items: center;
+    min-height: 54px;
+    font-size: 14px;
+    font-weight: 650;
+    gap: 9px;
+  }
+  .nationality summary {
+    min-height: 52px;
+  }
+  .nationality .push {
+    font-size: 13px;
+    font-weight: 500;
+    color: #c1d5df;
+  }
+  .nationality summary > svg:first-child,
+  .funds-title svg {
+    color: #a2eddf;
+  }
+  .funds {
+    padding-bottom: 13px;
+  }
+  .funds-title .push {
+    font-size: 12px;
+    font-weight: 500;
+    color: #ffe09a;
+  }
+  .funds-title [data-ready='true'] {
+    color: var(--green);
+  }
+  .funds-title .push:before {
+    content: '';
+    display: inline-block;
+    background: currentColor;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .native-balance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .account-flex {
+    order: 1;
+  }
+  .account-flex span {
+    display: none;
+  }
+  .compact {
+    color: var(--muted);
+    padding: 6px;
+  }
+  .amount {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .amount strong {
+    color: #f1fbff;
+    font-size: clamp(19px, 5.6vw, 24px);
+    font-variant-numeric: tabular-nums;
+  }
+  .wallet-reconnect small {
+    color: inherit;
+  }
+  .wallet-reconnect {
+    margin-top: 9px;
+    color: var(--muted);
+  }
+  .current-wallet {
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    font-size: 12px;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+  .session-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: var(--hair);
+    padding: 13px 0;
+  }
+  .session-foot b {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--green);
+  }
+  .session-foot button:hover {
+    color: #ffbb97;
+  }
+  @media (max-width: 420px) {
+    .birth-card {
+      --avatar: 81px;
+      --inset: 16px;
+    }
+    .resident-body {
+      padding-inline: 17px;
+    }
+    .resident-summary {
+      padding-bottom: 22px;
+      gap: 14px;
+    }
+    .brief .serial {
+      font-size: 13px;
+    }
+    .brief .born-at {
+      font-size: 11.5px;
+      gap: 6px;
+    }
+    .brief .born-at time {
+      padding-left: 6px;
+    }
+    .resident-cover {
+      height: 218px;
+    }
+    .hero {
+      margin-inline: 10px;
+    }
+    .date + time,
+    .bio .copy-value {
+      font-size: 12px;
+    }
+    .bio {
+      padding-left: 4px;
+    }
+    .birth-plot {
+      margin-inline: 12px;
+      gap: 6px;
+      padding-inline: 6px;
+    }
+    .birth-plot > svg {
+      width: 40px;
+    }
+    .session-foot {
+      font-size: 11px;
+    }
+    .certhead small {
+      display: none;
+    }
+    .figure {
+      height: 143px;
+    }
+    .figure canvas {
+      height: 162px;
+      top: -14px;
+    }
+  }
+  @media (max-width: 359px) {
+    .hero {
+      grid-template-columns: 35% minmax(0, 1fr);
+      margin-inline: 4px;
+    }
+    .brief b {
+      font-size: 21px;
+    }
+    .amount strong {
+      font-size: 17px;
+    }
+    .birth-card {
+      --avatar: 68px;
+      --inset: 14px;
+    }
+    .resident-summary {
+      padding-bottom: 18px;
+      gap: 11px;
+    }
+    .brief .serial {
+      font-size: 12px;
+    }
+    .born-at time {
+      border: 0;
+      padding: 0;
+    }
+    .birth-plot .go svg {
+      display: none;
+    }
+    .proof {
+      margin-inline: 13px;
+    }
+    .figure {
+      height: 135px;
+    }
+    .figure canvas {
+      height: 140px;
+      top: -5px;
+    }
+  }
+}

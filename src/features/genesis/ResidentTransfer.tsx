@@ -1,0 +1,254 @@
+import { useEffect, useState } from 'react'
+import { ArrowRightLeft, ChevronDown } from 'lucide-react'
+import type { GenesisClient, Handover } from '@myaiworld/vara/wallet'
+import type { Game } from '../../app/useGame'
+import { messages, type Locale } from '../../i18n'
+import { serial } from './Birth'
+import { ceremony } from './ceremonyCopy'
+import { genesisCopy } from './copy'
+import { transferCopy } from './transferCopy'
+import type { Live } from './useGenesis'
+import './transfer.css'
+
+type Quote = Awaited<ReturnType<GenesisClient['quoteHandover']>>
+
+export function ResidentTransfer({
+  live,
+  wallet,
+  locale,
+  offline,
+}: {
+  live: Live
+  wallet: Game['wallet']
+  locale: Locale
+  offline: boolean
+}) {
+  const { s, client } = live
+  const { outgoing, incoming, ttl } = s.transfers
+  const offers = s.person ? [] : incoming
+  const c = transferCopy[locale],
+    l = genesisCopy[locale]
+  const [expanded, expand] = useState(!!outgoing || !!offers.length)
+  const [target, setTarget] = useState('')
+  const [quote, review] = useState<Quote>()
+  const feeCopy = ceremony[locale]
+  const feeInfo = (
+    <div className="transfer-fee">
+      <strong>
+        {c.fee} <span>{s.handoverFee} TVARA</span>
+      </strong>
+      <span>
+        {feeCopy.project} {s.handoverShare} · {feeCopy.sink} {s.handoverShare} TVARA
+      </span>
+      <p>{quote?.action === 'accept' ? c.sponsored : c.escrow}</p>
+    </div>
+  )
+  const [checked, confirm] = useState(false)
+  const [busy, wait] = useState(false)
+  const [notice, notify] = useState('')
+  useEffect(() => {
+    if (outgoing || offers.length) expand(true)
+  }, [outgoing?.ticket, offers[0]?.ticket])
+  useEffect(() => {
+    // A quote references its original chain connection and controller.
+    review(undefined)
+    confirm(false)
+    setTarget('')
+  }, [client, s.person?.serial])
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => notify(''), 6000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  const ready = wallet.connection && !offline && !busy
+  const valid =
+    quote &&
+    (quote.action === 'offer'
+      ? s.person?.serial === quote.serial && !outgoing && !s.pending.length
+      : quote.action === 'cancel'
+        ? outgoing?.ticket === quote.ticket
+        : offers.some((o) => o.ticket === quote.ticket))
+  const moving = quote?.action === 'offer' || quote?.action === 'accept'
+  async function preview(request: Handover) {
+    if (!ready) return
+    wait(true)
+    notify('')
+    confirm(false)
+    try {
+      review(await client.quoteHandover(request))
+    } catch (e) {
+      const code = e instanceof Error ? e.message : ''
+      notify(
+        code === 'TARGET'
+          ? c.invalid
+          : code === 'OCCUPIED'
+            ? c.occupied
+            : code === 'PENDING'
+              ? c.pending
+              : l.failed,
+      )
+    } finally {
+      wait(false)
+    }
+  }
+  async function sign() {
+    if (!wallet.connection || !ready || !quote || !valid || !quote.canPay || (moving && !checked))
+      return
+    wait(true)
+    try {
+      const result = await quote.submit(wallet.connection)
+      // The sender's receipt stays pending while the recipient can still decline.
+      if (quote.action === 'offer' && result.state === 1) notify(c.sent)
+      else if (result.state === 2) notify(quote.action === 'accept' ? c.accepted : l.confirmed)
+      else throw Error('REJECTED')
+      setTarget('')
+    } catch {
+      notify(l.failed)
+    } finally {
+      review(undefined)
+      wait(false)
+    }
+  }
+  if (!s.person && !offers.length && !busy && (!notice || notice === c.sent)) return null
+  return (
+    <details className="resident-transfer" open={expanded}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault()
+          expand(!expanded)
+        }}
+      >
+        <ArrowRightLeft />
+        {s.person ? c.title : c.receive}
+        <span className="push">{outgoing ? c.outgoing : offers.length ? offers.length : ''}</span>
+        <ChevronDown />
+      </summary>
+      {quote && valid ? (
+        <>
+          <div className="handover-info">
+            <b dir="auto">{quote.bundle.name}</b>
+            <code>{serial(quote.serial)}</code>
+            {moving && (
+              <p>
+                {l.plot} {quote.bundle.land} · {l.wood} {quote.bundle.wood} · {l.ore}{' '}
+                {quote.bundle.ore} · {l.priority} {quote.bundle.priority}
+              </p>
+            )}
+            {c.from}
+            <code>{quote.from}</code>
+            {c.target}
+            <code>{quote.target}</code>
+          </div>
+          {moving && (
+            <>
+              <p>{c.scope}</p>
+              {quote.action === 'offer' && <p className="warning">{c.risk}</p>}
+              <p>
+                {quote.action === 'offer'
+                  ? c.limit + ' · ' + ttl
+                  : c.expires + ' #' + offers.find((o) => o.ticket === quote.ticket)?.expires}
+              </p>
+              {feeInfo}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  disabled={busy}
+                  onChange={(e) => confirm(e.target.checked)}
+                />
+                {c.check}
+              </label>
+            </>
+          )}
+          {!moving && <p>{c.refund}</p>}
+          <p>
+            {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
+          </p>
+          <div className="actions">
+            <button disabled={busy} onClick={() => review(undefined)}>
+              {c.back}
+            </button>
+            <button
+              className="sign"
+              disabled={!ready || !quote.canPay || (moving && !checked)}
+              onClick={sign}
+            >
+              {c[quote.action]}
+            </button>
+          </div>
+        </>
+      ) : outgoing ? (
+        <>
+          <p>{c.lock}</p>
+          {feeInfo}
+          <div className="handover-info">
+            {c.target}
+            <code>{outgoing.target}</code>
+            {c.expires} #{outgoing.expires}
+          </div>
+          <button disabled={!ready} onClick={() => preview({ ...outgoing, action: 'cancel' })}>
+            {c.cancel}
+          </button>
+        </>
+      ) : s.person ? (
+        <>
+          <p>{c.scope}</p>
+          <p>{c.lock}</p>
+          {feeInfo}
+          {s.pending.length ? (
+            <p className="warning">{c.pending}</p>
+          ) : (
+            <>
+              <input
+                type="text"
+                aria-label={c.target}
+                placeholder={c.target}
+                value={target}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoComplete="off"
+                disabled={busy}
+                onChange={(e) => {
+                  setTarget(e.target.value)
+                  notify('')
+                }}
+              />
+              <button
+                className="sign"
+                disabled={!ready || !target.trim()}
+                onClick={() => preview({ action: 'offer', target, serial: s.person!.serial })}
+              >
+                {c.preview}
+              </button>
+            </>
+          )}
+        </>
+      ) : (
+        offers.map((o) => (
+          <div key={o.ticket} className="handover-info">
+            <code>{serial(o.serial)}</code>
+            {c.from}
+            <code>{o.from}</code>
+            {c.expires} #{o.expires}
+            <div className="actions">
+              <button disabled={!ready} onClick={() => preview({ ...o, action: 'decline' })}>
+                {c.decline}
+              </button>
+              <button
+                disabled={!ready}
+                className="sign"
+                onClick={() => preview({ ...o, action: 'accept' })}
+              >
+                {c.preview}
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+      {!wallet.connection && <p>{messages[locale].resumeWallet}</p>}
+      <div role="status" aria-live="polite">
+        {busy ? c.waiting : notice}
+      </div>
+    </details>
+  )
+}

@@ -1,5 +1,3 @@
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
-import type { Scene } from '@babylonjs/core/scene'
 import { Geometry } from './geometry'
 import { axes, type Parcel, type Node } from '../app/sceneParcel'
 import { seeded } from './parcelLayout'
@@ -170,41 +168,5 @@ export function deposit(g: Geometry, n: Node, p: Parcel) {
       g.tier(a, y + 0.3, b, 0.18, h, 0.22, '#26c4d4', 5)
       g.tier(a, y + 0.3 + h, b, 0.22, 0.2, 0, '#bdffff', 5)
     }
-  }
-}
-
-export function explorer(scene: Scene) {
-  const root = new TransformNode('traveler', scene)
-  const body = new Geometry()
-  body.tier(0, 0.015, 0, 0.94, 0, 0.94, '#567a4b', 12, 0.67)
-  body.box(0, 0.53, 0, 0.52, 0.61, 0.36, '#e07532')
-  body.box(0, 0.62, -0.24, 0.46, 0.53, 0.23, '#633d34')
-  body.box(0, 0.92, -0.25, 0.49, 0.14, 0.26, '#be7741')
-  body.box(0, 1.09, 0, 0.55, 0.12, 0.44, '#28b7ab')
-  body.box(0, 1.19, 0, 0.53, 0.45, 0.5, '#f5b67c')
-  body.box(0, 1.23, -0.19, 0.56, 0.37, 0.18, '#513329')
-  for (const x of [-0.11, 0.11]) body.box(x, 1.38, 0.25, 0.047, 0.075, 0.025, '#462e26')
-  body.tier(0, 1.61, 0, 0.94, 0.065, 0.88, '#ffe09a', 12)
-  body.tier(0, 1.68, 0, 0.66, 0.2, 0.52, '#e9ad4e', 10)
-  body.tier(0, 1.69, 0, 0.67, 0.066, 0.64, '#82442d', 10)
-  body.build(scene, 'ranger').parent = root
-  const limbs = [-1, 1].flatMap((side) =>
-    [true, false].map((arm) => {
-      const g = new Geometry()
-      g.box(0, -0.47, 0, 0.185, 0.47, 0.2, arm ? '#e59343' : '#304761')
-      g.box(0, -0.55, 0.02, 0.19, 0.15, arm ? 0.2 : 0.28, arm ? '#ffc18a' : '#543e30')
-      const mesh = g.build(scene, arm ? 'arm' : 'boot')
-      mesh.parent = root
-      mesh.position.set(side * (arm ? 0.36 : 0.135), arm ? 1.11 : 0.57, 0)
-      return mesh
-    }),
-  )
-  return {
-    root,
-    step(phase: number) {
-      limbs.forEach(
-        (m, i) => (m.rotation.x = Math.sin(phase) * 0.55 * (i === 0 || i === 3 ? 1 : -1)),
-      )
-    },
   }
 }

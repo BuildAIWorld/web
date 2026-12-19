@@ -55,6 +55,18 @@ export const ja: Messages = {
   signing: 'ウォレットで確認してください…',
   proof:
     '署名はアカウントの所有確認にのみ使用します。送金や手数料の支払い、パスポートの購入は発生しません。',
+  checkingSession: 'ログイン確認中…',
+  walletReady: 'ウォレット接続済み',
+  walletMissing: 'ウォレット未接続',
+  resumeWallet: 'ウォレットを再接続',
+  chooseWalletAccount: 'アカウントを選択',
+  unsigned: '未ログイン',
+  expiredSession: '期限切れです。再度署名してください。',
+  signedUntil: 'ログイン期限',
+  resumeInfo: '閲覧できます。取引時にこのアドレスのウォレットを再接続してください。',
+  sessionError: 'ログインの確認に失敗しました。再読み込みしてください。',
+  loginDuration: 'ログインは24時間有効です。取引には別途署名が必要です。',
+  viewOnly: '閲覧のみ',
   signedIn: 'ログイン中',
   passportHint:
     'サンドボックスを閲覧できます。土地を実際に探索するには、その国のパスポートが必要です。',

@@ -1,13 +1,7 @@
-// Safari can deliver native gesture events even when the viewport scale is
-// fixed. Leave Pointer Events alone so in-game pinch and drag still work.
-function preventPageZoom(event: Event) {
-  if (event.cancelable && navigator.maxTouchPoints > 0) event.preventDefault()
-}
+import { guardPageZoom } from './pageZoom'
 
-for (const name of ['gesturestart', 'gesturechange']) {
-  document.addEventListener(name, preventPageZoom, { passive: false })
-  import.meta.hot?.dispose(() => document.removeEventListener(name, preventPageZoom))
-}
+const releaseZoomGuard = guardPageZoom(window)
+import.meta.hot?.dispose(releaseZoomGuard)
 
 // Older touch WebViews lack overscroll containment. Cancel only outward
 // swipes at a scroll boundary, without blocking the interior of a dialog.

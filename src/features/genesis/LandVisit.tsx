@@ -87,6 +87,8 @@ type Plot = GenesisSnapshot['plots'][number]
 type Order = 'buy' | 'prepare' | Resource
 type Offer = Awaited<ReturnType<GenesisClient['quote']>> & { action: Order }
 type Props = {
+  launch: React.ReactNode
+  arrival: boolean
   loadParcel: Game['loadParcel']
   locale: Locale
   plot: Plot
@@ -99,6 +101,8 @@ type Props = {
   visit: (p: Site, walk: boolean) => void
 }
 export function LandVisit({
+  launch,
+  arrival,
   locale,
   plot,
   s,
@@ -142,6 +146,8 @@ export function LandVisit({
             if (!live.current.locked) live.current.visit(p, live.current.walk)
           },
           () => live.current.locked,
+          s.person?.model ?? 1,
+          arrival,
         )
         controls.current.view(live.current.walk)
       })
@@ -157,6 +163,10 @@ export function LandVisit({
   useEffect(() => controls.current?.view(walk), [walk])
   useEffect(() => controls.current?.refresh(parcels), [parcels])
   const state = titleState(plot, s.block, s.owner)
+  const ready = !!wallet.connection && !!s.person && !s.transfers.outgoing
+  useEffect(() => {
+    if (s.transfers.outgoing) review(undefined)
+  }, [s.transfers.outgoing?.ticket])
   const gather = state === 'mine' || state === 'public'
   const buy = state === 'available' || state === 'priority'
   const prepare = state === 'mine' && !plot.prepared && plot.elevation > 0 && plot.elevation <= 3
@@ -178,6 +188,7 @@ export function LandVisit({
         return
       }
       await quote.submit(wallet.connection)
+      controls.current?.act(action)
       review(undefined)
       say(action === 'buy' ? l.bought : action === 'prepare' ? l.prepared : l[action] + ' +1')
     } catch {
@@ -259,7 +270,7 @@ export function LandVisit({
           </div>
         )}
         {notice && <strong role="status">{notice}</strong>}
-        {quote ? (
+        {quote && ready ? (
           <div className="visit-offer">
             <b>
               {names[quote.action]} · {key(plot)}
@@ -308,12 +319,19 @@ export function LandVisit({
                   {walk ? v.survey : v.walk}
                 </button>
               )}
-              {buy && (
+              {launch}
+              {s.person && !wallet.connection && (buy || gather || prepare) && (
+                <button className="wild-go" onClick={login}>
+                  {t.resumeWallet}
+                </button>
+              )}
+              {ready && buy && (
                 <button className="wild-go" disabled={busy} onClick={() => void order('buy')}>
                   {l.buy} · 1 TVARA
                 </button>
               )}
-              {gather &&
+              {ready &&
+                gather &&
                 (['wood', 'ore'] as const).map(
                   (k) =>
                     plot[k] > 0 &&
@@ -329,7 +347,7 @@ export function LandVisit({
                       </button>
                     ),
                 )}
-              {prepare && (
+              {ready && prepare && (
                 <button
                   disabled={busy || s.wood < 2 || s.ore < 1}
                   title={v.needed + ' · ' + recipe}
