@@ -1,5 +1,5 @@
-# 国际化
+# Localization
 
-维护语言资源、选择与回退。翻译只影响显示，禁止用译名作为稳定的链上标识。
+Maintain translations, language selection and fallback. Never use translated labels as stable on-chain identifiers.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

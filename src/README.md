@@ -1,9 +1,7 @@
-# 客户端源码
+# Browser client source
 
-main.tsx 启动应用，app 协调流程，features 组织业务界面，engine 绘制世界，ui 管理页面外壳，i18n 管理语言。
+[main.tsx](main.tsx) loads the home page immediately. Entering a continent loads [Continent.tsx](Continent.tsx) and its dependencies. The continent entry injects asynchronous island, plot and map loaders into `useGame`. Reload the current route to retry a failed module. When changing chunks, inspect home-page requests for premature continent, wallet or chain code.
 
-[上级目录](../README.md) · [开发约定](../AGENTS.md)
+[app](app/README.md) coordinates routes, shared resource checks, caching and tree subscriptions for 2D and 3D views. Each view draws and disposes of its resources. [features](features/README.md) owns workflows, [engine](engine/README.md) renders scenes, [ui](ui/README.md) provides the page shell and [i18n](i18n/README.md) handles languages.
 
-[main.tsx](main.tsx) 直接加载首页，进入大陆路由后再加载 [Continent.tsx](Continent.tsx) 及其依赖。大陆入口向 useGame 注入岛屿、地块和地图的异步加载函数。模块加载失败可重新加载当前路径。维护分包时检查首页构建请求，避免提前引入大陆、钱包和链交互代码。
-
-二维地图和三维场景通过 [app](app/README.md) 共用资源复查、缓存和树木造型及配色订阅。具体绘图与释放仍由各视图负责。
+[Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)

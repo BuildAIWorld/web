@@ -1,5 +1,5 @@
-# 旧国别土地界面
+# Legacy national land views
 
-展示旧土地选格、持有列表与采集。无主之地交互由相邻 genesis 维护。
+Show plot selection, holdings and gathering for earlier country programs. The adjacent `genesis` feature handles the Unclaimed Lands.
 
-[上级目录](../README.md) · [开发约定](../../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

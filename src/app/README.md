@@ -1,25 +1,45 @@
-# 应用协调
+# Application coordination
 
-负责路由、场景生命周期、网络选择及功能间数据传递。委托引擎绘制，调用共享包计算。
+This layer owns routing, scene lifetimes, network selection and data flow between features. It delegates rendering to the engine and computation to shared packages.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+<a id="场景公共资源"></a>
 
-## 场景公共资源
+## Shared scene resources
 
-[通用资源加载](sceneResources.ts)提供限量读取、摘要校验、批量暂存和刷新调度。stage 接收已通过格式校验的文件描述及解码器，按摘要去重，返回本轮完整内容与解码结果。调用方负责用途、版本复核、缓存提交及场景切换。仅用于受限 JSON。
+[sceneResources.ts](sceneResources.ts) bounds reads, checks digests, stages groups and schedules refreshes for restricted JSON. `stage` takes validated descriptors and decoders and returns all bytes and decoded values for the round. Callers check purpose and revision, commit caches and switch scenes.
 
-[公共资源缓存](sceneResourceCache.ts) 在 IndexedDB 的 myaiworld-public-resources 库中按用途保存一组摘要到字节的映射。换组时一个事务替换旧组，持久化内容不能授予版本权限。读取旧版 localStorage 组缓存后重新验证，异步写入成功且复查通过才清除旧副本。IndexedDB 不可用时保留受限 JSON 的本地回退。清除站点数据会同时丢失版本记录。
+Deduplicate in catalog order. At most four tasks per group share one deadline. One failure cancels the remaining requests. A subscription stages only verified public bytes. On retry retain only required digests and revalidate them before reuse. Never share staging across purposes or retain it after the final unsubscribe.
 
-同一资源用途的消费者共享 resourceFeed。最后一个消费者退出时取消在途工作、移除监听并释放活动引用。场景按宿主给出的 accepts 选择条目，由 decode 解码。
+[sceneResourceCache.ts](sceneResourceCache.ts) stores one digest-to-bytes map per purpose in the `myaiworld-public-resources` IndexedDB database. A single transaction replaces the group. Cached bytes cannot authorize a revision. Revalidate legacy localStorage groups and clear them only after a successful asynchronous write and recheck. A bounded JSON fallback remains available without IndexedDB. Clearing site data also removes revision history.
 
-[组加载器](sceneCollection.ts) 按用途复核本地版本下限、同版冲突与激活前的目录一致性。[树木订阅](sceneTrees.ts) 按 tree-models-v2.json、tree-models.json、trees.json 顺序复查，仅在未采用过相应能力且明确 404 时才尝试下一项。各能力版本和字节分开保存。首次加载、聚焦、联网和前台每 30 秒复查。5 秒超时。相同品种 ID、摘要与环境组合不重复通知绘图，最后一个订阅者离开时取消。canvas 的 data-trees 使用 builtin、seasonal-修订号、models-修订号、verified-修订号（旧配色）、builtin-fallback 或 stale 标记本地状态。无可用版本时使用内置，刷新失败保留当前画面。此层不依赖 Babylon.js 或 UI。
+[sceneCollection.ts](sceneCollection.ts) enforces the minimum accepted revision, rejects conflicting content at the same revision and rechecks the catalog before activation. Check the catalog and revision before writing to IndexedDB, then recheck cancellation and the revision floor.
 
-stage 按清单顺序去重，每组最多四个并行任务，共用一次刷新期限。任一任务失败会取消同组其余请求。本次订阅暂存通过摘要和格式校验的公共字节，重试只保留目标组所需摘要，再次使用仍校验。不跨用途或最后一次退订保留。组加载在写入 IndexedDB 前复查目录及版本，写入后再检查取消与本地版本下限。
+## Subscriptions and activation
 
-resourceFeed 在同一个同步调用中收集各视图的 ResourceChange，再逐个 commit。失败时逆序 rollback，成功才 release 旧资源并更新画面标记。replacement 封装新旧值、显示和释放函数。版本下限只表示已核验的目录，显示失败仍可重试同一版。复查失败时，新订阅者可共享仍在显示的内存版本并标记 stale，全部退出后须重新核验目录。
+Consumers of one purpose share a `resourceFeed`. The host selects entries with `accepts` and decodes them with `decode`. The last unsubscribe cancels requests, removes listeners and releases references.
 
-[useGame](useGame.ts) 暴露 setSceneEnvironment，保留同一完整快照入口的别名 setTreeEnvironment，参数是当前 Vara 场景已公开地块的完整列表，每条包含原始 x、z 和可选 season、canopySnow、surface、wet、groundSnow、slopeSnow、waterStyle、waterIce、iceSnow。waterStyle 为[水域清单](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#水域与冰雪覆盖)的稳定 ID，未命中时用 default。waterIce 和 iceSnow 分别为 0 至 10000 的整数，缺省为零，前者低于 1000 时不显示冰上积雪。surface 接受 grass、soil、sand，林冠、地面、坡面三处积雪和湿润分别用布尔值。season 取 spring、summer、autumn、winter。缺项用基础表现，空列表移除所有环境覆盖。此接口不接收整份业务对象，不读取系统日期，未接入实时气象源。重复坐标、非法枚举或类型会被拒绝。
+[sceneTrees.ts](sceneTrees.ts) tries `tree-models-v2.json`, `tree-models.json` and `trees.json` in order. Fall back only on an explicit 404 before adopting the higher capability. Store revisions and bytes separately. Check on initial load, focus, reconnection and every 30 seconds in the foreground, with a five-second timeout. Identical species IDs, digests and environments do not trigger another draw.
 
-[sceneEnvironment](sceneEnvironment.ts) 复制环境字段，同一快照不重复重绘，使用 [applyChanges](sceneResources.ts) 同步更新所有订阅者，失败时恢复原快照。不下载、不改修订、不清除 stale 标记。最后一个挂载视图退出即丢弃快照，再次进入需重新提供。
+Canvas `data-trees` reports `builtin`, `seasonal-<revision>`, `models-<revision>`, legacy `verified-<revision>`, `builtin-fallback` or `stale`. Keep the current view on refresh failure, or use the built-in style if no version is available. This layer depends on neither Babylon.js nor UI code.
 
-[sceneLandscape](sceneLandscape.ts) 使用 terrainGroup 分别加载 landscape.json、mountains.json 和 water.json。三个用途各有自己的解码器、版本下限和摘要缓存。共享加载器在复用缓存时也检查类别。仅重排时更新版本但不重画。[watchScene](sceneTrees.ts) 将树木、地表与矿石、山体、水域四组已采用的版本与当前环境组合，任一清单缺失不影响其他组。环境变化在一次同步切换中交付全部视图，单独改变林冠不会重建地表。
+Within one synchronous call, `resourceFeed` collects a `ResourceChange` from each view, then calls each `commit`. On failure, call `rollback` in reverse order. Only after success may views `release` old resources and update display markers. `replacement` wraps old and new values, display callbacks and disposal. A verified revision can be retried after display failure. A new subscriber may share an active in-memory version marked `stale` after revalidation fails. Once everyone leaves, revalidate before reuse.
+
+## Environment snapshots
+
+[useGame](useGame.ts) exposes `setSceneEnvironment` and its alias `setTreeEnvironment`. Supply a complete list of revealed Vara plots using original `x` and `z` coordinates. Optional fields are:
+
+| Fields | Values |
+| --- | --- |
+| `season` | `spring`, `summer`, `autumn`, `winter` |
+| `surface` | `grass`, `soil`, `sand` |
+| `canopySnow`, `wet`, `groundSnow`, `slopeSnow` | Independent booleans |
+| `waterStyle` | Stable [water catalog](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#water-ice-and-snow) ID, falling back to `default` |
+| `waterIce`, `iceSnow` | Integers from 0 to 10000, default 0. Ice snow is hidden below 1000 ice. |
+
+Missing fields use base visuals. An empty list removes all overrides. Duplicate coordinates, invalid types and unknown enum values are rejected. Supply only these fields. No system clock or live weather service supplies them.
+
+[sceneEnvironment.ts](sceneEnvironment.ts) copies the fields, skips duplicate snapshots and updates all subscribers synchronously through [applyChanges](sceneResources.ts). Failure restores the prior snapshot. Updates require no downloads, revision changes or clearing of stale markers. The last unmount discards the snapshot.
+
+[sceneLandscape.ts](sceneLandscape.ts) loads `landscape.json`, `mountains.json` and `water.json` through `terrainGroup`. Each has a decoder, revision floor and digest cache. Reuse checks the category. Reordering alone advances the revision without redrawing. [watchScene](sceneTrees.ts) combines trees, ground and ore, mountains and water with the current environment. Missing catalogs affect only their own groups. All views switch together. Changing canopy alone leaves the ground intact.
+
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

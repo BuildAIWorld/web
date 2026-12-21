@@ -1,5 +1,5 @@
-# 账户界面
+# Account UI
 
-处理登录、钱包选择和反馈。签名协议交给钱包适配层，身份验证交给服务端。
+Handle sign-in, wallet selection and feedback. The wallet adapter implements signing protocols. The server verifies identity.
 
-[上级目录](../README.md) · [开发约定](../../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

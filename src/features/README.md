@@ -1,5 +1,5 @@
-# 业务界面
+# Features
 
-按功能组织组件、交互状态和局部样式。跨功能流程归 app，纯算法归 game-core。
+Group components, interaction state and local styles by feature. Coordinate cross-feature workflows in `app` and implement pure game calculations in `game-core`.
 
-[上级目录](../README.md) · [开发约定](../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

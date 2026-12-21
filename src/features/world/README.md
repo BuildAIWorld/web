@@ -1,5 +1,5 @@
-# 世界入口与地图
+# World entry and map
 
-展示大陆、网络、国家标记与导航。链查询通过适配器执行，地图展示不产生交易。
+Show continents, networks, country markers and navigation. Route chain queries through adapters. Displaying a map never submits a transaction.
 
-[上级目录](../README.md) · [开发约定](../../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
