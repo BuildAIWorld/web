@@ -21,7 +21,7 @@ import {
 import type { Game } from '../../app/useGame'
 import { loadPortrait, type PortraitView } from '../../app/scenePortrait'
 import { messages, type Locale } from '../../i18n'
-import { BirthplaceThumbnail } from '../../../../assets/system/illustrations/BirthplaceThumbnail'
+import { BirthplaceThumbnail } from '@myaiworld/assets/interface.js'
 import { birthCopy } from './birthCopy'
 import { genesisCopy, quoteNotice } from './copy'
 import { ceremony } from './ceremonyCopy'

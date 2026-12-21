@@ -1,3 +1,5 @@
+import { replacement } from '../app/sceneResources.js'
+import { watchScene } from '../app/sceneTrees.js'
 import { drawStructure } from './structure'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
@@ -9,11 +11,16 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import '@babylonjs/core/Culling/ray'
 import { key } from '@myaiworld/game-core'
 
-import type { MountScene } from '../app/scene'
+import type { MountScene, SceneResource } from '../app/scene'
 import { Geometry } from './geometry'
-import { drawResources } from '../../../assets/system/resources/island.js'
+import {
+  drawResources,
+  type Landscape,
+  type TreeAppearance,
+  builtInTree,
+} from '@myaiworld/assets/models.js'
 import { outline, pickSurface } from './plots'
-import { landscape } from '../../../assets/system/scenes/island.js'
+import { landscape } from '@myaiworld/assets/islands.js'
 
 export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   const engine = new Engine(
@@ -30,7 +37,7 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   const surface = new Geometry()
   const heights = landscape(surface, world, drawStructure)
-  surface.build(scene, 'terrain')
+  let terrain = surface.build(scene, 'terrain')
   const surfaces = world.explored.map((cell) => ({ ...cell, y: heights.get(key(cell))! }))
   const plots = new Map(world.plots?.map((p) => [key(p), p]))
   const frontier = new Set(world.frontier.map(key))
@@ -188,6 +195,59 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
     e.preventDefault()
     scale(e.deltaY < 0 ? 1.1 : 1 / 1.1)
   }
+  let land: Landscape | undefined
+  let trees: TreeAppearance = builtInTree
+  let stocks: readonly SceneResource[] = []
+  function prepareIsland(
+    style: TreeAppearance,
+    appearance: Landscape | undefined,
+    sites: readonly SceneResource[],
+  ) {
+    const prepared = (rows: readonly SceneResource[]) => rows.filter((p) => p.prepared).map(key)
+    const repaint =
+      land !== appearance ||
+      (!!appearance && sites !== stocks && prepared(sites).join('|') !== prepared(stocks).join('|'))
+    const redraw =
+      stocks !== sites ||
+      sites.some(
+        (p) => (trees !== style && p.wood > 0) || (land?.rocks !== appearance?.rocks && p.ore > 0),
+      )
+    let nextTerrain = terrain
+    let next = resources
+    if (repaint) {
+      const g = new Geometry()
+      landscape(g, world, drawStructure, appearance, new Set(prepared(sites)))
+      nextTerrain = g.build(scene, 'terrain')
+    }
+    try {
+      if (redraw) {
+        const g = new Geometry()
+        drawResources(g, heights, sites, world.region === 'solara', style, appearance)
+        next = g.positions.length ? g.build(scene, 'resources') : undefined
+      }
+    } catch (error) {
+      if (repaint) nextTerrain.dispose(false, true)
+      throw error
+    }
+    return replacement(
+      { trees, land, terrain, resources, stocks },
+      { trees: style, land: appearance, terrain: nextTerrain, resources: next, stocks: sites },
+      (state) => {
+        trees = state.trees
+        land = state.land
+        terrain = state.terrain
+        resources = state.resources
+        stocks = state.stocks
+      },
+      (state) => {
+        if (repaint) state.terrain.dispose(false, true)
+        if (redraw) state.resources?.dispose(false, true)
+      },
+    )
+  }
+  const stopScene = watchScene(canvas, (style, appearance) =>
+    prepareIsland(style, appearance, stocks),
+  )
   engine.runRenderLoop(() => scene.render())
   return {
     scale,
@@ -217,13 +277,12 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
       draw()
     },
     resources(sites) {
-      const next = sites.map((p) => [key(p), p.wood, p.ore].join(':')).join('|')
+      const next = sites.map((p) => [key(p), p.wood, p.ore, p.prepared].join(':')).join('|')
       if (next === stockKey) return
+      const change = prepareIsland(trees, land, sites)
+      change.commit()
+      change.release()
       stockKey = next
-      resources?.dispose(false, true)
-      const g = new Geometry()
-      drawResources(g, heights, sites, world.region === 'solara')
-      resources = g.positions.length ? g.build(scene, 'resources') : undefined
     },
     restore(view) {
       rotation = view.angle
@@ -243,6 +302,7 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
       draw()
     },
     dispose: () => {
+      stopScene()
       resize.disconnect()
       canvas.onpointerdown =
         canvas.onpointermove =

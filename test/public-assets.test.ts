@@ -1,20 +1,24 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Geometry } from '../src/engine/geometry.js'
-import { villages } from '../../assets/system/buildings/settlement.js'
-import { ridge, crater } from '../../assets/system/terrain/peaks.js'
-import { landscape } from '../../assets/system/terrain/parcel.js'
-import { coast } from '../../assets/system/terrain/atlas.js'
-import { deposit } from '../../assets/system/resources/parcel.js'
+import {
+  villages,
+  ridge,
+  crater,
+  landscape,
+  coast,
+  deposit,
+  terrain,
+  landmark,
+  ocean,
+  sail,
+  model,
+  parcel,
+} from '@myaiworld/assets/models.js'
 
 import { drawStructure } from '../src/engine/structure.js'
-import { terrain } from '../../assets/system/scenes/continents.js'
-import { landmark, ocean } from '../../assets/system/scenes/archipelago.js'
-import { landscape as island } from '../../assets/system/scenes/island.js'
-import { sail } from '../../assets/system/vehicles/sail.js'
-import { model } from '../../assets/system/terrain/relief.js'
-import { parcel } from '../../assets/system/terrain/expedition.js'
-import { terrain as color, plainDetails } from '../../assets/system/terrain/appearance.js'
+import { landscape as island } from '@myaiworld/assets/islands.js'
+import { terrain as color, plainDetails } from '@myaiworld/assets/mapArt.js'
 
 function assertMesh(g: Geometry) {
   const count = g.positions.length / 3

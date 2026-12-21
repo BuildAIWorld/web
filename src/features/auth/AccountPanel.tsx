@@ -1,4 +1,4 @@
-import { Panorama } from '../../../../assets/system/illustrations/Panorama'
+import { Panorama } from '@myaiworld/assets/interface.js'
 import { WalletStatus } from './WalletStatus'
 import { useState } from 'react'
 import {

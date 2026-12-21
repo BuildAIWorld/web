@@ -1,4 +1,4 @@
-@import '../../../../assets/system/templates/passport/folio.css';
+@import '@myaiworld/assets/folio.css';
 .folio {
   margin: 0 auto;
   font:

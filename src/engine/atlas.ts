@@ -1,6 +1,6 @@
 import { drawStructure } from './structure'
 import { Geometry } from './geometry'
-import { sail, bobInHarbor } from '../../../assets/system/vehicles/sail.js'
+import { sail, bobInHarbor, landmark, ocean } from '@myaiworld/assets/models.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -8,7 +8,6 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import '@babylonjs/core/Culling/ray'
-import { landmark, ocean } from '../../../assets/system/scenes/archipelago.js'
 import type { MountAtlas } from '../app/scene'
 
 export const mountAtlas: MountAtlas = (canvas, targets, enter, view, save) => {

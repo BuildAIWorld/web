@@ -1,9 +1,17 @@
+import { replacement } from '../app/sceneResources.js'
+import { watchScene } from '../app/sceneTrees.js'
 import {
+  type Landscape,
+  type TreeAppearance,
+  builtInTree,
   arrivalLight,
   contactShadow,
   selectedDeposit,
-} from '../../../assets/system/effects/ceremony.js'
-import { deposit } from '../../../assets/system/resources/parcel.js'
+  deposit,
+  landscape,
+  groundY,
+  type Gesture,
+} from '@myaiworld/assets/models.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -14,10 +22,8 @@ import '@babylonjs/core/Culling/ray'
 import { Geometry } from './geometry'
 import type { Parcel, Node } from '../app/sceneParcel'
 import { deposits, reconcile } from './parcelLayout'
-import { landscape, groundY } from '../../../assets/system/terrain/parcel.js'
 
 import { explorer } from './character'
-import type { Gesture } from '../../../assets/system/characters/gestures.js'
 type Pick = (node?: Node) => void
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export function mountParcel(
@@ -58,7 +64,7 @@ export function mountParcel(
   const slots = deposits(home)
   const removed = new Set<Node>()
   const elements = new Map<Mesh, Node>()
-  const foliage = new Map<Mesh, { x: number; z: number }>()
+  let foliage = new Map<Mesh, { x: number; z: number; hit?: Mesh }>()
   let scenery: Mesh | undefined
   const halo = selectedDeposit(new Geometry())
   const ring = halo.build(scene, 'selected deposit')
@@ -70,40 +76,140 @@ export function mountParcel(
     pick(n)
     dirty = true
   }
-  function refresh(near: Parcel[]) {
+  // A tree's original mesh always owns its harvest target, even after a model swap.
+  type TreePart = { node: Node; plot: Parcel; hit?: Mesh; batched?: boolean }
+  const treeParts: TreePart[] = []
+  let land: Landscape | undefined
+  let trees: TreeAppearance = builtInTree
+  let distant: Mesh | undefined
+
+  function disposeTrees(parts: typeof foliage, batch?: Mesh) {
+    for (const [mesh, { hit }] of parts) if (mesh !== hit) mesh.dispose(false, true)
+    parts.clear()
+    batch?.dispose(false, true)
+  }
+  function clearTrees() {
+    disposeTrees(foliage, distant)
+    distant = undefined
+  }
+
+  function prepareTrees(style: TreeAppearance, appearance?: Landscape, fresh = false) {
+    const batch = new Geometry()
+    const next = new Map<Mesh, { x: number; z: number; hit?: Mesh }>()
+    let combined: Mesh | undefined
+    const colors = new Map<Mesh, number[]>()
+    const original = new Map<Mesh, number[]>()
+    const visibility = new Map<Mesh, number>()
+    try {
+      for (const { node, plot, hit, batched } of treeParts) {
+        if (batched) {
+          deposit(batch, node, plot, style, appearance)
+          continue
+        }
+        if (hit) visibility.set(hit, hit.visibility)
+        if (hit && fresh && !('models' in style)) {
+          next.set(hit, { x: node.x, z: node.z, hit })
+          continue
+        }
+        const part = new Geometry()
+        deposit(part, node, plot, style, appearance)
+        const reuse = hit && !('models' in style)
+        const mesh = reuse ? hit : part.build(scene, hit ? 'tree model' : 'adjacent tree')
+        if (reuse) {
+          original.set(mesh, Array.from(mesh.getVerticesData('color')!))
+          colors.set(mesh, part.colors)
+        }
+        next.set(mesh, { x: node.x + plot.dx, z: node.z + plot.dz, hit })
+      }
+      if (batch.positions.length) combined = batch.build(scene, 'distant trees')
+    } catch (error) {
+      disposeTrees(next, combined)
+      throw error
+    }
+    const previous = { foliage, distant, trees, colors: original }
+    const candidate = { foliage: next, distant: combined, trees: style, colors }
+    return replacement(
+      previous,
+      candidate,
+      (state) => {
+        foliage = state.foliage
+        distant = state.distant
+        trees = state.trees
+        dirty = true
+        if (state === previous) {
+          for (const [mesh, value] of visibility) mesh.visibility = value
+        } else {
+          for (const [mesh, { hit }] of foliage) if (hit) hit.visibility = mesh === hit ? 1 : 0
+        }
+        for (const [mesh, data] of state.colors) mesh.setVerticesData('color', data)
+      },
+      (state) => disposeTrees(state.foliage, state.distant),
+    )
+  }
+
+  const oreParts: { node: Node; plot: Parcel; hit?: Mesh }[] = []
+  function prepareLandscape(appearance?: Landscape) {
     const g = new Geometry()
+    for (const p of parcels) landscape(g, p, parcels, appearance)
+    for (const { node, plot, hit } of oreParts) {
+      if (appearance?.rocks || !hit) deposit(g, node, plot, undefined, appearance)
+    }
+    return replacement(
+      { land, scenery },
+      { land: appearance, scenery: g.build(scene, 'landscape') },
+      (state) => {
+        land = state.land
+        scenery = state.scenery
+        for (const { hit } of oreParts) if (hit) hit.visibility = land?.rocks ? 0 : 1
+        dirty = true
+      },
+      (state) => state.scenery?.dispose(false, true),
+    )
+  }
+
+  function refresh(near: Parcel[]) {
+    clearTrees()
     for (const mesh of elements.keys()) mesh.dispose(false, true)
     elements.clear()
-    for (const mesh of foliage.keys()) if (!mesh.isDisposed()) mesh.dispose(false, true)
-    foliage.clear()
-    scenery?.dispose(false, true)
+    oreParts.length = 0
+    treeParts.length = 0
     for (const p of near) {
-      landscape(g, p, near)
       if (!p.dx && !p.dz) {
         const active = reconcile(slots, p, removed, focus)
         if (focus && !active.includes(focus)) select()
         for (const node of active) {
           const part = new Geometry()
-          deposit(part, node, p)
+          deposit(
+            part,
+            node,
+            p,
+            'models' in trees ? builtInTree : trees,
+            node.kind === 'wood' ? land : undefined,
+          )
           const mesh = part.build(scene, node.kind)
           mesh.isPickable = true
           elements.set(mesh, node)
-          if (node.kind === 'wood') foliage.set(mesh, node)
+          if (node.kind === 'wood') treeParts.push({ node, plot: p, hit: mesh })
+          else oreParts.push({ node, plot: p, hit: mesh })
         }
       } else {
-        for (const n of reconcile(deposits(p), p, new Set())) {
-          const x = n.x + p.dx,
-            z = n.z + p.dz
-          if (n.kind === 'wood' && Math.max(Math.abs(x), Math.abs(z)) < 15) {
-            const part = new Geometry()
-            deposit(part, n, p)
-            foliage.set(part.build(scene, 'adjacent tree'), { x, z })
-          } else deposit(g, n, p)
+        for (const node of reconcile(deposits(p), p, new Set())) {
+          if (node.kind === 'ore') oreParts.push({ node, plot: p })
+          else
+            treeParts.push({
+              node,
+              plot: p,
+              batched: Math.max(Math.abs(node.x + p.dx), Math.abs(node.z + p.dz)) >= 15,
+            })
         }
       }
     }
-    scenery = g.build(scene, 'landscape')
-    dirty = true
+    const surface = prepareLandscape(land)
+    surface.commit()
+    surface.release()
+    const initial = prepareTrees(trees, land, true)
+    initial.commit()
+    initial.release()
   }
   let follow = false,
     angle = -0.38,
@@ -221,7 +327,7 @@ export function mountParcel(
       const blocked =
         !afloat && forward > 0 && forward < radius * Math.cos(pitch) + 0.8 && height < 4
       mesh.visibility = blocked ? clamp((side - 0.8) / 0.7, 0.14, 1) : 1
-      mesh.isPickable = elements.has(mesh) && mesh.visibility > 0.4
+      if (n.hit) n.hit.isPickable = mesh.visibility > 0.4
     }
     camera.maxZ = radius + 80
     scene.fogStart = radius + 2
@@ -298,6 +404,37 @@ export function mountParcel(
   })
   resize.observe(canvas)
   refresh(parcels)
+  const stopScene = watchScene(canvas, (style, appearance) => {
+    // Tree shadows use the current ground palette. Hit meshes retain their original vertices.
+    const canopy =
+      trees !== style || land !== appearance ? prepareTrees(style, appearance) : undefined
+    try {
+      const surface = land !== appearance ? prepareLandscape(appearance) : undefined
+      return {
+        commit() {
+          canopy?.commit()
+          surface?.commit()
+        },
+        rollback() {
+          try {
+            surface?.rollback()
+          } finally {
+            canopy?.rollback()
+          }
+        },
+        release() {
+          try {
+            surface?.release()
+          } finally {
+            canopy?.release()
+          }
+        },
+      }
+    } catch (error) {
+      canopy?.rollback()
+      throw error
+    }
+  })
   engine.runRenderLoop(render)
   return {
     refresh(next: Parcel[]) {
@@ -321,6 +458,7 @@ export function mountParcel(
       dirty = true
     },
     dispose() {
+      stopScene()
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', blur)

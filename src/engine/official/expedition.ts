@@ -1,4 +1,4 @@
-import { expeditionShader } from '../../../../assets/system/effects/expedition.js'
+import { expeditionShader } from '@myaiworld/assets/models.js'
 import type { Scene } from '@babylonjs/core/scene'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import { Geometry } from '../geometry'

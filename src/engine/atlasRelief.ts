@@ -1,3 +1,5 @@
+import { replacement } from '../app/sceneResources.js'
+import { watchScene } from '../app/sceneTrees.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -6,7 +8,13 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Geometry } from './geometry'
-import { model, type Area } from '../../../assets/system/terrain/relief.js'
+import {
+  model,
+  type Landscape,
+  type TreeAppearance,
+  builtInTree,
+  type Area,
+} from '@myaiworld/assets/models.js'
 
 export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
   const engine = new Engine(canvas, true, { alpha: true, stencil: false })
@@ -20,7 +28,7 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
     previous = 0,
     active: Mesh | undefined
   let presented = false
-  const cache = new Map<string, Mesh>()
+  let cache = new Map<string, Mesh>()
   function draw() {
     if (frame) return
     frame = requestAnimationFrame(() => {
@@ -53,29 +61,63 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
     previous = e.clientX
     draw()
   }
-  return {
-    show(tiles: Area) {
-      const token = tiles
-        .map(({ x, z, plot: p }) => [x, z, p.id, p.elevation, p.prepared, p.wood, p.ore].join('/'))
-        .join(';')
-      active?.setEnabled(false)
-      active = cache.get(token)
-      if (!active) {
-        active = model(new Geometry(), tiles).build(scene, 'district')
-        if (cache.size >= 6) {
-          const first = cache.keys().next().value!
-          cache.get(first)!.dispose(false, true)
-          cache.delete(first)
-        }
-        cache.set(token, active)
+  let land: Landscape | undefined
+  let trees: TreeAppearance = builtInTree
+  let current: Area | undefined
+  function cacheKey(tiles: Area) {
+    return tiles
+      .map(({ x, z, plot: p }) => [x, z, p.id, p.elevation, p.prepared, p.wood, p.ore].join('/'))
+      .join(';')
+  }
+  function show(tiles: Area) {
+    const token = cacheKey(tiles)
+    const next =
+      cache.get(token) ?? model(new Geometry(), tiles, trees, land).build(scene, 'district')
+    current = tiles
+    active?.setEnabled(false)
+    active = next
+    if (!cache.has(token)) {
+      if (cache.size >= 6) {
+        const first = cache.keys().next().value!
+        cache.get(first)!.dispose(false, true)
+        cache.delete(first)
       }
-      active.setEnabled(true)
-      camera.orthoRight = Math.max(3.2, ...tiles.map(({ x, z }) => Math.hypot(x, z) + 1.1))
-      camera.orthoLeft = -camera.orthoRight
-      resize()
-      scene.executeWhenReady(draw)
-    },
+      cache.set(token, active)
+    }
+    active.setEnabled(true)
+    camera.orthoRight = Math.max(3.2, ...tiles.map(({ x, z }) => Math.hypot(x, z) + 1.1))
+    camera.orthoLeft = -camera.orthoRight
+    resize()
+    scene.executeWhenReady(draw)
+  }
+  const stopScene = watchScene(canvas, (style, nextLand) => {
+    const next = new Map<string, Mesh>()
+    const mesh = current
+      ? model(new Geometry(), current, style, nextLand).build(scene, 'district')
+      : undefined
+    if (current && mesh) next.set(cacheKey(current), mesh)
+    return replacement(
+      { trees, land, active, cache },
+      { trees: style, land: nextLand, active: mesh, cache: next },
+      (state) => {
+        trees = state.trees
+        land = state.land
+        cache = state.cache
+        active = state.active
+        if (active) {
+          draw()
+          scene.executeWhenReady(draw)
+        }
+      },
+      (state) => {
+        for (const entry of state.cache.values()) entry.dispose(false, true)
+      },
+    )
+  })
+  return {
+    show,
     dispose() {
+      stopScene()
       observer.disconnect()
       canvas.onpointerdown = canvas.onpointermove = null
       cancelAnimationFrame(frame)

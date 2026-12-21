@@ -1,6 +1,7 @@
+import { replacement } from '../app/sceneResources.js'
 import { drawStructure } from './structure'
 import { Geometry } from './geometry'
-import { sail, crossSea } from '../../../assets/system/vehicles/sail.js'
+import { sail, crossSea, terrain, cottage, drawCottage } from '@myaiworld/assets/models.js'
 import { frontierMist } from './official/mist'
 import { life } from './official/life'
 import '@babylonjs/core/Meshes/instancedMesh'
@@ -23,7 +24,8 @@ import { Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import '@babylonjs/core/Culling/ray'
 import type { MountWorld, Region } from '../app/scene'
-import { terrain } from '../../../assets/system/scenes/continents.js'
+import { watchCottage } from './cottage'
+import type { Blueprint } from '@myaiworld/game-core'
 
 export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   const engine = new Engine(canvas, true)
@@ -55,31 +57,63 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   shadows.bias = 0.00035
   shadows.normalBias = 0.018
   shadows.filteringQuality = ShadowGenerator.QUALITY_LOW
-  const regions = new Map<AbstractMesh, Region>(
-    (['Vara', 'Ethereum', 'BSC'] as const).map((id) => {
-      const shape = terrain(new Geometry(), id, drawStructure)
-      const normals: number[] = []
-      VertexData.ComputeNormals(shape.positions, shape.indices, normals)
-      // Horizontal caps from earcut and the tier builder use opposite windings.
-      for (let i = 0; i < normals.length; i += 3) {
-        if (normals[i + 1]! <= 0) {
-          normals[i] = -normals[i]!
-          normals[i + 1] = -normals[i + 1]!
-          normals[i + 2] = -normals[i + 2]!
-        }
+  const regions = new Map<AbstractMesh, Region>()
+  function build(shape: Geometry, id: Region, name: string = id) {
+    const normals: number[] = []
+    VertexData.ComputeNormals(shape.positions, shape.indices, normals)
+    // Horizontal caps from earcut and the tier builder use opposite windings.
+    for (let i = 0; i < normals.length; i += 3) {
+      if (normals[i + 1]! <= 0) {
+        normals[i] = -normals[i]!
+        normals[i + 1] = -normals[i + 1]!
+        normals[i + 2] = -normals[i + 2]!
       }
-      shape.data.normals = normals
-      const mesh = shape.build(scene, id)
-      mesh.parent = world
-      const mat = mesh.material as StandardMaterial
-      mat.disableLighting = false
-      mat.emissiveColor = Color3.Black()
-      mat.specularColor = Color3.Black()
-      mesh.receiveShadows = true
-      shadows.addShadowCaster(mesh)
-      mesh.isPickable = true
-      return [mesh, id]
-    }),
+    }
+    shape.data.normals = normals
+    const mesh = shape.build(scene, name)
+    mesh.parent = world
+    const mat = mesh.material as StandardMaterial
+    mat.disableLighting = false
+    mat.emissiveColor = Color3.Black()
+    mat.specularColor = Color3.Black()
+    mesh.receiveShadows = true
+    shadows.addShadowCaster(mesh)
+    mesh.isPickable = true
+    regions.set(mesh, id)
+    return mesh
+  }
+  const placements: [number, number, number, number][] = []
+  for (const id of ['Vara', 'Ethereum', 'BSC'] as const)
+    build(
+      terrain(new Geometry(), id, drawStructure, (...point) => placements.push(point)),
+      id,
+    )
+
+  function houses(plans: readonly Blueprint[]) {
+    const shape = new Geometry()
+    for (const [i, [x, y, z, scale]] of placements.entries()) {
+      const plan = plans[i % plans.length]!
+      drawCottage(shape, drawStructure, plan, x, y, z, scale)
+    }
+    return build(shape, 'Vara', 'cottages')
+  }
+  let village = houses([cottage])
+  const stopUpdates = watchCottage(
+    (plans) =>
+      replacement(
+        village,
+        houses(plans),
+        (mesh) => {
+          village = mesh
+          shadows.getShadowMap()?.resetRefreshCounter()
+        },
+        (mesh) => {
+          regions.delete(mesh)
+          shadows.removeShadowCaster(mesh)
+          mesh.dispose(false, true)
+        },
+      ),
+    canvas,
   )
   const animate = life(scene, world)
   const shadowMap = shadows.getShadowMap()!
@@ -184,6 +218,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     )
   })
   return () => {
+    stopUpdates()
     resize.disconnect()
     controls.dispose()
     engine.dispose()

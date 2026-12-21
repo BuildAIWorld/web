@@ -1,6 +1,6 @@
 import type { Site, Node } from '../app/sceneParcel.js'
 
-import { randomSource as seeded } from '../../../assets/system/random.js'
+import { randomSource as seeded } from '@myaiworld/assets/models.js'
 
 // Nine by nine slots leave a central clearing and a margin at the boundary.
 // Stable original amounts keep the other nodes in place after a harvest.

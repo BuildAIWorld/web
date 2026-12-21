@@ -1,4 +1,4 @@
-import { plinth, stardust, formation } from '../../../assets/system/effects/ceremony.js'
+import { plinth, stardust, formation } from '@myaiworld/assets/models.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'

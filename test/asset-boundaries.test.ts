@@ -7,10 +7,10 @@ import { isFileServingAllowed, resolveConfig } from 'vite'
 test('the dev server mounts system icons and excludes submissions and experiments', async () => {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const config = await resolveConfig({ root }, 'serve')
-  assert.equal(resolve(config.publicDir), resolve(root, '../assets/system/static'))
+  assert.equal(resolve(config.publicDir), resolve(root, 'node_modules/@myaiworld/assets/system/static'))
   const serves = (file: string) =>
     isFileServingAllowed(config, '/@fs/' + resolve(root, '../assets', file).replaceAll('\\', '/'))
-  assert.ok(serves('system/characters/explorer.ts'))
+  assert.equal(serves('system/characters/explorer.ts'), false)
   assert.equal(serves('../experiments/simulation/world-evolution/world.js'), false)
   for (const path of [
     'src/api/server.ts',

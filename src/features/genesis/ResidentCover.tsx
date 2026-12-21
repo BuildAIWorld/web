@@ -1,4 +1,4 @@
-import { Contours } from '../../../../assets/system/illustrations/Contours'
+import { Contours } from '@myaiworld/assets/interface.js'
 import { memo } from 'react'
 
 export const ResidentCover = memo(function ResidentCover() {

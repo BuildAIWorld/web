@@ -1,3 +1,6 @@
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -5,8 +8,24 @@ import { defineConfig } from 'vite'
 export default defineConfig(() => {
   const apiHost = '127.0.0.1:' + (process.env.PORT || '3001')
   return {
-    plugins: [react()],
-    publicDir: fileURLToPath(new URL('../assets/system/static/', import.meta.url)),
+    plugins: [
+      react(),
+      {
+        name: 'gzip-web-assets',
+        apply: 'build',
+        async writeBundle({ dir }, bundle) {
+          if (!dir) return
+          for (const file of Object.values(bundle)) {
+            if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue
+            const source = file.type === 'chunk' ? file.code : file.source
+            const compressed = gzipSync(source)
+            if (compressed.length < Buffer.byteLength(source))
+              await writeFile(join(dir, file.fileName + '.gz'), compressed)
+          }
+        },
+      },
+    ],
+    publicDir: fileURLToPath(new URL('system/static/', import.meta.resolve('@myaiworld/assets/package.json'))),
     // Avoid reloading the form the first time a lazy character preview opens.
     optimizeDeps: { include: ['@babylonjs/core/Meshes/transformNode.js'] },
     server: {

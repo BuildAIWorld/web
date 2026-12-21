@@ -8,13 +8,17 @@
     "skipLibCheck": true,
     "composite": true,
     "verbatimModuleSyntax": true,
-    "types": ["vite/client"],
+    "types": [
+      "vite/client"
+    ],
     "forceConsistentCasingInFileNames": true,
-    "rootDir": "..",
+    "rootDir": ".",
     "tsBuildInfoFile": "tsconfig.tsbuildinfo",
     "outDir": "dist",
     "jsx": "react-jsx",
     "noEmit": true
   },
-  "include": ["src", "../assets/system/**/*.ts", "../assets/system/**/*.tsx"]
+  "include": [
+    "src"
+  ]
 }

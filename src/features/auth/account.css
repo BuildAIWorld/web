@@ -1,4 +1,4 @@
-@import '../../../../assets/system/templates/passport/account.css';
+@import '@myaiworld/assets/account.css';
 dialog.wallet-dialog {
   position: fixed;
   inset: 86px 3.1vw auto auto;

@@ -4,7 +4,7 @@ import type { Country, PassportClient, PlayerSession, PublicProfile } from '@mya
 import type { Locale } from '../../i18n'
 import { copy } from './copy'
 import { designFor, birthplace } from './catalog'
-import { artwork } from '../../../../assets/system/templates/passport/artwork'
+import { artwork } from '@myaiworld/assets/interface.js'
 import { PassportPages } from './PassportPages'
 import { PassportTurn } from './PassportCover'
 import { PassportProof } from './PassportProof'

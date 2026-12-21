@@ -1,4 +1,4 @@
-@import '../../../../assets/system/templates/passport/cards.css';
+@import '@myaiworld/assets/cards.css';
 .country {
   color: #143837;
   background: linear-gradient(125deg, var(--tint), #f7fbfa);

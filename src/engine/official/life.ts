@@ -5,22 +5,22 @@ import {
   drift,
   foamCount,
   erupt,
-} from '../../../../assets/system/scenes/motion.js'
-import { riverFoam, volcanicParticle } from '../../../../assets/system/effects/particles.js'
-import {
+  riverFoam,
+  volcanicParticle,
   walkerBody,
   walkerStride,
   contact,
   gullBody,
   gullWing,
-} from '../../../../assets/system/characters/travelers.js'
-import { windmillBlades } from '../../../../assets/system/buildings/windmill.js'
-import { populate } from '../../../../assets/system/scenes/travelers.js'
+  windmillBlades,
+  populate,
+  river,
+  type Point,
+  randomSource,
+} from '@myaiworld/assets/models.js'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import { Geometry } from '../geometry'
-import { river, type Point } from '../../../../assets/system/terrain/atlas.js'
-import { randomSource } from '../../../../assets/system/random.js'
 
 // Parameterise by arc length so walkers and foam keep their speed at bends.
 function route(points: Point[]) {

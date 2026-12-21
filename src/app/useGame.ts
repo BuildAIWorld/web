@@ -1,3 +1,4 @@
+import { setTreeEnvironment, setSceneEnvironment } from './sceneEnvironment'
 import type { MountParcel } from './sceneParcel'
 import { useEffect, useRef, useState } from 'react'
 import { holdings, key, landMap } from '@myaiworld/game-core'
@@ -125,6 +126,8 @@ export function useGame(
     land.refresh()
   }
   return {
+    setTreeEnvironment,
+    setSceneEnvironment,
     loadScene,
     loadParcel,
     loadAtlas,

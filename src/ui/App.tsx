@@ -1,5 +1,3 @@
-import { WorldMap } from '../features/world/WorldMap'
-import type { MountWorld } from '../app/scene'
 import { useEffect, useRef, useState } from 'react'
 import { Wallet, X, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
@@ -11,60 +9,15 @@ import { accountCopy } from '../features/auth/copy'
 import { walletLabel } from '../features/auth/WalletStatus'
 import { WalletPanel } from '../features/auth/WalletPanel'
 import type { Game } from '../app/useGame'
-import { names, type Locale } from '../i18n'
+import { Language } from './Language'
 import { useLanguage } from '../i18n/useLanguage'
 import { Country, type Action } from './Country'
-import './style.css'
 import { Wilderness } from '../features/genesis/Wilderness'
 import { useGenesis } from '../features/genesis/useGenesis'
 import { ResidentAvatar } from '../features/genesis/Birth'
 import { ResidentPanel } from '../features/genesis/ResidentPanel'
 import { atlasCopy, serial, shortAddress } from '../features/world/copy'
 
-const flags: Record<Locale, string> = {
-  'zh-Hans': '🇨🇳',
-  'zh-Hant': '🇹🇼',
-  ja: '🇯🇵',
-  en: '🇺🇸',
-  ko: '🇰🇷',
-}
-function Language({ locale, choice, t, change }: ReturnType<typeof useLanguage>) {
-  return (
-    <label className="language" title={t.language}>
-      <b className="flag" aria-hidden="true">
-        {flags[locale]}
-      </b>
-      <span>{names[locale]}</span>
-      <ChevronDown aria-hidden="true" />
-      <select aria-label={t.language} value={choice} onChange={(e) => change(e.target.value)}>
-        <option value="auto">🌐 {t.auto}</option>
-        {Object.entries(names).map(([id, label]) => (
-          <option lang={id} key={id} value={id}>
-            {flags[id as Locale]} {label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-export function WorldHome({
-  navigate,
-  loadWorld,
-}: Pick<Game, 'navigate'> & { loadWorld: () => Promise<MountWorld> }) {
-  const language = useLanguage()
-  return (
-    <main>
-      <WorldMap navigate={navigate} loadWorld={loadWorld} locale={language.locale} />
-      <header>
-        <div className="brand">
-          <img className="world-emblem" src="/logo.svg" width="76" height="76" alt="" />
-          <img className="world-name" src="/wordmark.svg" width="225" alt="My AI World" />
-        </div>
-        <Language {...language} />
-      </header>
-    </main>
-  )
-}
 export function App({ game }: { game: Game }) {
   const language = useLanguage()
   const { t, locale } = language

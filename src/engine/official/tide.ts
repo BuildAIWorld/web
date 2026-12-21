@@ -1,9 +1,8 @@
-import { tideShader } from '../../../../assets/system/effects/tide.js'
+import { tideShader, coast } from '@myaiworld/assets/models.js'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 import type { Scene } from '@babylonjs/core/scene'
 import { Geometry } from '../geometry'
-import { coast } from '../../../../assets/system/terrain/atlas.js'
 
 // Encode distance to the beach once. The shader uses it for both the colour
 // of the seabed and the advancing wave front, in map coordinates.

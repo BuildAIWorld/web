@@ -1,4 +1,4 @@
-import { mistShader } from '../../../../assets/system/effects/mist.js'
+import { mistShader } from '@myaiworld/assets/models.js'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import type { Scene } from '@babylonjs/core/scene'
 import { Geometry } from '../geometry'

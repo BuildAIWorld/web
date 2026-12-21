@@ -1,4 +1,4 @@
-import { Ink } from '../../../../assets/system/templates/passport/Ink'
+import { Ink } from '@myaiworld/assets/interface.js'
 // A decorative ink mark. Evidence of authorization lives in the signed transaction.
 export function Autograph({ owner, name }: { owner: string; name: string }) {
   let seed = 5381

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseBlueprint } from '@myaiworld/game-core'
-import { cottage } from '../../assets/system/buildings/house.js'
+import { cottage } from '@myaiworld/assets/models.js'
 import { drawStructure } from '../src/engine/structure.js'
 
 test('official appearance resolves from a blueprint without UI, wallet, storage or a GPU', () => {

@@ -1,3 +1,5 @@
+import { replacement } from '../app/sceneResources.js'
+import { watchScene } from '../app/sceneTrees.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -7,10 +9,10 @@ import { Color4 } from '@babylonjs/core/Maths/math.color'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import '@babylonjs/core/Culling/ray'
 import { key } from '@myaiworld/game-core'
-import type { MountScene } from '../app/scene'
+import type { MountScene, SceneResource } from '../app/scene'
 import { Geometry } from './geometry'
 import { outline, pickSurface } from './plots'
-import { parcel } from '../../../assets/system/terrain/expedition.js'
+import { parcel, type Landscape, type TreeAppearance, builtInTree } from '@myaiworld/assets/models.js'
 import { chart } from './official/expedition'
 import { expeditionLayout } from './expeditionLayout'
 
@@ -34,6 +36,7 @@ export const expedition: MountScene = (canvas, world, pick, inspect) => {
   const tiles = world.plots!.map((p) => ({
     ...position.get(key(p))!,
     id: key(p),
+    original: p,
     private: p.private,
     y: p.elevation <= 0 ? 0.025 : 0.115 + 0.102 * (p.elevation - 1),
   }))
@@ -309,6 +312,57 @@ export const expedition: MountScene = (canvas, world, pick, inspect) => {
     e.preventDefault()
     scale(Math.exp(-clamp(e.deltaY, -150, 150) * 0.0025), e.offsetX, e.offsetY)
   }
+  let land: Landscape | undefined
+  let trees: TreeAppearance = builtInTree
+  let latest: readonly SceneResource[] = []
+  function buildTerrain(
+    rows: readonly SceneResource[],
+    style: TreeAppearance,
+    appearance?: Landscape,
+  ) {
+    const stocks = new Map(rows.map((p) => [key(p), p]))
+    const g = new Geometry()
+    for (const p of tiles) {
+      const stock = stocks.get(p.id)
+      const seed =
+        Math.imul((stock?.x ?? p.x) + 137, 83917) + Math.imul((stock?.z ?? p.z) + 131, 9511)
+      parcel(
+        g,
+        p.x,
+        p.z,
+        p.y,
+        zone.get(p.id)!,
+        seed,
+        p.private,
+        stock?.wood ?? 0,
+        stock?.ore ?? 0,
+        !full,
+        tiles.length < 1500,
+        stock?.prepared,
+        style,
+        p.original,
+        appearance,
+      )
+    }
+    return g.build(scene, 'unclaimed')
+  }
+  const stopScene = watchScene(canvas, (style, nextLand) => {
+    const changed = land !== nextLand || latest.some((site) => site.wood > 0)
+    const next = changed ? buildTerrain(latest, style, nextLand) : terrain
+    return replacement(
+      { trees, land, terrain },
+      { trees: style, land: nextLand, terrain: next },
+      (state) => {
+        trees = state.trees
+        land = state.land
+        terrain = state.terrain
+        dirty = true
+      },
+      (state) => {
+        if (changed) state.terrain?.dispose(false, true)
+      },
+    )
+  })
   return {
     flyTo,
     scale,
@@ -325,29 +379,10 @@ export const expedition: MountScene = (canvas, world, pick, inspect) => {
       dirty = true
     },
     resources(rows) {
-      const stocks = new Map(rows.map((p) => [key(p), p]))
-      terrain?.dispose(false, true)
-      const g = new Geometry()
-      for (const p of tiles) {
-        const stock = stocks.get(p.id)
-        const seed =
-          Math.imul((stock?.x ?? p.x) + 137, 83917) + Math.imul((stock?.z ?? p.z) + 131, 9511)
-        parcel(
-          g,
-          p.x,
-          p.z,
-          p.y,
-          zone.get(p.id)!,
-          seed,
-          p.private,
-          stock?.wood ?? 0,
-          stock?.ore ?? 0,
-          !full,
-          tiles.length < 1500,
-          stock?.prepared,
-        )
-      }
-      terrain = g.build(scene, 'unclaimed')
+      latest = rows
+      const previous = terrain
+      terrain = buildTerrain(rows, trees, land)
+      previous?.dispose(false, true)
       dirty = true
     },
     update(ids) {
@@ -363,6 +398,7 @@ export const expedition: MountScene = (canvas, world, pick, inspect) => {
       }
     },
     dispose() {
+      stopScene()
       resize.disconnect()
       canvas.onpointerleave =
         canvas.oncontextmenu =

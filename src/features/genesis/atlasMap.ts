@@ -1,5 +1,12 @@
-import { terrain } from '../../../../assets/system/terrain/appearance.js'
-import { drawTile } from '../../../../assets/system/maps/tiles.js'
+import { replacement } from '../../app/sceneResources.js'
+import { watchScene } from '../../app/sceneTrees.js'
+import { terrain } from '@myaiworld/assets/mapArt.js'
+import {
+  drawTile,
+  type Landscape,
+  type TreeAppearance,
+  builtInTree,
+} from '@myaiworld/assets/models.js'
 import { worldId, worldPoint, openFrontier, type GenesisSnapshot } from '@myaiworld/vara/wallet'
 import { cell, type Plot, type Point } from './atlasData'
 import { fog, surface } from './atlasFog'
@@ -123,7 +130,7 @@ export function mountAtlas(
           const tile = data.tiles.get(id),
             a = screenX(u),
             b = screenZ(v)
-          if (tile) drawTile(g, tile, a, b, zoom, !!tile.owner)
+          if (tile) drawTile(g, tile, a, b, zoom, !!tile.owner, trees, land)
           else if (data.frontier.has(id)) {
             g.fillStyle = '#114755'
             g.fillRect(a + 1, b + 1, zoom - 2, zoom - 2)
@@ -318,6 +325,23 @@ export function mountAtlas(
       !!marker,
     )
   }
+  let land: Landscape | undefined
+  let trees: TreeAppearance = builtInTree
+  const stopScene = watchScene(canvas, (style, nextLand) =>
+    replacement({ trees, land }, { trees: style, land: nextLand }, (value) => {
+      trees = value.trees
+      land = value.land
+      // Paint visible symbols in this turn so a drawing failure can undo the group.
+      if (zoom >= 9 && width && height) {
+        g.save()
+        try {
+          paint()
+        } finally {
+          g.restore()
+        }
+      }
+    }),
+  )
   return {
     refresh(next: GenesisSnapshot, canExplore: boolean) {
       if (source === next.plots && enabled === canExplore) return
@@ -340,6 +364,7 @@ export function mountAtlas(
       fitted = true
     },
     dispose() {
+      stopScene()
       observer.disconnect()
       cancelAnimationFrame(frame)
       canvas.onwheel =

@@ -56,16 +56,21 @@ export class Geometry {
   }
   build(scene: Scene, name: string) {
     const mesh = new Mesh(name, scene)
-    this.data.positions = this.positions
-    this.data.colors = this.colors
-    this.data.indices = this.indices
-    this.data.applyToMesh(mesh)
-    const mat = new StandardMaterial(name, scene)
-    mat.backFaceCulling = false
-    mat.disableLighting = true
-    mat.emissiveColor = Color3.White()
-    mesh.material = mat
-    mesh.isPickable = false
-    return mesh
+    try {
+      this.data.positions = this.positions
+      this.data.colors = this.colors
+      this.data.indices = this.indices
+      this.data.applyToMesh(mesh)
+      const mat = new StandardMaterial(name, scene)
+      mesh.material = mat
+      mat.backFaceCulling = false
+      mat.disableLighting = true
+      mat.emissiveColor = Color3.White()
+      mesh.isPickable = false
+      return mesh
+    } catch (error) {
+      mesh.dispose(false, true)
+      throw error
+    }
   }
 }

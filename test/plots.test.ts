@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { drawResources } from '../../assets/system/resources/island.js'
+import { drawResources } from '@myaiworld/assets/models.js'
 import { outline, pickSurface } from '../src/engine/plots.js'
 
 test('the nearest raised parcel wins over the sea plane, including exposed cliff faces', () => {
@@ -32,6 +32,9 @@ test('only remaining resources on revealed dry land add geometry', () => {
     const parts: string[] = []
     drawResources(
       {
+        face() {
+          parts.push('face')
+        },
         box() {
           parts.push('box')
         },

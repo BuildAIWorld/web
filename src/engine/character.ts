@@ -2,8 +2,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Geometry } from './geometry.js'
 
-import { drawExplorer } from '../../../assets/system/characters/explorer.js'
-import { explorerPose, limbOrder } from '../../../assets/system/characters/gestures.js'
+import { drawExplorer, explorerPose, limbOrder } from '@myaiworld/assets/models.js'
 export function explorer(scene: Scene, model = 1) {
   const body = new Geometry(),
     head = new Geometry()

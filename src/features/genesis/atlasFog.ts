@@ -1,4 +1,4 @@
-import { paintFog, fogSize as size } from '../../../../assets/system/maps/fog.js'
+import { paintFog, fogSize as size } from '@myaiworld/assets/models.js'
 export function surface(size: number) {
   const element = document.createElement('canvas')
   element.width = element.height = size
