@@ -1,0 +1,40 @@
+.globe + header a.brand {
+  pointer-events: auto;
+}
+.preview-tag {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #04293fe6;
+  color: #c2fff3;
+  padding: 7px 16px;
+  border: 1px solid #affff59c;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.preview-notice {
+  width: min(90vw, 380px);
+  border: 1px solid #8be9d9;
+  border-radius: 18px;
+  background: #072b42;
+  color: white;
+  padding: 26px;
+  margin: auto;
+  line-height: 1.6;
+}
+.preview-notice::backdrop {
+  background: #02142488;
+}
+.preview-notice h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.preview-notice button {
+  background: #75ffe0;
+  color: #023841;
+  margin: 20px 0 0 auto;
+}

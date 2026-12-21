@@ -98,23 +98,27 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     return build(shape, 'Vara', 'cottages')
   }
   let village = houses([cottage])
-  const stopUpdates = watchCottage(
-    (plans) =>
-      replacement(
-        village,
-        houses(plans),
-        (mesh) => {
-          village = mesh
-          shadows.getShadowMap()?.resetRefreshCounter()
-        },
-        (mesh) => {
-          regions.delete(mesh)
-          shadows.removeShadowCaster(mesh)
-          mesh.dispose(false, true)
-        },
-      ),
-    canvas,
-  )
+  // Pages has no world node. Render only the built-in cottages.
+  const stopUpdates =
+    import.meta.env.MODE === 'pages'
+      ? undefined
+      : watchCottage(
+          (plans) =>
+            replacement(
+              village,
+              houses(plans),
+              (mesh) => {
+                village = mesh
+                shadows.getShadowMap()?.resetRefreshCounter()
+              },
+              (mesh) => {
+                regions.delete(mesh)
+                shadows.removeShadowCaster(mesh)
+                mesh.dispose(false, true)
+              },
+            ),
+          canvas,
+        )
   const animate = life(scene, world)
   const shadowMap = shadows.getShadowMap()!
   const boats = [
@@ -218,7 +222,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     )
   })
   return () => {
-    stopUpdates()
+    stopUpdates?.()
     resize.disconnect()
     controls.dispose()
     engine.dispose()

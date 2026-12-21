@@ -29,3 +29,5 @@ Tree samples cover close, plot preview, distant and seasonal views. Terrain, mou
 [Preview tests](preview.test.ts) check eight catalogs, reproducible output, digest binding, revision preflight, shared items, corruption, links, size limits, purpose isolation and installation results.
 
 [Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)
+
+[check-pages.mjs](check-pages.mjs) runs after the dedicated Pages build. It checks the base path, website link and absence of full client markers in the public output.

@@ -22,3 +22,5 @@ Mount and release [tree subscriptions](../app/sceneTrees.ts) with each scene. [w
 Each scene retains its camera, map selection and world state. Cottage and tree views prepare candidate meshes synchronously while retaining the old meshes. `geometry.ts` removes incomplete uploads. On failure, discard candidates, restore walking hit visibility and old colors, and keep the preview cache. Ground and canopy changes share this rollback. Release old meshes only after success. Later frames and device context loss are outside synchronous rollback.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+In pages mode world.ts renders the built-in village without subscribing to world node updates.

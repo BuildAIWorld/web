@@ -5,16 +5,23 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   const apiHost = '127.0.0.1:' + (process.env.PORT || '3001')
   return {
     plugins: [
       react(),
+      mode === 'pages' && {
+        name: 'public-map-entry',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html) => html.replace('/src/main.tsx', '/src/pages.tsx'),
+        },
+      },
       {
         name: 'gzip-web-assets',
         apply: 'build',
         async writeBundle({ dir }, bundle) {
-          if (!dir) return
+          if (!dir || mode === 'pages') return
           for (const file of Object.values(bundle)) {
             if (!/^assets\/.+\.(js|css)$/.test(file.fileName)) continue
             const source = file.type === 'chunk' ? file.code : file.source
@@ -25,7 +32,9 @@ export default defineConfig(() => {
         },
       },
     ],
-    publicDir: fileURLToPath(new URL('system/static/', import.meta.resolve('@myaiworld/assets/package.json'))),
+    publicDir: fileURLToPath(
+      new URL('system/static/', import.meta.resolve('@myaiworld/assets/package.json')),
+    ),
     // Avoid reloading the form the first time a lazy character preview opens.
     optimizeDeps: { include: ['@babylonjs/core/Meshes/transformNode.js'] },
     server: {

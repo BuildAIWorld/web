@@ -28,10 +28,14 @@ function Loading() {
   )
 }
 
+function Home({ navigate }: Pick<ReturnType<typeof useRoute>, 'navigate'>) {
+  const language = useLanguage()
+  return <WorldHome navigate={navigate} loadWorld={loadWorld} language={language} />
+}
+
 function Root() {
   const navigation = useRoute()
-  if (navigation.route.page === 'world')
-    return <WorldHome navigate={navigation.navigate} loadWorld={loadWorld} />
+  if (navigation.route.page === 'world') return <Home navigate={navigation.navigate} />
   return (
     <Suspense fallback={<Loading />}>
       <Continent navigation={navigation} />

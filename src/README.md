@@ -5,3 +5,5 @@
 [app](app/README.md) coordinates routes, shared resource checks, caching and tree subscriptions for 2D and 3D views. Each view draws and disposes of its resources. [features](features/README.md) owns workflows, [engine](engine/README.md) renders scenes, [ui](ui/README.md) provides the page shell and [i18n](i18n/README.md) handles languages.
 
 [Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)
+
+[pages.tsx](pages.tsx) is the static map entry for Vite pages mode. It supplies the public site URL and a preview notice instead of mounting continent routes.

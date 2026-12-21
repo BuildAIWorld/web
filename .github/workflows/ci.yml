@@ -1,5 +1,5 @@
 name: Checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -39,3 +39,27 @@ jobs:
           cp "$RUNNER_TEMP/game"/myaiworld-*.tgz .
           npm ci --ignore-scripts
           npm run check
+      - name: Build public map
+        if: github.ref == 'refs/heads/main'
+        working-directory: web
+        env:
+          VITE_WEBSITE_URL: ${{ vars.VITE_WEBSITE_URL }}
+        run: npm run build:pages
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: web/dist
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    concurrency: web-pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

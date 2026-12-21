@@ -94,7 +94,11 @@ export function WorldMap({
             </svg>
             <div className="network-label" style={{ left, top: bottom, width: size }}>
               <strong>
-                <img src={`/networks/${id.toLowerCase()}.svg`} alt="" draggable={false} />
+                <img
+                  src={`${import.meta.env.BASE_URL}networks/${id.toLowerCase()}.svg`}
+                  alt=""
+                  draggable={false}
+                />
                 {open && locale !== 'en' ? t.continent.replace('VARA', 'Vara') : id}
               </strong>
               {open ? (

@@ -32,3 +32,9 @@ The continent sandbox lives in [experiments](https://github.com/BuildAIWorld/exp
 [Source guide](src/README.md) · [Tests](test/README.md)
 
 [Project hub](https://github.com/BuildAIWorld/my-ai-world) · [Contributor instructions](AGENTS.md) · [License](LICENSE) · GPL-3.0-or-later WITH Classpath-exception-2.0
+
+## Public map preview
+
+The [Pages map](https://buildaiworld.github.io/web/) uses the game renderer and built-in artwork. Choosing Vara shows a preview notice. Its brand returns to the public website. The full client, wallet, live resources and login remain outside this build.
+
+After installation, run `VITE_WEBSITE_URL=https://buildaiworld.github.io/ npm run build:pages` and `npm exec -- vite preview --base /web/`. The regular build still targets the world node. On main, the [workflow](.github/workflows/ci.yml) checks the regular client first and then publishes only the preview build with the public URL from the repository variables.
