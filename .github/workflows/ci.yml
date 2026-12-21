@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: BuildAIWorld/my-ai-world
-          ref: 54a120e29e6f53b0243a65cbbff6d71ae964c494
+          ref: efe5b75d45c9aea1d1671aa1d95889a674392051
           path: my-ai-world
           persist-credentials: false
       - uses: actions/checkout@v7
