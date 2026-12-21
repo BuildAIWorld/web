@@ -4,4 +4,4 @@
 
 [上级目录](../README.md) · [开发约定](../../AGENTS.md)
 
-[资源边界测试](asset-boundaries.test.ts)核对开发服务对系统素材、组织投稿与独立实验的访问范围。
+[资源边界测试](asset-boundaries.test.ts)核对开发服务对系统素材、组织投稿、世界节点与独立实验的访问范围。

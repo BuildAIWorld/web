@@ -8,15 +8,16 @@ import ts from 'typescript'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 test('UI, scene, blueprint and node stores keep independent dependency boundaries', () => {
   const rules: [string, RegExp][] = [
-    ['frontend/src/ui', /^(frontend\/src\/engine|@babylonjs|world-node|node:)/],
-    ['frontend/src/features', /^(frontend\/src\/engine|@babylonjs|world-node|node:)/],
+    ['web/src/ui', /^(web\/src\/engine|@babylonjs|world-node|@myaiworld\/world-node|node:)/],
+    ['web/src/features', /^(web\/src\/engine|@babylonjs|world-node|@myaiworld\/world-node|node:)/],
     [
-      'frontend/src/engine',
-      /^(frontend\/src\/(ui|features|networks|i18n|app\/(?!scene))|react|world-node|@myaiworld\/vara|node:)/,
+      'web/src/engine',
+      /^(web\/src\/(ui|features|networks|i18n|app\/(?!scene))|react|world-node|@myaiworld\/(vara|world-node)|node:)/,
     ],
-    ['packages/game-core/src/blueprints', /^(frontend|backend|world-node|react|@babylonjs|node:)/],
-    ['world-node/src/accounts', /^(frontend|backend|world-node\/src\/public|react|@babylonjs)/],
-    ['world-node/src/public', /^(frontend|backend|world-node\/src\/accounts|react|@babylonjs)/],
+    ['packages/game-core/src/blueprints', /^(web|world-node|react|@babylonjs|node:)/],
+    ['world-node/src/api', /^(web\/|world-node\/src\/(accounts|public)|react|@babylonjs)/],
+    ['world-node/src/accounts', /^(web|world-node\/src\/(public|api)|react|@babylonjs)/],
+    ['world-node/src/public', /^(web|world-node\/src\/(accounts|api)|react|@babylonjs)/],
   ]
   for (const [folder, forbidden] of rules) {
     const directory = resolve(root, folder)

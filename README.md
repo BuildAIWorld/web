@@ -5,3 +5,5 @@
 [上级目录](../README.md) · [开发约定](../AGENTS.md)
 
 大陆推演已迁至[独立实验工作区](../experiments/README.md)。正式前端不导入实验，也不通过开发服务器公开实验目录。运行 `npm run experiments:world` 单独打开沙盘。
+
+工作区包名为 @myaiworld/web。在根目录运行 `npm run dev` 联调，或构建依赖后用 `npm run dev -w @myaiworld/web` 单独启动浏览器端。Vite 将 /api 与 /ws 转至本机世界节点，保留浏览器登录来源。运行 `npm run build -w @myaiworld/web` 输出到 web/dist。

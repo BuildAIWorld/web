@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig(() => {
-  const backend = '127.0.0.1:' + (process.env.PORT || '3001')
+  const apiHost = '127.0.0.1:' + (process.env.PORT || '3001')
   return {
     plugins: [react()],
     publicDir: fileURLToPath(new URL('../assets/system/static/', import.meta.url)),
@@ -22,7 +22,7 @@ export default defineConfig(() => {
           '**/.git/**',
           '**/mnemonic-seed.txt*',
           '**/.local/**',
-          '**/backend/**',
+          '**/world-node/**',
           '**/experiments/**',
           '**/assets/organizations/**',
           '**/blockchain/*/scripts/**',
@@ -33,8 +33,8 @@ export default defineConfig(() => {
       watch: { ignored: ['**/.local/**'] },
       proxy: {
         // Keep the browser's Host so signed login messages bind to the visible origin.
-        '/api': { target: 'http://' + backend, changeOrigin: false },
-        '/ws': { target: 'ws://' + backend, ws: true },
+        '/api': { target: 'http://' + apiHost, changeOrigin: false },
+        '/ws': { target: 'ws://' + apiHost, ws: true },
       },
     },
   }

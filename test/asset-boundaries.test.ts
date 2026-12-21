@@ -12,6 +12,13 @@ test('the dev server mounts system icons and excludes submissions and experiment
     isFileServingAllowed(config, '/@fs/' + resolve(root, '../assets', file).replaceAll('\\', '/'))
   assert.ok(serves('system/characters/explorer.ts'))
   assert.equal(serves('../experiments/simulation/world-evolution/world.js'), false)
+  for (const path of [
+    'src/api/server.ts',
+    'src/accounts/originals.ts',
+    'src/public/cache.ts',
+    '.local/dev/postgres/PG_VERSION',
+  ])
+    assert.equal(serves('../world-node/' + path), false)
   for (const group of ['countries', 'cities', 'communities'])
     assert.equal(serves('organizations/' + group + '/README.md'), false)
 })
