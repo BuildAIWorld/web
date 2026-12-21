@@ -23,6 +23,7 @@ export default defineConfig(() => {
           '**/mnemonic-seed.txt*',
           '**/.local/**',
           '**/backend/**',
+          '**/experiments/**',
           '**/assets/organizations/**',
           '**/blockchain/*/scripts/**',
           '**/blockchain/*/node/**',
