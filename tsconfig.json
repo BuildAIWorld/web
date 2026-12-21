@@ -10,10 +10,11 @@
     "verbatimModuleSyntax": true,
     "types": ["vite/client"],
     "forceConsistentCasingInFileNames": true,
-    "rootDir": "src",
+    "rootDir": "..",
+    "tsBuildInfoFile": "tsconfig.tsbuildinfo",
     "outDir": "dist",
     "jsx": "react-jsx",
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "../assets/system/**/*.ts", "../assets/system/**/*.tsx"]
 }

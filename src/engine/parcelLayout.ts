@@ -1,8 +1,6 @@
 import type { Site, Node } from '../app/sceneParcel.js'
 
-export function seeded(seed: number) {
-  return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-}
+import { randomSource as seeded } from '../../../assets/system/random.js'
 
 // Nine by nine slots leave a central clearing and a margin at the boundary.
 // Stable original amounts keep the other nodes in place after a harvest.

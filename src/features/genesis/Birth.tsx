@@ -21,9 +21,9 @@ import {
 import type { Game } from '../../app/useGame'
 import { loadPortrait, type PortraitView } from '../../app/scenePortrait'
 import { messages, type Locale } from '../../i18n'
-import { BirthplaceThumbnail } from './BirthplaceThumbnail'
+import { BirthplaceThumbnail } from '../../../../assets/system/illustrations/BirthplaceThumbnail'
 import { birthCopy } from './birthCopy'
-import { genesisCopy } from './copy'
+import { genesisCopy, quoteNotice } from './copy'
 import { ceremony } from './ceremonyCopy'
 import './birth.css'
 import './ceremony.css'
@@ -220,7 +220,7 @@ export function Birth({
   useEffect(() => {
     // An unsigned quote closes over the original RPC connection.
     offer(undefined)
-  }, [client])
+  }, [client, s.protocol?.rules.version])
   useEffect(() => {
     if (!forming) return
     delay(false)
@@ -270,7 +270,7 @@ export function Birth({
       if (!review?.canPay) {
         accept(undefined)
         setPhase('quoting')
-        offer(await client.quote('birth', [tile], s.round, draft))
+        offer(await client.quote('birth', [tile], s.round, draft, s))
         setPhase('edit')
         return
       }
@@ -285,7 +285,10 @@ export function Birth({
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
-      if (broadcast && !['REJECTED', 'PAYMENT_FAILED', 'NOT_QUEUED'].includes(message)) {
+      if (
+        broadcast &&
+        !['QUOTE_REFUND', 'REJECTED', 'PAYMENT_FAILED', 'NOT_QUEUED'].includes(message)
+      ) {
         setPhase('delayed')
         return
       }
@@ -295,7 +298,7 @@ export function Birth({
           ? c.rejected
           : /cancel|denied|reject/i.test(message)
             ? c.cancelled
-            : l.failed,
+            : (quoteNotice(l, err) ?? l.failed),
       )
     }
   }

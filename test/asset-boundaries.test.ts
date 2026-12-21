@@ -1,0 +1,16 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
+import { isFileServingAllowed, resolveConfig } from 'vite'
+
+test('only system icons are mounted at the public root and organization submissions stay outside the dev server', async () => {
+  const root = fileURLToPath(new URL('../', import.meta.url))
+  const config = await resolveConfig({ root }, 'serve')
+  assert.equal(resolve(config.publicDir), resolve(root, '../assets/system/static'))
+  const serves = (file: string) =>
+    isFileServingAllowed(config, '/@fs/' + resolve(root, '../assets', file).replaceAll('\\', '/'))
+  assert.ok(serves('system/characters/explorer.ts'))
+  for (const group of ['countries', 'cities', 'communities'])
+    assert.equal(serves('organizations/' + group + '/README.md'), false)
+})

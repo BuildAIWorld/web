@@ -22,7 +22,7 @@ import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
 import { axes, surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
 import type { MountParcel } from '../../app/sceneParcel'
-import { genesisCopy } from './copy'
+import { genesisCopy, quoteNotice } from './copy'
 import './visit.css'
 
 export const visitCopy = {
@@ -124,6 +124,7 @@ export function LandVisit({
   const [busy, wait] = useState(false)
   const [notice, say] = useState('')
   const [failed, fail] = useState(false)
+  useEffect(() => review(undefined), [client, s.protocol?.rules.version])
   const locked = busy || !!quote
   const { parcels, area } = useMemo(() => surroundings(s.plots, plot), [s.plots, plot])
   const live = useRef({ locked, visit, parcels, walk })
@@ -184,15 +185,15 @@ export function LandVisit({
     say('')
     try {
       if (!quote) {
-        review({ ...(await client.quote(action, [plot.id], s.round)), action })
+        review({ ...(await client.quote(action, [plot.id], s.round, undefined, s)), action })
         return
       }
       await quote.submit(wallet.connection)
       controls.current?.act(action)
       review(undefined)
       say(action === 'buy' ? l.bought : action === 'prepare' ? l.prepared : l[action] + ' +1')
-    } catch {
-      say(l.failed)
+    } catch (error) {
+      say(quoteNotice(l, error) ?? l.failed)
       review(undefined)
     } finally {
       wait(false)
@@ -327,7 +328,7 @@ export function LandVisit({
               )}
               {ready && buy && (
                 <button className="wild-go" disabled={busy} onClick={() => void order('buy')}>
-                  {l.buy} · 1 TVARA
+                  {l.buy} · {s.buyTotals[1]} TVARA
                 </button>
               )}
               {ready &&

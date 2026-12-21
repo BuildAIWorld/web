@@ -1,3 +1,4 @@
+import { Panorama } from '../../../../assets/system/illustrations/Panorama'
 import { WalletStatus } from './WalletStatus'
 import { useState } from 'react'
 import {
@@ -26,27 +27,6 @@ import { accountCopy } from './copy'
 import { Balance } from './Balance'
 import './account.css'
 
-function Panorama() {
-  return (
-    <svg
-      className="panorama"
-      viewBox="0 0 180 130"
-      preserveAspectRatio="xMaxYMax meet"
-      aria-hidden="true"
-    >
-      <circle cx="132" cy="39" r="22" fill="#f4e6a0" />
-      <path d="M0 130L57 63 96 95 140 49 180 79V130" fill="#73cbbb" />
-      <path d="M12 130L92 27 180 130" fill="#aaecce" />
-      <path d="M92 27L77 130H180Z" fill="#48a393" />
-      <path d="M92 27L67 59 82 54 94 64 101 54 120 60Z" fill="white" />
-      <path d="M0 130L68 96 100 108 180 66V130Z" fill="#237366" />
-      <path
-        d="M120 130L142 78 161 130M147 130L167 86 180 130M92 130L106 98 120 130"
-        fill="#0b413e"
-      />
-    </svg>
-  )
-}
 type Props = {
   game: Game
   locale: Locale

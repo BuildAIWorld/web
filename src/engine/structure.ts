@@ -1,6 +1,6 @@
 import { expandBlueprint, type Blueprint } from '@myaiworld/game-core'
-import type { Geometry } from './geometry.js'
-import { surfaceColor } from './official/surfaces.js'
+import type { Geometry } from '../../../assets/system/geometry.js'
+import { surfaceColor } from '../../../assets/system/materials/surfaces.js'
 
 export function drawStructure(
   g: Pick<Geometry, 'tier'>,

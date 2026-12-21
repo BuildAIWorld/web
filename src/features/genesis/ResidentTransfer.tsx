@@ -5,7 +5,7 @@ import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { serial } from './Birth'
 import { ceremony } from './ceremonyCopy'
-import { genesisCopy } from './copy'
+import { genesisCopy, quoteNotice } from './copy'
 import { transferCopy } from './transferCopy'
 import type { Live } from './useGenesis'
 import './transfer.css'
@@ -35,10 +35,11 @@ export function ResidentTransfer({
   const feeInfo = (
     <div className="transfer-fee">
       <strong>
-        {c.fee} <span>{s.handoverFee} TVARA</span>
+        {c.fee} <span>{quote?.escrow ?? s.handoverFee} TVARA</span>
       </strong>
       <span>
-        {feeCopy.project} {s.handoverShare} · {feeCopy.sink} {s.handoverShare} TVARA
+        {feeCopy.project} {quote?.share ?? s.handoverShare} · {feeCopy.sink}{' '}
+        {quote?.share ?? s.handoverShare} TVARA
       </span>
       <p>{quote?.action === 'accept' ? c.sponsored : c.escrow}</p>
     </div>
@@ -54,7 +55,7 @@ export function ResidentTransfer({
     review(undefined)
     confirm(false)
     setTarget('')
-  }, [client, s.person?.serial])
+  }, [client, s.person?.serial, s.protocol?.rules.version])
   useEffect(() => {
     if (!notice) return
     const timer = window.setTimeout(() => notify(''), 6000)
@@ -75,7 +76,7 @@ export function ResidentTransfer({
     notify('')
     confirm(false)
     try {
-      review(await client.quoteHandover(request))
+      review(await client.quoteHandover(request, s.protocol?.rules.version))
     } catch (e) {
       const code = e instanceof Error ? e.message : ''
       notify(
@@ -85,7 +86,7 @@ export function ResidentTransfer({
             ? c.occupied
             : code === 'PENDING'
               ? c.pending
-              : l.failed,
+              : (quoteNotice(l, e) ?? l.failed),
       )
     } finally {
       wait(false)
@@ -102,8 +103,8 @@ export function ResidentTransfer({
       else if (result.state === 2) notify(quote.action === 'accept' ? c.accepted : l.confirmed)
       else throw Error('REJECTED')
       setTarget('')
-    } catch {
-      notify(l.failed)
+    } catch (error) {
+      notify(quoteNotice(l, error) ?? l.failed)
     } finally {
       review(undefined)
       wait(false)

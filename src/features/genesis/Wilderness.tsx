@@ -11,7 +11,7 @@ import { Birth, serial, type Draft } from './Birth'
 import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
-import { genesisCopy } from './copy'
+import { genesisCopy, quoteNotice } from './copy'
 import { useState, useRef, useEffect, useMemo, useImperativeHandle } from 'react'
 import {
   Footprints,
@@ -256,7 +256,7 @@ function Board({
     review(undefined)
     if (locked || vacant) reset()
     last.current = s.last?.[0] ?? 0
-  }, [s.person?.serial, locked, vacant])
+  }, [s.person?.serial, locked, vacant, s.protocol?.rules.version])
   useEffect(() => {
     controls.current?.focus(
       ids.length ? ids : center !== undefined && center === s.person?.tile ? [center] : [],
@@ -293,7 +293,11 @@ function Board({
     say('')
     try {
       if (!quote) {
-        review({ ...(await client.quote(request, ids, s.round)), action: request, round: s.round })
+        review({
+          ...(await client.quote(request, ids, s.round, undefined, s)),
+          action: request,
+          round: s.round,
+        })
         return
       }
       if (
@@ -307,8 +311,8 @@ function Board({
       if (request === 'prepare') say(l.prepared)
       else if (resource) say((resource === 'wood' ? l.wood : l.ore) + ' +1')
       else if (action === 'buy') say(l.bought)
-    } catch {
-      say(l.failed)
+    } catch (error) {
+      say(quoteNotice(l, error) ?? l.failed)
       review(undefined)
     } finally {
       wait(false)
@@ -878,8 +882,8 @@ function Board({
                             : expired
                               ? l.expire
                               : buying
-                                ? l.buy + ' · ' + ids.length + ' TVARA'
-                                : l.explore + ' · ' + (ids.length / 100).toFixed(2) + ' TVARA'}
+                                ? l.buy + ' · ' + s.buyTotals[ids.length] + ' TVARA'
+                                : l.explore + ' · ' + s.exploreTotals[ids.length] + ' TVARA'}
                     </button>
                   )}
                 </div>

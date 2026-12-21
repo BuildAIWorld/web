@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -5,6 +6,7 @@ export default defineConfig(() => {
   const backend = '127.0.0.1:' + (process.env.PORT || '3001')
   return {
     plugins: [react()],
+    publicDir: fileURLToPath(new URL('../assets/system/static/', import.meta.url)),
     // Avoid reloading the form the first time a lazy character preview opens.
     optimizeDeps: { include: ['@babylonjs/core/Meshes/transformNode.js'] },
     server: {
@@ -21,6 +23,7 @@ export default defineConfig(() => {
           '**/mnemonic-seed.txt*',
           '**/.local/**',
           '**/backend/**',
+          '**/assets/organizations/**',
           '**/blockchain/*/scripts/**',
           '**/blockchain/*/node/**',
           '**/blockchain/*/contracts/**',

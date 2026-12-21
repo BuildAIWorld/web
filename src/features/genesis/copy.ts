@@ -12,6 +12,9 @@ export const genesisCopy = {
     wood: 'Wood',
     ore: 'Ore',
     bought: 'Purchase confirmed',
+    quoteChanged: 'Quote no longer valid. Review the latest terms and confirm again.',
+    quoteRefund:
+      'Rules changed. Check your refund in the receipt before confirming a new quote. Network fees still apply.',
     failed: 'Not confirmed. Check your balance, signature and chain state.',
     map: 'Wilderness map',
     title: 'Unclaimed Lands',
@@ -67,6 +70,8 @@ export const genesisCopy = {
     wood: '木材',
     ore: '矿石',
     bought: '购买成功 · 产权已登记',
+    quoteChanged: '报价已失效，请按最新规则重新确认。',
+    quoteRefund: '规则已更新，请先核对回执中的退款，再确认新报价。网络费不退。',
     failed: '操作未确认，请核对链上状态、余额与钱包签名。',
     map: '无主之地三维地图',
     title: '无主之地',
@@ -122,6 +127,8 @@ export const genesisCopy = {
     wood: '木材',
     ore: '礦石',
     bought: '購買成功 · 產權已登記',
+    quoteChanged: '報價已失效，請依最新規則重新確認。',
+    quoteRefund: '規則已更新，請先核對回執中的退款，再確認新報價。網路費不退。',
     failed: '操作未確認，請核對鏈上狀態、餘額與錢包簽名。',
     map: '無主之地三維地圖',
     title: '無主之地',
@@ -177,6 +184,9 @@ export const genesisCopy = {
     wood: '木材',
     ore: '鉱石',
     bought: '土地の購入が確定しました',
+    quoteChanged: '見積もりが無効になりました。最新の条件を確認してください。',
+    quoteRefund:
+      'ルールが更新されました。返金記録を確認してから再度お申し込みください。通信手数料は返金されません。',
     failed: '残高、署名、チェーンの状態を確認してください。',
     map: '未領有地の3D地図',
     title: '未領有地',
@@ -232,6 +242,9 @@ export const genesisCopy = {
     wood: '목재',
     ore: '광석',
     bought: '구매 및 소유권 등록 완료',
+    quoteChanged: '견적이 만료되었습니다. 최신 조건을 다시 확인해 주세요.',
+    quoteRefund:
+      '규칙이 변경되었습니다. 환불 내역을 확인한 후 새 견적을 승인해 주세요. 네트워크 수수료는 환불되지 않습니다.',
     failed: '잔액, 지갑 서명 및 체인 상태를 확인하세요.',
     map: '무주지 3D 지도',
     title: '무주지',
@@ -275,3 +288,9 @@ export const genesisCopy = {
     available: '판매 중',
   },
 } as const
+
+export function quoteNotice(copy: { quoteChanged: string; quoteRefund: string }, err: unknown) {
+  if (!(err instanceof Error)) return
+  if (err.message === 'QUOTE_CHANGED') return copy.quoteChanged
+  if (err.message === 'QUOTE_REFUND') return copy.quoteRefund
+}

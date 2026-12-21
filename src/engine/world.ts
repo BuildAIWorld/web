@@ -1,3 +1,6 @@
+import { drawStructure } from './structure'
+import { Geometry } from './geometry'
+import { sail, crossSea } from '../../../assets/system/vehicles/sail.js'
 import { frontierMist } from './official/mist'
 import { life } from './official/life'
 import '@babylonjs/core/Meshes/instancedMesh'
@@ -20,8 +23,7 @@ import { Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import '@babylonjs/core/Culling/ray'
 import type { MountWorld, Region } from '../app/scene'
-import { sail } from './official/archipelago'
-import { terrain } from './official/world'
+import { terrain } from '../../../assets/system/scenes/continents.js'
 
 export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   const engine = new Engine(canvas, true)
@@ -55,7 +57,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   shadows.filteringQuality = ShadowGenerator.QUALITY_LOW
   const regions = new Map<AbstractMesh, Region>(
     (['Vara', 'Ethereum', 'BSC'] as const).map((id) => {
-      const shape = terrain(id)
+      const shape = terrain(new Geometry(), id, drawStructure)
       const normals: number[] = []
       VertexData.ComputeNormals(shape.positions, shape.indices, normals)
       // Horizontal caps from earcut and the tier builder use opposite windings.
@@ -81,7 +83,10 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   )
   const animate = life(scene, world)
   const shadowMap = shadows.getShadowMap()!
-  const boats = [sail().build(scene, 'west'), sail().build(scene, 'east')]
+  const boats = [
+    sail(new Geometry()).build(scene, 'west'),
+    sail(new Geometry()).build(scene, 'east'),
+  ]
   const mist = frontierMist(scene)
   const frame = new Vector4()
   const controls = worldControls(canvas, hit, enter)
@@ -148,15 +153,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     mist.setFloat('clock', t)
     animate(t)
     sea.water.setFloat('time', t)
-    for (const [i, boat] of boats.entries()) {
-      const side = i === 0 ? -1 : 1
-      boat.position.set(
-        portrait ? -side * 6.35 : side * 5.75 + 1.12 * Math.sin(t * 0.13 + i),
-        0.07 + 0.025 * Math.sin(t * 2 + i),
-        portrait ? side * 10 + Math.sin(t * 0.13 + i) : -8.45 + 0.36 * side,
-      )
-      boat.rotation.z = 0.045 * Math.sin(t * 1.6 + i)
-    }
+    crossSea(boats, t, portrait)
     scene.render()
     // Project landmarks in CSS pixels, using the camera that drew this frame.
     if (

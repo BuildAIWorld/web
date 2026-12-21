@@ -1,3 +1,4 @@
+@import '../../../../assets/system/templates/passport/account.css';
 dialog.wallet-dialog {
   position: fixed;
   inset: 86px 3.1vw auto auto;
@@ -95,14 +96,10 @@ dialog.wallet-dialog {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(120deg, #0c3342, #0d695c);
   color: white;
   padding: 13px 16px;
   border-radius: 17px;
   margin-bottom: 12px;
-}
-.account-card.solara {
-  background: linear-gradient(115deg, #673125, #ae5728);
 }
 .account-card .panorama {
   position: absolute;
@@ -112,9 +109,6 @@ dialog.wallet-dialog {
   bottom: 0;
   opacity: 0.36;
   z-index: -1;
-}
-.solara .panorama {
-  filter: sepia(0.93);
 }
 .account-card .compact:hover,
 .account-card .passport-face:hover {
@@ -195,15 +189,7 @@ dialog.wallet-dialog {
   width: 38px;
   height: 43px;
   border-radius: 8px;
-  background: #146355;
-  color: #def8da;
-  box-shadow: inset 4px 0 #0b4943;
   flex-shrink: 0;
-}
-.pass-icon.solara {
-  background: #b4572f;
-  color: #ffebbd;
-  box-shadow: inset 4px 0 #904428;
 }
 .personal .pass-icon svg {
   width: 21px;

@@ -1,3 +1,9 @@
+import {
+  arrivalLight,
+  contactShadow,
+  selectedDeposit,
+} from '../../../assets/system/effects/ceremony.js'
+import { deposit } from '../../../assets/system/resources/parcel.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -8,9 +14,10 @@ import '@babylonjs/core/Culling/ray'
 import { Geometry } from './geometry'
 import type { Parcel, Node } from '../app/sceneParcel'
 import { deposits, reconcile } from './parcelLayout'
-import { deposit, landscape, groundY } from './parcelArt'
+import { landscape, groundY } from '../../../assets/system/terrain/parcel.js'
 
-import { explorer, type Gesture } from './character'
+import { explorer } from './character'
+import type { Gesture } from '../../../assets/system/characters/gestures.js'
 type Pick = (node?: Node) => void
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export function mountParcel(
@@ -38,26 +45,9 @@ export function mountParcel(
   const startTime = performance.now()
   let gesture: Gesture | undefined = arrival ? 'wave' : undefined,
     until = 2.4
-  const motes = arrival && motion ? new Geometry() : undefined
-  if (motes) {
-    for (let i = 0; i < 96; i++) {
-      const a = i * 2.4,
-        r = 0.42 + (i % 17) / 16
-      motes.tier(
-        Math.cos(a) * r,
-        (i % 23) * 0.12,
-        Math.sin(a) * r,
-        0.049,
-        0.101,
-        0,
-        i % 3 ? '#fff0a4' : '#afffff',
-        5,
-      )
-    }
-  }
+  const motes = arrival && motion ? arrivalLight(new Geometry()) : undefined
   const sparks = motes?.build(scene, 'birth light')
-  const shadow = new Geometry()
-  shadow.tier(0, 0.013, 0, 0.91, 0, 0.91, '#385048', 16, 0.7)
+  const shadow = contactShadow(new Geometry())
   const shade = shadow.build(scene, 'contact shadow')
   shade.visibility = 0.48
   shade.parent = walker.root
@@ -70,11 +60,7 @@ export function mountParcel(
   const elements = new Map<Mesh, Node>()
   const foliage = new Map<Mesh, { x: number; z: number }>()
   let scenery: Mesh | undefined
-  const halo = new Geometry()
-  for (let i = 0; i < 40; i++) {
-    const a = (i * Math.PI) / 20
-    halo.box(Math.cos(a) * 0.88, 0.08, Math.sin(a) * 0.88, 0.1, 0.04, 0.1, '#fff69d')
-  }
+  const halo = selectedDeposit(new Geometry())
   const ring = halo.build(scene, 'selected deposit')
   ring.setEnabled(false)
   function select(n?: Node) {

@@ -1,3 +1,4 @@
+import { drawStructure } from './structure'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -10,8 +11,9 @@ import { key } from '@myaiworld/game-core'
 
 import type { MountScene } from '../app/scene'
 import { Geometry } from './geometry'
-import { outline, pickSurface, drawResources } from './plots'
-import { landscape } from './official/landscape'
+import { drawResources } from '../../../assets/system/resources/island.js'
+import { outline, pickSurface } from './plots'
+import { landscape } from '../../../assets/system/scenes/island.js'
 
 export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   const engine = new Engine(
@@ -26,7 +28,9 @@ export const island: MountScene = (canvas, world, pick, inspect, changed) => {
   scene.clearColor = Color4.FromHexString(wild ? '#00182400' : '#60c5d2ff')
   const camera = new FreeCamera('view', new Vector3(12, 19, -22), scene)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
-  const heights = landscape(world, scene)
+  const surface = new Geometry()
+  const heights = landscape(surface, world, drawStructure)
+  surface.build(scene, 'terrain')
   const surfaces = world.explored.map((cell) => ({ ...cell, y: heights.get(key(cell))! }))
   const plots = new Map(world.plots?.map((p) => [key(p), p]))
   const frontier = new Set(world.frontier.map(key))

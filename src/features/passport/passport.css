@@ -1,14 +1,9 @@
+@import '../../../../assets/system/templates/passport/cards.css';
 .country {
-  --accent: #116856;
-  --tint: #d6f5e7;
   color: #143837;
   background: linear-gradient(125deg, var(--tint), #f7fbfa);
   border: 1px solid #12383612;
   border-radius: 18px;
-}
-.solara {
-  --accent: #a4491b;
-  --tint: #ffebc6;
 }
 .country {
   margin-top: 12px;

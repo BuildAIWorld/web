@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { drawResources, outline, pickSurface } from '../src/engine/plots.js'
+import { drawResources } from '../../assets/system/resources/island.js'
+import { outline, pickSurface } from '../src/engine/plots.js'
 
 test('the nearest raised parcel wins over the sea plane, including exposed cliff faces', () => {
   const origin = { x: 0, y: 2, z: -1 }

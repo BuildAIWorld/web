@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import type { Country, PlayerSession } from '@myaiworld/protocol'
 import type { Locale } from '../../i18n'
-import type { PassportArt } from './artwork'
+import type { PassportArt } from '../../../../assets/system/templates/passport/artwork'
 import { copy } from './copy'
 import { Autograph } from './Autograph'
 import './binding.css'

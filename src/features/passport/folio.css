@@ -1,22 +1,10 @@
+@import '../../../../assets/system/templates/passport/folio.css';
 .folio {
-  --passport-accent: #125452;
-  --passport-paper: #e1efe6;
-  --passport-ink: #143939;
-  --passport-muted: #3c6461;
-  --gold: #eed49e;
   margin: 0 auto;
   font:
     14px/1.4 system-ui,
     sans-serif;
 }
-.folio[data-design='solara'] {
-  --passport-accent: #803444;
-  --passport-paper: #f8ecda;
-  --passport-ink: #4e2820;
-  --passport-muted: #844939;
-  --gold: #f1c892;
-}
-
 .folio .binder {
   position: relative;
   width: min(98%, max(264px, calc((94dvh - 216px) * 0.71)), 386px);
@@ -144,13 +132,6 @@
     serif;
   letter-spacing: 0.12em;
 }
-.folio[data-design='solara'] .id-head strong {
-  font:
-    600 4.25cqw/1 Arial,
-    sans-serif;
-  letter-spacing: 0.13em;
-  order: 1;
-}
 .folio .issuer {
   color: var(--passport-muted);
   text-transform: uppercase;
@@ -187,9 +168,6 @@
     0 1px 5px #31552926;
   display: grid;
   align-content: center;
-}
-.folio[data-design='solara'] .id-photo {
-  order: 1;
 }
 .folio .credentials {
   flex: 1;
@@ -258,11 +236,6 @@
 }
 .folio .scene img {
   object-fit: cover;
-}
-.folio[data-design='solara'] .official {
-  transform: rotate(8deg);
-  order: -1;
-  width: 28%;
 }
 .folio .name-field bdi {
   display: block;

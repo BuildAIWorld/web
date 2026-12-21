@@ -1,3 +1,6 @@
+import { drawStructure } from './structure'
+import { Geometry } from './geometry'
+import { sail, bobInHarbor } from '../../../assets/system/vehicles/sail.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -5,7 +8,7 @@ import { Camera } from '@babylonjs/core/Cameras/camera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
 import '@babylonjs/core/Culling/ray'
-import { landmark, ocean, sail } from './official/archipelago'
+import { landmark, ocean } from '../../../assets/system/scenes/archipelago.js'
 import type { MountAtlas } from '../app/scene'
 
 export const mountAtlas: MountAtlas = (canvas, targets, enter, view, save) => {
@@ -16,12 +19,15 @@ export const mountAtlas: MountAtlas = (canvas, targets, enter, view, save) => {
   const camera = new FreeCamera('chart', new Vector3(0, 19, -24), scene)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   camera.setTarget(Vector3.Zero())
-  ocean().build(scene, 'sea')
+  ocean(new Geometry()).build(scene, 'sea')
   const divided = targets.some((t) => t.id === 'aurora')
-  const boats = [sail().build(scene, 'north'), sail().build(scene, 'south')]
+  const boats = [
+    sail(new Geometry()).build(scene, 'north'),
+    sail(new Geometry()).build(scene, 'south'),
+  ]
   const islands = targets.map((target) => {
     const id = target.id!
-    const mesh = landmark(id).build(scene, id)
+    const mesh = landmark(new Geometry(), id, drawStructure).build(scene, id)
     mesh.isPickable = !target.locked
     return { mesh, target }
   })
@@ -120,10 +126,7 @@ export const mountAtlas: MountAtlas = (canvas, targets, enter, view, save) => {
         entering = Math.pow(1 - Math.min(elapsed / 0.62, 1), 3)
         frame(1 + entering * 0.22)
       }
-      for (const [i, boat] of boats.entries()) {
-        boat.rotation.z = Math.sin(elapsed * 1.65 + i) * 0.07
-        boat.position.y = 0.08 + Math.sin(elapsed * 2 + i) * 0.042
-      }
+      bobInHarbor(boats, elapsed)
     }
     scene.render()
   })

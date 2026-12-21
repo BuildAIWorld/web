@@ -10,7 +10,8 @@ import { key } from '@myaiworld/game-core'
 import type { MountScene } from '../app/scene'
 import { Geometry } from './geometry'
 import { outline, pickSurface } from './plots'
-import { chart, parcel } from './official/expedition'
+import { parcel } from '../../../assets/system/terrain/expedition.js'
+import { chart } from './official/expedition'
 import { expeditionLayout } from './expeditionLayout'
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))

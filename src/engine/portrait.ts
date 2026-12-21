@@ -1,3 +1,4 @@
+import { plinth, stardust, formation } from '../../../assets/system/effects/ceremony.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -15,44 +16,12 @@ export function portrait(canvas: HTMLCanvasElement, view: PortraitView = 'birth'
   scene.clearColor = new Color4(0, 0, 0, 0)
   const camera = new FreeCamera('portrait', new Vector3(0, 1.34, 4.25), scene)
   camera.setTarget(new Vector3(0, 0.88, 0))
-  const stand = new Geometry()
-  stand.tier(0, -0.104, 0, 1.86, 0.07, 1.98, '#1da392', 48)
-  stand.tier(0, -0.034, 0, 1.98, 0.016, 1.98, '#8affed', 48)
-  stand.tier(0, -0.018, 0, 1.974, 0.018, 1.9, '#244453', 48)
-  for (let i = 0; i < 48; i++) {
-    const a = (i * Math.PI) / 24
-    stand.box(
-      0.83 * Math.sin(a),
-      0.002,
-      0.83 * Math.cos(a),
-      0.027,
-      0.006,
-      0.027,
-      i % 4 ? '#40868a' : '#ecdd93',
-    )
-  }
+  const stand = plinth(new Geometry())
   stand.build(scene, 'plinth')
-  const sparks = new Geometry()
-  for (let i = 0; i < 90; i++) {
-    const a = i * 2.39996,
-      r = 0.62 + (i % 9) * 0.037
-    sparks.tier(
-      Math.cos(a) * r,
-      ((i * 37) % 91) / 43,
-      Math.sin(a) * r,
-      0.025 + (i % 4) * 0.006,
-      0.041,
-      0,
-      i % 4 ? '#83fff1' : '#ffe8a6',
-    )
-  }
+  const sparks = stardust(new Geometry())
   const halo = sparks.build(scene, 'stardust')
   halo.setEnabled(false)
-  const ring = new Geometry()
-  for (let i = 0; i < 64; i++) {
-    const a = (i * Math.PI) / 32
-    ring.box(Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72, 0.044, 0.017, 0.044, '#acfff3')
-  }
+  const ring = formation(new Geometry())
   const scan = ring.build(scene, 'formation')
   scan.setEnabled(false)
   let phase: 'idle' | 'forming' | 'born' = 'idle',

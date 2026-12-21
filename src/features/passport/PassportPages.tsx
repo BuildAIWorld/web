@@ -1,5 +1,5 @@
 import type { Country, PlayerSession, PublicProfile } from '@myaiworld/protocol'
-import type { PassportArt } from './artwork'
+import type { PassportArt } from '../../../../assets/system/templates/passport/artwork'
 import { PassportCover } from './PassportCover'
 import { Portrait } from './Portrait'
 

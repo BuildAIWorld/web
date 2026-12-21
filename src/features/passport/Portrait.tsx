@@ -1,6 +1,6 @@
 import { Fish, UserRound } from 'lucide-react'
 import { portraitFor } from './catalog'
-import { portraitArt } from './artwork'
+import { portraitArt } from '../../../../assets/system/characters/portraits'
 import './portrait.css'
 
 export function Portrait({ code }: { code: number }) {
