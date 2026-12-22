@@ -7,3 +7,5 @@ Display the genesis map, birth, residents, plots and exploration. Use system [il
 Pass ground and ore styles only to revealed cells. Detailed maps use the [tile rules](https://github.com/BuildAIWorld/assets/blob/main/system/maps/README.md) for ore. Keep the original overview cache and fog rendering.
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
+
+[Shared controls](../../ui/README.md#shared-controls) — Birth uses shared fields and inline options. Transfer, services and neighborhood panels keep their own values and action handlers.

@@ -1,4 +1,5 @@
 import type { Region } from '../app/scene.js'
+import { continents, facing, rad, regions, wrap } from '../app/sceneGlobe.js'
 
 type Position = { x: number; y: number }
 export function worldControls(
@@ -9,12 +10,84 @@ export function worldControls(
   const pointers = new Map<number, Position>()
   let click: Position | undefined
   const view = { x: 0, y: 0, zoom: 1 }
+  const orbit = { yaw: 0, pitch: 0 }
+  let saved: typeof view | undefined
+  let target: Region | undefined
+  let current: Region | undefined = 'Vara'
+  let velocity = 0,
+    movedAt = 0
+  function focus() {
+    current = facing(orbit.yaw, orbit.pitch + continents.Vara.north * rad, current)
+    return current
+  }
+  // A horizontal sweep follows the illustrated latitudes. A vertical drag
+  // adds an offset, so players can still look around either pole.
+  function track(yaw: number) {
+    let weight = 0,
+      sum = 0
+    for (const id of regions) {
+      const point = continents[id]
+      const w = Math.max(0, Math.cos(yaw - point.east * rad)) ** 2
+      weight += w
+      sum += point.north * rad * w
+    }
+    return weight ? sum / weight : 0
+  }
+  function rotate(dx: number, dy: number) {
+    const yaw = wrap(orbit.yaw + dx)
+    const pitch = orbit.pitch + dy + track(yaw) - track(orbit.yaw)
+    orbit.pitch = Math.max(-2.22, Math.min(0.83, pitch))
+    orbit.yaw = yaw
+  }
+  function step(direction: number) {
+    velocity = 0
+    const from = target ?? focus()
+    const index = from ? regions.indexOf(from) : 0
+    target = regions[(index + direction + regions.length) % regions.length]
+  }
+  function toggle() {
+    if (saved && focus() !== 'Vara') return
+    velocity = 0
+    target = undefined
+    if (saved) {
+      Object.assign(view, saved)
+      saved = undefined
+    } else {
+      saved = { ...view }
+      view.zoom = 0.48
+    }
+  }
+  function orient() {
+    velocity = 0
+    target = undefined
+    orbit.yaw = orbit.pitch = 0
+    if (!saved) Object.assign(view, { x: 0, y: 0, zoom: 1 })
+  }
   // Keep raw gesture displacement separate from the rubber-banded camera.
   // Applying resistance per pointer event would make it depend on input rate.
   const camera = { x: 0, y: 0, zoom: 1 }
   let radiusX = 0.5,
     radiusY = 0.5
   function frame(dt: number, reducedMotion: boolean) {
+    if (saved) {
+      if (reducedMotion) velocity = 0
+      if (!pointers.size && Math.abs(velocity) > 0.01) {
+        const decay = Math.exp(-8 * dt)
+        rotate((velocity * (1 - decay)) / 8, 0)
+        velocity *= decay
+      }
+      if (target) {
+        const point = continents[target]
+        const dx = wrap(point.east * rad - orbit.yaw)
+        const dy = (point.north - continents.Vara.north) * rad - orbit.pitch
+        const done = reducedMotion || Math.hypot(dx, dy) < 0.001
+        const amount = done ? 1 : 1 - Math.exp(-9 * dt)
+        orbit.yaw = wrap(orbit.yaw + amount * dx)
+        orbit.pitch += amount * dy
+        if (done) target = undefined
+      }
+      return Object.assign(camera, view)
+    }
     const limit = Math.max(0.12, 1 - 0.69 / view.zoom)
     const distance = Math.hypot(view.x / radiusX, view.y / radiusY)
     if (distance <= limit) return Object.assign(camera, view)
@@ -43,7 +116,16 @@ export function worldControls(
     }
   }
   function change(from: Position, to: Position, factor: number) {
-    const zoom = Math.max(0.7, Math.min(4.5, view.zoom * factor))
+    if (saved) {
+      rotate(
+        (from.x - to.x) * Math.PI * 1.45 * Math.max(1, canvas.clientWidth / canvas.clientHeight),
+        (to.y - from.y) * Math.PI,
+      )
+      if (factor > 1) toggle()
+      return
+    }
+    if (view.zoom * factor < 0.76) return toggle()
+    const zoom = Math.min(4.5, view.zoom * factor)
     // Offsets are in fractions of the initial viewport, independent of DPR.
     view.x += from.x / view.zoom - to.x / zoom
     view.y += from.y / view.zoom - to.y / zoom
@@ -71,6 +153,9 @@ export function worldControls(
   }
   canvas.onpointerdown = (e) => {
     if (e.button !== 0) return
+    velocity = 0
+    target = undefined
+    movedAt = e.timeStamp
     canvas.setPointerCapture(e.pointerId)
     pointers.set(e.pointerId, relative(e))
     click = pointers.size === 1 ? { x: e.clientX, y: e.clientY } : undefined
@@ -78,7 +163,7 @@ export function worldControls(
   canvas.onpointermove = (e) => {
     if (!pointers.has(e.pointerId)) {
       if (e.pointerType === 'touch' || pointers.size) return
-      const id = hit(e)
+      const id = saved ? undefined : hit(e)
       canvas.style.cursor = id === 'Vara' ? 'pointer' : 'grab'
       return
     }
@@ -88,23 +173,42 @@ export function worldControls(
     const before = gesture()
     pointers.set(e.pointerId, relative(e))
     const after = gesture()
+    const yaw = orbit.yaw
     change(before, after, after.span / before.span)
+    if (saved && pointers.size === 1 && e.timeStamp > movedAt) {
+      const speed = (wrap(orbit.yaw - yaw) * 1000) / Math.max(8, e.timeStamp - movedAt)
+      velocity = Math.max(-3, Math.min(3, speed))
+    }
+    movedAt = e.timeStamp
   }
   canvas.onpointerup = (e) => {
     if (!pointers.delete(e.pointerId)) return
+    if (e.timeStamp - movedAt > 80) velocity = 0
     canvas.style.cursor = 'grab'
     if (click && Math.hypot(e.clientX - click.x, e.clientY - click.y) < 6) {
+      if (saved) {
+        click = undefined
+        return
+      }
       const id = hit(e)
       if (id === 'Vara') enter()
     }
     click = undefined
   }
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
-    if (pointers.delete(e.pointerId)) click = undefined
+    if (pointers.delete(e.pointerId)) {
+      click = undefined
+      velocity = 0
+    }
   }
-  canvas.ondblclick = () => Object.assign(view, { x: 0, y: 0, zoom: 1 })
+  canvas.ondblclick = () => (saved ? toggle() : orient())
   return {
     view,
+    orbit,
+    step,
+    focus,
+    toggle,
+    orient,
     frame,
     setBounds(x: number, y: number) {
       radiusX = x

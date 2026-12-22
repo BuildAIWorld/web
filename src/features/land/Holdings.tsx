@@ -1,3 +1,4 @@
+import { Button, OptionButton } from '../../ui/controls'
 import { useState } from 'react'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { holdings, key } from '@myaiworld/game-core'
@@ -66,9 +67,9 @@ export function Holdings({
           <Shape plots={group} active={key(plot)} />
           <div className="cells">
             {groups.flat().map((p) => (
-              <button key={key(p)} aria-pressed={key(p) === key(plot)} onClick={() => set(key(p))}>
+              <Button key={key(p)} aria-pressed={key(p) === key(plot)} onClick={() => set(key(p))}>
                 {key(p)}
-              </button>
+              </Button>
             ))}
           </div>
           <dl>
@@ -92,23 +93,23 @@ export function Holdings({
             )}
           </dl>
           <small>{t.edges}</small>
-          <button className="option" onClick={() => locate(key(plot))}>
+          <OptionButton onClick={() => locate(key(plot))}>
             <MapPin />
             {t.locate}
-          </button>
+          </OptionButton>
           {site ? (
-            <button className="option dark" onClick={() => gather(key(plot))}>
+            <OptionButton className="dark" onClick={() => gather(key(plot))}>
               {t.gather}
-            </button>
+            </OptionButton>
           ) : (
             <p role="alert">{t.unavailable}</p>
           )}
         </>
       )}
-      <button className="option ghost" onClick={back}>
+      <OptionButton className="ghost" onClick={back}>
         <ArrowLeft />
         {t.live}
-      </button>
+      </OptionButton>
     </div>
   )
 }

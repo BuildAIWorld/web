@@ -1,3 +1,4 @@
+import { Button, Checkbox, Input } from '../../ui/controls'
 import { useEffect, useState } from 'react'
 import { ArrowRightLeft, ChevronDown } from 'lucide-react'
 import type { GenesisClient, Handover } from '@myaiworld/vara/wallet'
@@ -151,8 +152,7 @@ export function ResidentTransfer({
               </p>
               {feeInfo}
               <label>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={busy}
                   onChange={(e) => confirm(e.target.checked)}
@@ -166,16 +166,16 @@ export function ResidentTransfer({
             {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
           </p>
           <div className="actions">
-            <button disabled={busy} onClick={() => review(undefined)}>
+            <Button disabled={busy} onClick={() => review(undefined)}>
               {c.back}
-            </button>
-            <button
+            </Button>
+            <Button
               className="sign"
               disabled={!ready || !quote.canPay || (moving && !checked)}
               onClick={sign}
             >
               {c[quote.action]}
-            </button>
+            </Button>
           </div>
         </>
       ) : outgoing ? (
@@ -187,9 +187,9 @@ export function ResidentTransfer({
             <code>{outgoing.target}</code>
             {c.expires} #{outgoing.expires}
           </div>
-          <button disabled={!ready} onClick={() => preview({ ...outgoing, action: 'cancel' })}>
+          <Button disabled={!ready} onClick={() => preview({ ...outgoing, action: 'cancel' })}>
             {c.cancel}
-          </button>
+          </Button>
         </>
       ) : s.person ? (
         <>
@@ -200,7 +200,7 @@ export function ResidentTransfer({
             <p className="warning">{c.pending}</p>
           ) : (
             <>
-              <input
+              <Input
                 type="text"
                 aria-label={c.target}
                 placeholder={c.target}
@@ -214,13 +214,13 @@ export function ResidentTransfer({
                   notify('')
                 }}
               />
-              <button
+              <Button
                 className="sign"
                 disabled={!ready || !target.trim()}
                 onClick={() => preview({ action: 'offer', target, serial: s.person!.serial })}
               >
                 {c.preview}
-              </button>
+              </Button>
             </>
           )}
         </>
@@ -232,16 +232,16 @@ export function ResidentTransfer({
             <code>{o.from}</code>
             {c.expires} #{o.expires}
             <div className="actions">
-              <button disabled={!ready} onClick={() => preview({ ...o, action: 'decline' })}>
+              <Button disabled={!ready} onClick={() => preview({ ...o, action: 'decline' })}>
                 {c.decline}
-              </button>
-              <button
+              </Button>
+              <Button
                 disabled={!ready}
                 className="sign"
                 onClick={() => preview({ ...o, action: 'accept' })}
               >
                 {c.preview}
-              </button>
+              </Button>
             </div>
           </div>
         ))

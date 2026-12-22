@@ -43,3 +43,7 @@ Missing fields use base visuals. An empty list removes all overrides. Duplicate 
 [sceneLandscape.ts](sceneLandscape.ts) loads `landscape.json`, `mountains.json` and `water.json` through `terrainGroup`. Each has a decoder, revision floor and digest cache. Reuse checks the category. Reordering alone advances the revision without redrawing. [watchScene](sceneTrees.ts) combines trees, ground and ore, mountains and water with the current environment. Missing catalogs affect only their own groups. All views switch together. Changing canopy alone leaves the ground intact.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+`WorldNavigation` carries the seasonal sky, orientation and view commands. The home view provides diameter(), firstFrame() and failed() for sizing, first draw and shader errors. These signals are independent of the climate request. Parcel controls receive a public weather snapshot or undefined for the default lighting. Environment validation also checks the independent frost flag. No control receives wallet or chain clients.
+
+[sceneGlobe.ts](sceneGlobe.ts) shares the illustrated anchors, focus comparison and display-only clock projection between the globe and its controls. Angles in the catalog are degrees relative to Vara's 90° E meridian. The renderer receives radians. Only the Vara sample carries its Gear height through [scene.ts](scene.ts). Adding a coast also requires the matching asset, Region type, planar projection, translations and network icon.

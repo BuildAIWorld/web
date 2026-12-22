@@ -97,3 +97,63 @@ test('diagonal limits also apply to cancelled gestures and reduced motion', () =
   const { x, y } = controls.frame(0.016, true)
   assert.ok(Math.abs(Math.hypot(x / 0.35, y / 0.55) - 0.31) < 1e-8)
 })
+
+test('sphere rotation keeps the map position and never enters a hidden continent', () => {
+  const { canvas, controls, visits } = setup()
+  controls.view.x = 0.12
+  controls.view.zoom = 2
+  controls.toggle()
+  canvas.onpointerdown!(pointer(120))
+  canvas.onpointermove!(pointer(420))
+  canvas.onpointerup!(pointer(420))
+  assert.notEqual(controls.orbit.yaw, 0)
+  canvas.onpointerdown!(pointer(120))
+  canvas.onpointerup!(pointer(120))
+  assert.equal(visits(), 0)
+  controls.orient()
+  assert.equal(controls.orbit.yaw, 0)
+  controls.toggle()
+  assert.deepEqual(controls.view, { x: 0.12, y: 0, zoom: 2 })
+})
+
+test('a full horizontal orbit follows each coast and can be interrupted', () => {
+  const { canvas, controls } = setup()
+  controls.toggle()
+  const distance = (500 * 2) / (3 * 1.45)
+  for (const id of ['BSC', 'Ethereum', 'Vara']) {
+    canvas.onpointerdown!(pointer(600))
+    canvas.onpointermove!(pointer(600 - distance))
+    canvas.onpointerup!(pointer(600 - distance))
+    assert.equal(controls.focus(), id)
+  }
+  controls.step(-1)
+  controls.frame(0.02, false)
+  const angle = controls.orbit.yaw
+  canvas.onpointerdown!(pointer(600))
+  controls.frame(1, false)
+  assert.equal(controls.orbit.yaw, angle)
+})
+
+test('closed regions block all globe exits and arrows wrap in reduced motion', () => {
+  const { canvas, controls } = setup()
+  controls.toggle()
+  for (const id of ['Ethereum', 'BSC']) {
+    controls.step(-1)
+    controls.frame(0.016, true)
+    assert.equal(controls.focus(), id)
+    controls.toggle()
+    canvas.ondblclick!({} as MouseEvent)
+    canvas.onwheel!({
+      ...pointer(500),
+      deltaY: -100,
+      deltaMode: 0,
+      preventDefault() {},
+    } as unknown as WheelEvent)
+    assert.equal(controls.view.zoom, 0.48)
+  }
+  controls.step(-1)
+  controls.frame(0.016, true)
+  assert.equal(controls.focus(), 'Vara')
+  controls.toggle()
+  assert.equal(controls.view.zoom, 1)
+})

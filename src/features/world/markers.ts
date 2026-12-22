@@ -38,16 +38,21 @@ export function placeMarkers(
     const bottom = Math.max(top + rise, Math.min(height - margin, y + (up ? -1 : 1) * reach))
     const candidates = [
       bottom,
+      Math.min(height - 104, Math.max((compact ? 118 : 148) + rise, bottom)),
       y + reach,
       y - reach,
       y + reach + rise,
       y - reach - rise,
       height - margin,
+      height - 106,
+      (compact ? 118 : 148) + rise,
       top + rise,
     ]
     const available = candidates.find(
       (b) =>
         b <= height - margin &&
+        (b <= height - 98 || left + size < width - 205) &&
+        (b - rise >= (compact ? 114 : 144) || left > 188) &&
         b >= top + rise &&
         labels.every(
           (other) =>

@@ -256,8 +256,11 @@
 .globe + header .language svg {
   color: #b9e9ee;
 }
-.globe + header .language:hover {
-  background: #143e51e6;
+@media (hover: hover) and (pointer: fine) {
+  .globe + header .language:hover {
+    border-color: #a6ffed;
+    box-shadow: inset 0 0 16px #7ddff51f;
+  }
 }
 .globe + header select {
   color: var(--dark);
@@ -284,4 +287,551 @@
 }
 .globe canvas {
   cursor: grab;
+}
+
+.world-navigation,
+.planet-info,
+.solar-clock {
+  position: absolute;
+  z-index: 3;
+  color: white;
+}
+.world-navigation {
+  bottom: max(22px, env(safe-area-inset-bottom));
+  right: 3vw;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.world-navigation button,
+.planet-title button {
+  color: white;
+  background: #082839df;
+  border: 1px solid #86eee652;
+  border-radius: 40px;
+  box-shadow: 0 4px 14px #01182535;
+  font-size: 13px;
+  font-weight: 650;
+}
+.world-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 17px;
+}
+.world-switch svg {
+  width: 18px;
+  height: 18px;
+}
+.world-bearing {
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.world-bearing span {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  display: block;
+  font: 700 10px/12px system-ui;
+}
+.world-bearing b,
+.world-bearing i {
+  position: absolute;
+  font-style: normal;
+  transform: translate(-50%, -50%);
+}
+.world-bearing b {
+  left: 50%;
+  top: 13%;
+  color: #80ffe1;
+}
+.world-bearing b:after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: -2px;
+  border: 6px solid transparent;
+  border-bottom: 17px solid #80ffe1;
+  transform: translateY(-6px);
+}
+.world-bearing i:nth-child(2) {
+  left: 87%;
+  top: 50%;
+}
+.world-bearing i:nth-child(3) {
+  left: 50%;
+  top: 87%;
+}
+.world-bearing i:last-child {
+  left: 13%;
+  top: 50%;
+}
+.globe {
+  --globe-margin: 146px;
+  --globe-offset: -40px;
+  --diameter: min(85vw, max(36dvh, 100dvh - 2 * var(--globe-margin)));
+  --footer: max(22px, env(safe-area-inset-bottom));
+  --planet-info-height: 148px;
+}
+.globe[data-sphere='true'] {
+  background: var(--night-sky);
+}
+.globe[data-sphere='true']::after {
+  background: linear-gradient(#020b1e55, transparent 22%, transparent 72%, #030a1cd9);
+}
+.globe[data-sphere='true'] + header .brand {
+  width: clamp(168px, 18vw, 262px);
+}
+.world-stage {
+  position: absolute;
+  inset: 0;
+}
+.globe[data-sphere='true'] .world-stage {
+  transform: translateY(var(--globe-offset));
+}
+.world-stage canvas {
+  /* Expand the cutout with the camera on the way to the planar map. */
+  --edge: calc(var(--diameter) * 0.5 + var(--expansion, 0px));
+  mask-image: radial-gradient(
+    circle,
+    black var(--edge),
+    transparent calc(var(--edge) + 0.09 * var(--diameter))
+  );
+}
+.solar-clock,
+.planet-title,
+.planet-title strong,
+.planet-state,
+.planet-state span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.solar-clock,
+.planet-info {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+.solar-clock {
+  top: clamp(22px, 3vw, 42px);
+  color: #b1cce1;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.solar-clock span {
+  min-width: 142px;
+  padding-inline: 18px;
+}
+.solar-clock span + span {
+  border-left: 1px solid #99def040;
+  min-width: max(186px, 11em);
+}
+.solar-clock b {
+  display: block;
+  color: #92ffe2;
+  font:
+    600 clamp(21px, 2vw, 29px)/1.1 ui-monospace,
+    Menlo,
+    monospace;
+  margin-top: 6px;
+  letter-spacing: 0;
+}
+.solar-clock span + span b {
+  color: #edfaff;
+}
+.planet-info {
+  bottom: var(--footer);
+  height: var(--planet-info-height);
+  width: 100%;
+}
+.planet-info:not([inert]) button {
+  pointer-events: auto;
+}
+.planet-info[inert] {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planet-info[inert] {
+    transition:
+      opacity 520ms ease-in 80ms,
+      visibility 0s 600ms;
+  }
+  .globe[data-sphere='false'] .world-navigation {
+    animation: map-controls-in 720ms ease-out both;
+  }
+}
+@keyframes map-controls-in {
+  0%,
+  81% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  82% {
+    opacity: 0;
+    visibility: visible;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.planet-title {
+  gap: 14px;
+}
+.planet-title button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.planet-title button svg {
+  width: 22px;
+  height: 22px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .world-navigation button:hover:enabled,
+  .planet-title button:hover:enabled {
+    background-color: #13536a;
+    border-color: #86eee69c;
+  }
+}
+.planet-title strong {
+  min-width: clamp(220px, 23vw, 320px);
+  font-size: clamp(23px, 2.1vw, 34px);
+  gap: 11px;
+  line-height: 1.2;
+}
+.planet-title img {
+  width: 1.17em;
+  height: 1.17em;
+}
+.planet-state {
+  height: 24px;
+  margin: 9px auto 19px;
+  gap: 18px;
+  color: #c9deef;
+  font-size: 15px;
+  font-weight: 500;
+}
+.planet-state span {
+  gap: 5px;
+}
+.planet-state .spring {
+  color: #8ff3ce;
+}
+.planet-state .summer,
+.planet-state .day {
+  color: #ffdb8d;
+}
+.planet-state .autumn {
+  color: #ffa777;
+}
+.planet-state .winter,
+.planet-state .night {
+  color: #b8caff;
+}
+.planet-action {
+  margin: auto;
+  height: 48px;
+  min-width: 202px;
+  font-size: 16px;
+  font-weight: 720;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-stage {
+    transition: transform 0.55s ease;
+  }
+  .planet-title strong {
+    animation: planet-in 0.22s ease-out;
+  }
+}
+@keyframes planet-in {
+  from {
+    opacity: 0.75;
+  }
+}
+@media (max-width: 740px) {
+  .solar-clock {
+    top: 84px;
+    font-size: 12px;
+  }
+  .solar-clock span {
+    min-width: 114px;
+    padding-inline: 10px;
+  }
+  .solar-clock span + span {
+    min-width: 158px;
+  }
+  .planet-title {
+    gap: 6px;
+  }
+  .planet-title strong {
+    min-width: min(57vw, 220px);
+    font-size: clamp(17px, 5vw, 23px);
+    gap: 7px;
+  }
+  .planet-state {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .globe {
+    --globe-margin: 166px;
+    --globe-offset: -18px;
+  }
+}
+@media (max-width: 740px), (max-height: 600px) and (max-width: 960px) {
+  .globe[data-sphere='true'] .world-navigation {
+    bottom: calc(var(--footer) + var(--planet-info-height) + 24px);
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .globe[data-sphere='true'] .world-bearing {
+    width: 46px;
+    height: 46px;
+    display: flex;
+  }
+  .globe[data-sphere='true'] .world-bearing span {
+    flex: none;
+    scale: 0.68;
+  }
+}
+@media (max-height: 600px) {
+  .globe {
+    --footer: max(8px, env(safe-area-inset-bottom));
+    --planet-info-height: 108px;
+  }
+  .globe[data-sphere='true'] + header {
+    padding: 10px 12px;
+  }
+  .globe[data-sphere='true'] + header .brand {
+    width: 130px;
+  }
+  .solar-clock {
+    top: 12px;
+    font-size: 11px;
+  }
+  .solar-clock b {
+    font-size: 17px;
+    margin-top: 3px;
+  }
+  .planet-title strong {
+    font-size: 18px;
+  }
+  .planet-state {
+    margin: 0 auto 4px;
+    font-size: 12px;
+    height: 20px;
+  }
+  .planet-action {
+    height: 38px;
+    font-size: 14px;
+  }
+  .globe {
+    --globe-margin: 99px;
+    --globe-offset: -28px;
+  }
+}
+@media (max-height: 600px) and (min-width: 551px) {
+  .globe[data-sphere='true'] .world-navigation {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 600px) and (max-width: 550px) {
+  .solar-clock {
+    top: 58px;
+  }
+  .globe {
+    --globe-margin: 128px;
+    --globe-offset: 0px;
+  }
+}
+
+.globe[data-sphere='false'] .solar-clock {
+  background: #082839df;
+  padding: 7px;
+  border-radius: 18px;
+  font-size: 11px;
+}
+.globe[data-sphere='false'] .solar-clock b {
+  font-size: 16px;
+  margin-top: 2px;
+}
+@media (max-width: 740px) {
+  .globe[data-sphere='false'] .solar-clock {
+    top: 68px;
+  }
+  .globe[data-sphere='false'] .solar-clock span {
+    min-width: 0;
+  }
+}
+
+/* Keep the painted horizon and the 3D lens on the same measured circle. */
+.world-dawn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 40% 0%, #97faff 0%, #297ddd80 4%, transparent 28%),
+    radial-gradient(circle at 50% 66%, #030918 36%, #05142b 60%, #0a3268 77%, #50dbff 84%);
+  box-shadow:
+    inset 0 2px 2px #cbffff,
+    inset 0 7px 24px #3cb6ff9e,
+    0 -3px 6px #8bf5ff,
+    0 -12px 38px #149affb5,
+    0 -24px 100px #196bea66;
+}
+.world-dawn::before,
+.world-dawn::after,
+.world-dawn i {
+  content: '';
+  position: absolute;
+  left: 40%;
+  top: 1%;
+  translate: -50% -50%;
+}
+.world-dawn::before {
+  width: 86%;
+  height: 44%;
+  background: radial-gradient(
+    ellipse,
+    #edffff 0%,
+    #87e9ff99 6%,
+    #42baff66 15%,
+    #286fff22 42%,
+    transparent 70%
+  );
+}
+.world-dawn::after {
+  width: 123%;
+  height: 1.6%;
+  background: radial-gradient(ellipse, #fff 1%, #bffaffcc 9%, #53baff55 30%, transparent 70%);
+}
+.world-dawn i {
+  width: 33%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff 1%, #bffaff 4%, #58d5ff66 13%, transparent 58%);
+}
+.globe[data-arrival='loading'] canvas,
+.globe[data-arrival='error'] canvas {
+  opacity: 0;
+  pointer-events: none;
+}
+.globe[data-arrival='ready'] .world-dawn,
+.globe[data-arrival='error'] .world-dawn {
+  visibility: hidden;
+}
+.globe[data-arrival='error'] .loading {
+  z-index: 4;
+  color: #e4f5ff;
+  background: #092038;
+}
+.globe[data-arrival='error'] .loading button {
+  color: #032a38;
+  background: #95f6df;
+}
+.planet-state span:nth-child(n + 3) {
+  min-width: 4.8em;
+  min-height: 18px;
+}
+.planet-state:lang(en) span:nth-child(3) {
+  min-width: 6em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .globe[data-arrival='loading'] .world-dawn::before,
+  .globe[data-arrival='loading'] .world-dawn i {
+    animation: horizon-breathe 2.4s ease-in-out infinite;
+  }
+  .globe[data-arrival='loading'] .world-stage {
+    translate: 0 calc(var(--diameter) * 0.1);
+    scale: 0.96;
+  }
+  .globe[data-arrival='rising'] .world-stage {
+    animation: globe-rise 0.7s cubic-bezier(0.16, 0.78, 0.22, 1) both;
+  }
+  .globe[data-arrival='rising'] canvas {
+    animation: globe-reveal 0.7s ease-out both;
+  }
+  .globe[data-arrival='loading'] .world-dawn,
+  .globe[data-arrival='rising'] .world-dawn {
+    mask-image: linear-gradient(black 67%, transparent 98%);
+    mask-clip: no-clip;
+    mask-repeat: no-repeat;
+    mask-size: 200% 150%;
+    mask-position: center bottom;
+  }
+  .globe[data-arrival='rising'] .world-dawn {
+    animation: horizon-release 0.7s ease-out both;
+  }
+  .globe[data-arrival='rising'] .world-dawn::after {
+    animation: horizon-ray 0.7s ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe[data-arrival='rising'] .world-dawn {
+    visibility: hidden;
+  }
+}
+@keyframes horizon-breathe {
+  0%,
+  100% {
+    opacity: 0.64;
+    scale: 0.9;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.12;
+  }
+}
+@keyframes globe-rise {
+  from {
+    translate: 0 calc(var(--diameter) * 0.1);
+    scale: 0.96;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes globe-reveal {
+  from {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes horizon-release {
+  0% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.88;
+    filter: brightness(1.6);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes horizon-ray {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.55 1.6;
+  }
+  100% {
+    scale: 1.9 0.1;
+    opacity: 0;
+  }
 }

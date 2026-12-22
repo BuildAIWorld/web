@@ -3,3 +3,5 @@
 Bind Babylon.js instances, animations, textures and shaders. See [scene composition](https://github.com/BuildAIWorld/assets/blob/main/system/scenes/README.md) and [shader sources](https://github.com/BuildAIWorld/assets/blob/main/system/effects/README.md). Keep private homes and personal furniture designs out of this directory.
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
+
+The globe adapter places the shared coast rings in a 2048 × 1024 mipmapped texture using [scene anchors](../../app/sceneGlobe.ts). The lens receives the CSS diameter of the [loading horizon](../../features/world/atlas.css) on resize. It reports the first completed globe draw once through the mesh after-render observer. Material compilation errors reach the same home view through the failure callback. The texture is illustrative and contains no hidden plot data.

@@ -1,3 +1,5 @@
+@import './controls.css';
+
 :root {
   font-family:
     Inter,
@@ -115,11 +117,13 @@ button {
     background 0.17s,
     transform 0.15s;
 }
-button:hover {
-  background: #e1efef;
+@media (hover: hover) and (pointer: fine) {
+  button:hover:where(:enabled:not(.ui-primary)) {
+    background: #e1efef;
+  }
 }
-button:active {
-  transform: scale(0.96);
+button:active:where(:enabled:not(.ui-button)) {
+  filter: brightness(0.94);
 }
 button:disabled {
   opacity: 0.65;
@@ -137,8 +141,10 @@ svg {
   background: var(--dark);
   color: white;
 }
-.dark:hover {
-  background: #215565;
+@media (hover: hover) and (pointer: fine) {
+  .dark:hover:enabled {
+    background: #215565;
+  }
 }
 .language {
   position: relative;
@@ -152,11 +158,10 @@ svg {
   font-weight: 600;
   border-radius: 13px;
 }
-.language:hover {
-  background: #eef6f6;
-}
-.language:focus-within {
-  outline: 3px solid #db7300;
+@media (hover: hover) and (pointer: fine) {
+  .language:hover {
+    background-color: #eef6f6;
+  }
 }
 .language svg:last-of-type {
   width: 14px;
@@ -225,8 +230,10 @@ h1 {
   padding: 0 8px;
   font-size: 13px;
 }
-.ghost:hover {
-  background: #ffffff75;
+@media (hover: hover) and (pointer: fine) {
+  .ghost:hover:enabled {
+    background: #ffffff75;
+  }
 }
 .meta {
   font-size: 13px;
@@ -368,13 +375,6 @@ p {
   line-height: 1.8;
   color: #44616a;
 }
-.option {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-height: 42px;
-  height: auto;
-}
-.option,
 .done {
   width: 100%;
   margin-top: 16px;

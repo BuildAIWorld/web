@@ -1,3 +1,4 @@
+import { Button, OptionButton } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
 import { ArrowLeft, MapPin, RefreshCw, Wallet } from 'lucide-react'
@@ -42,22 +43,22 @@ export function LandPanel({
         {land.error ? (
           <>
             <p role="alert">{t.error}</p>
-            <button className="dark option" onClick={land.refresh}>
+            <OptionButton className="dark" onClick={land.refresh}>
               {common.refresh}
-            </button>
+            </OptionButton>
           </>
         ) : (
           <p role="status">{t.loading}</p>
         )}
-        <button
-          className="ghost option"
+        <OptionButton
+          className="ghost"
           onClick={() => {
             game.navigate('/vara')
             close()
           }}
         >
           {common.continent}
-        </button>
+        </OptionButton>
       </>
     )
   function locate(id: string) {
@@ -141,12 +142,12 @@ export function LandPanel({
       </div>
       {!offer && (
         <div className="land-tools">
-          <button className="option" disabled={busy} onClick={() => show('mine')}>
+          <OptionButton disabled={busy} onClick={() => show('mine')}>
             {t.mine}
-          </button>
-          <button className="option" disabled={busy} onClick={() => gather('')}>
+          </OptionButton>
+          <OptionButton disabled={busy} onClick={() => gather('')}>
             {t.gather}
-          </button>
+          </OptionButton>
         </div>
       )}
       {pending ? (
@@ -169,7 +170,7 @@ export function LandPanel({
                 </p>
                 <div className="cells">
                   {world.frontier.map((c) => (
-                    <button
+                    <Button
                       key={key(c)}
                       aria-pressed={selection.includes(key(c))}
                       disabled={
@@ -178,7 +179,7 @@ export function LandPanel({
                       onClick={() => toggle(key(c))}
                     >
                       {key(c)}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </>
@@ -209,8 +210,7 @@ export function LandPanel({
             {phase === 'failed' ? (
               <>
                 <p role="alert">{t.error}</p>
-                <button
-                  className="option"
+                <OptionButton
                   onClick={() => {
                     stage(undefined)
                     land.refresh()
@@ -218,27 +218,27 @@ export function LandPanel({
                 >
                   <RefreshCw />
                   {common.refresh}
-                </button>
+                </OptionButton>
               </>
             ) : !offer ? (
-              <button className="option dark" disabled={busy || !selected.length} onClick={review}>
+              <OptionButton className="dark" disabled={busy || !selected.length} onClick={review}>
                 {t.review}
-              </button>
+              </OptionButton>
             ) : !offer.canPay ? (
               <p role="alert">{t.low}</p>
             ) : wallet.connection ? (
-              <button className="option dark" disabled={busy} onClick={sign}>
+              <OptionButton className="dark" disabled={busy} onClick={sign}>
                 <Wallet />
                 {t.sign}
-              </button>
+              </OptionButton>
             ) : (
               <Reconnect {...{ wallet, locale }} />
             )}
             {offer && (
-              <button className="ghost option" disabled={busy} onClick={() => setQuote(undefined)}>
+              <OptionButton className="ghost" disabled={busy} onClick={() => setQuote(undefined)}>
                 <ArrowLeft />
                 {copy[locale].edit}
-              </button>
+              </OptionButton>
             )}
           </>
         )
@@ -293,8 +293,8 @@ export function LandPanel({
         </details>
       )}
       {!offer && (
-        <button
-          className="ghost option"
+        <OptionButton
+          className="ghost"
           disabled={busy}
           onClick={() => {
             game.navigate('/vara')
@@ -302,7 +302,7 @@ export function LandPanel({
           }}
         >
           {common.continent}
-        </button>
+        </OptionButton>
       )}
     </div>
   )

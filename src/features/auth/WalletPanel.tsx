@@ -1,3 +1,4 @@
+import { OptionButton } from '../../ui/controls'
 import { walletName } from './session'
 import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
@@ -35,50 +36,45 @@ export function WalletPanel({
         <>
           <code>{account.address}</code>
           <p>{online ? t.proof + ' ' + t.loginDuration : t.retryWallet}</p>
-          <button className="dark option" disabled={busy || !online} onClick={login}>
+          <OptionButton className="dark" disabled={busy || !online} onClick={login}>
             <ShieldCheck />
             {busy ? t.signing : t.signIn}
-          </button>
-          <button className="ghost option" disabled={busy} onClick={clear}>
+          </OptionButton>
+          <OptionButton className="ghost" disabled={busy} onClick={clear}>
             {t.changeAccount}
-          </button>
+          </OptionButton>
         </>
       ) : !online ? (
         <p>{t.retryWallet}</p>
       ) : connection ? (
         <>
           {connection.accounts.map((a) => (
-            <button className="option" key={a.address} onClick={() => select(a)}>
+            <OptionButton key={a.address} onClick={() => select(a)}>
               {a.name} {a.address.slice(0, 8)}…{a.address.slice(-6)}
               <ChevronRight />
-            </button>
+            </OptionButton>
           ))}
-          <button className="ghost option" onClick={clear}>
+          <OptionButton className="ghost" onClick={clear}>
             {t.disconnect}
-          </button>
+          </OptionButton>
         </>
       ) : names.length ? (
         <>
           <p>{t.privacy}</p>
           {names.map((name) => (
-            <button
-              className="option"
-              key={walletName(name)}
-              disabled={busy}
-              onClick={() => choose(name)}
-            >
+            <OptionButton key={walletName(name)} disabled={busy} onClick={() => choose(name)}>
               {walletName(name)}
               <ChevronRight />
-            </button>
+            </OptionButton>
           ))}
         </>
       ) : (
         <p>{t.noWallet}</p>
       )}
       {!account && !connection && (
-        <button className="option ghost" onClick={close}>
+        <OptionButton className="ghost" onClick={close}>
           {u.explore}
-        </button>
+        </OptionButton>
       )}
       {error && <p role="alert">{t[error]}</p>}
     </>

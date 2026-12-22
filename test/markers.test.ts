@@ -46,3 +46,10 @@ test('offscreen anchors disappear and near-edge labels flip back into view', () 
   assert.equal(markers[0]?.id, 'Vara')
   assert.equal(markers[0]?.right, false)
 })
+
+test('portrait landmarks leave room for the clock and compass', () => {
+  const points = { Vara: { x: 230, y: 437 }, BSC: { x: 330, y: 198 }, Ethereum: { x: 112, y: 666 } }
+  const labels = placeMarkers(points, 390, 844, true)
+  assert.equal(labels.length, 3)
+  for (const marker of labels) assert.ok(marker.bottom <= 746 && marker.bottom >= 146)
+})

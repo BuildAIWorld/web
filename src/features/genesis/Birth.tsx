@@ -1,3 +1,4 @@
+import { Button, Checkbox, Input, OptionButton, Select } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -143,7 +144,7 @@ function Gallery({
       ) : (
         <div className="model-grid" aria-busy={!sheet}>
           {Array.from({ length: 24 }, (_, i) => (
-            <button
+            <Button
               key={i}
               aria-pressed={model === i + 1}
               aria-label={birthCopy[locale].model + ' ' + (i + 1)}
@@ -152,7 +153,7 @@ function Gallery({
               <span style={sheet ? sprite(sheet, i) : undefined} />
               <small>{String(i + 1).padStart(2, '0')}</small>
               {model === i + 1 && <Check size={14} />}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -360,7 +361,7 @@ export function Birth({
         dismiss()
       }}
     >
-      <button
+      <Button
         className="birth-close"
         type="button"
         onClick={dismiss}
@@ -368,7 +369,7 @@ export function Birth({
         aria-label={t.close}
       >
         <X size={18} />
-      </button>
+      </Button>
       {gallery && (
         <Gallery
           model={model}
@@ -386,32 +387,32 @@ export function Birth({
           {stage !== 'idle' && <div className="birth-beam" aria-hidden="true" />}
           <div className="birth-rotate">
             {!person && !pending && !reviewing && (
-              <button
+              <Button
                 disabled={pending}
                 aria-label="Previous"
                 onClick={() => update({ model: ((model + 22) % 24) + 1 })}
               >
                 <ChevronLeft />
-              </button>
+              </Button>
             )}
             <b>
               {b.model}　{String(model).padStart(2, '0')} <em>/ 24</em>
             </b>
             {!person && !pending && !reviewing && (
-              <button
+              <Button
                 disabled={pending}
                 aria-label="Next"
                 onClick={() => update({ model: (model % 24) + 1 })}
               >
                 <ChevronRight />
-              </button>
+              </Button>
             )}
           </div>
           {!person && !pending && !reviewing ? (
-            <button className="gallery-open" onClick={() => book(true)}>
+            <Button className="gallery-open" onClick={() => book(true)}>
               <LayoutGrid size={15} />
               {c.gallery}
-            </button>
+            </Button>
           ) : (
             <span>{b.drag}</span>
           )}
@@ -468,8 +469,7 @@ export function Birth({
               <small>{b.note}</small>
               {review.canPay ? (
                 <label className="birth-consent">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     required
                     checked={acceptedQuote === review.nonce}
                     onChange={(e) => accept(e.target.checked ? review.nonce : undefined)}
@@ -480,21 +480,21 @@ export function Birth({
                 <span role="alert">{l.low}</span>
               )}
               <div>
-                <button onClick={() => offer(undefined)}>{c.edit}</button>
-                <button
+                <Button onClick={() => offer(undefined)}>{c.edit}</Button>
+                <Button
                   className="wild-go"
                   disabled={offline || (review.canPay && acceptedQuote !== review.nonce)}
                   onClick={() => void register()}
                 >
                   {review.canPay ? b.sign : c.retry}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <fieldset disabled={pending}>
               <label>
                 {b.place}
-                <select
+                <Select
                   value={allowed ? tile : ''}
                   onChange={(e) => update({ tile: Number(e.target.value) })}
                 >
@@ -508,11 +508,11 @@ export function Birth({
                       X {p.x}　Z {p.z}　 ·　{l.ground}　#{p.id}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label>
                 {b.name}
-                <input
+                <Input
                   autoComplete="off"
                   placeholder={b.hint}
                   value={name}
@@ -522,9 +522,14 @@ export function Birth({
               </label>
               <div className="birth-gender" role="group" aria-label={b.gender}>
                 {b.options.map((v, i) => (
-                  <button key={v} aria-pressed={i === gender} onClick={() => update({ gender: i })}>
+                  <OptionButton
+                    inline
+                    key={v}
+                    aria-pressed={i === gender}
+                    onClick={() => update({ gender: i })}
+                  >
                     {v}
-                  </button>
+                  </OptionButton>
                 ))}
               </div>
               {name && !validBirth(draft) && <small role="alert">{c.invalidName}</small>}
@@ -537,7 +542,7 @@ export function Birth({
               {wallet.player && !wallet.connection ? (
                 <Reconnect {...{ wallet, locale }} />
               ) : (
-                <button
+                <Button
                   className="wild-go"
                   disabled={offline || !allowed || !!(s.owner && !validBirth(draft))}
                   onClick={() => void register()}
@@ -550,7 +555,7 @@ export function Birth({
                         ? t.signIn
                         : t.connect
                       : c.review}
-                </button>
+                </Button>
               )}
             </fieldset>
           )}

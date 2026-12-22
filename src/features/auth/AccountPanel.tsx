@@ -1,3 +1,4 @@
+import { OptionButton } from '../../ui/controls'
 import { Panorama } from '@myaiworld/assets/interface.js'
 import { WalletStatus } from './WalletStatus'
 import { useState } from 'react'
@@ -224,10 +225,10 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
                 ) : (
                   <>
                     <p>{u.noBook}</p>
-                    <button className="option dark" onClick={() => apply(country.id)}>
+                    <OptionButton className="dark" onClick={() => apply(country.id)}>
                       <BookUser />
                       {a.apply} · {country.price} {country.nativeSymbol}
-                    </button>
+                    </OptionButton>
                   </>
                 )}
                 <button className="account-row" onClick={() => game.navigate('/vara')}>

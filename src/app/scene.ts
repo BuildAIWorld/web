@@ -48,4 +48,25 @@ export type MountWorld = (
   canvas: HTMLCanvasElement,
   positionLabels: (points: RegionPoints, width: number, height: number, portrait: boolean) => void,
   enter: () => void,
+  navigation?: WorldNavigation,
 ) => () => void
+
+export type WorldSky = {
+  height: number
+  hourAngle: number
+  declination: number
+  clouds: [number, number, number, number]
+  daylight: number
+  local: number
+  season: 'spring' | 'summer' | 'autumn' | 'winter'
+}
+export type WorldNavigation = {
+  diameter: () => number
+  firstFrame: () => void
+  failed: () => void
+  toggle: () => void
+  orient: () => void
+  sky?: WorldSky
+  step: (direction: number) => void
+  changed: (globe: boolean, north: number, focus?: Region) => void
+}

@@ -1,3 +1,4 @@
+import { OptionButton } from './controls'
 import { useEffect, useRef, useState } from 'react'
 import { Wallet, X, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
@@ -203,12 +204,12 @@ export function App({ game }: { game: Game }) {
               <p>{land.active ? t.instructions : a.tip}</p>
               <p>{labels.inspect}</p>
               {land.active && <p>{labels.note}</p>}
-              <button
-                className="dark option"
+              <OptionButton
+                className="dark"
                 onClick={() => (land.active ? show('review') : apply(route.country))}
               >
                 {land.active ? t.select : a.apply}
-              </button>
+              </OptionButton>
             </>
           )}
           {panel === 'wallet' && wallet.player && !route.country && (

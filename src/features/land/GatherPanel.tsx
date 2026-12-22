@@ -1,3 +1,4 @@
+import { Input, OptionButton, Select } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
 import { ArrowLeft, Wallet } from 'lucide-react'
@@ -88,7 +89,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
             <>
               <label>
                 {t.survey}
-                <select
+                <Select
                   value={selected}
                   disabled={busy || !!offer}
                   onChange={(e) => {
@@ -107,7 +108,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                       {key(p)} · {title(p)} · {t.wood} {p.wood} / {t.ore} {p.ore}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               {site && (
                 <>
@@ -131,14 +132,15 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                           if (!resource && (!mine || (a === 'close' && site.share === null)))
                             return null
                           return (
-                            <button
+                            <OptionButton
+                              inline
                               key={a}
                               disabled={busy || (resource && !site[a])}
                               aria-pressed={action === a}
                               onClick={() => change(a, site)}
                             >
                               {label(a)}
-                            </button>
+                            </OptionButton>
                           )
                         })}
                       </div>
@@ -150,7 +152,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                       {action !== 'close' && max > 0 && (
                         <label>
                           {collecting ? t.amount + ' (1–' + max + ')' : t.share + ' (0–99%)'}
-                          <input
+                          <Input
                             type="number"
                             min={collecting ? 1 : 0}
                             max={max}
@@ -165,13 +167,13 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                         </label>
                       )}
                       {max > 0 && (
-                        <button
-                          className="option dark"
+                        <OptionButton
+                          className="dark"
                           disabled={busy || !valid || !Number.isInteger(n)}
                           onClick={review}
                         >
                           {t.reviewAction}
-                        </button>
+                        </OptionButton>
                       )}
                     </>
                   )}
@@ -200,10 +202,10 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                         ) : !offer.quote.canPay ? (
                           <p role="alert">{t.low}</p>
                         ) : wallet.connection ? (
-                          <button className="option dark" onClick={submit}>
+                          <OptionButton className="dark" onClick={submit}>
                             <Wallet />
                             {t.confirm}
-                          </button>
+                          </OptionButton>
                         ) : (
                           <Reconnect {...{ wallet, locale }} />
                         ))}
@@ -220,14 +222,14 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
           {phase === 'failed' ? t.error : phase === 'signing' ? common.signing : t[phase]}
         </p>
       )}
-      <button
-        className="option ghost"
+      <OptionButton
+        className="ghost"
         disabled={busy}
         onClick={() => (offer ? setOffer(undefined) : back())}
       >
         <ArrowLeft />
         {offer ? copy[locale].edit : t.live}
-      </button>
+      </OptionButton>
     </div>
   )
 }

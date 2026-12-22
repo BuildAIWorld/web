@@ -2,6 +2,7 @@ import { replacement } from '../app/sceneResources.js'
 import { drawStructure } from './structure'
 import { Geometry } from './geometry'
 import { sail, crossSea, terrain, cottage, drawCottage } from '@myaiworld/assets/models.js'
+import { globe } from './official/globe'
 import { frontierMist } from './official/mist'
 import { life } from './official/life'
 import '@babylonjs/core/Meshes/instancedMesh'
@@ -13,6 +14,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import { regions as continentIds } from '../app/sceneGlobe'
 import { worldControls } from './worldControls'
 import { tide } from './official/tide'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
@@ -27,7 +29,7 @@ import type { MountWorld, Region } from '../app/scene'
 import { watchCottage } from './cottage'
 import type { Blueprint } from '@myaiworld/game-core'
 
-export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
+export const mountWorld: MountWorld = (canvas, positionLabels, enter, navigation) => {
   const engine = new Engine(canvas, true)
   engine.setHardwareScalingLevel(1 / Math.min(devicePixelRatio, 2))
   const scene = new Scene(engine)
@@ -83,7 +85,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     return mesh
   }
   const placements: [number, number, number, number][] = []
-  for (const id of ['Vara', 'Ethereum', 'BSC'] as const)
+  for (const id of continentIds)
     build(
       terrain(new Geometry(), id, drawStructure, (...point) => placements.push(point)),
       id,
@@ -128,6 +130,17 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   const mist = frontierMist(scene)
   const frame = new Vector4()
   const controls = worldControls(canvas, hit, enter)
+  const planet = globe(scene, navigation)
+  if (navigation) controls.toggle()
+  let lastFocus: Region | undefined
+  let blend = navigation ? 1 : 0,
+    lastBearing = NaN,
+    globeMode = false
+  if (navigation) {
+    navigation.step = controls.step
+    navigation.toggle = controls.toggle
+    navigation.orient = controls.orient
+  }
   let radiusX = 1,
     radiusY = 1
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -136,9 +149,13 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     width = 1,
     height = 1
   let previousView: [number, number, number] | undefined
+  let diameter = 0,
+    lastAlpha = NaN
   function layout() {
     previousView = undefined
+    lastAlpha = NaN
     engine.resize()
+    diameter = navigation?.diameter() || Math.min(canvas.clientWidth, canvas.clientHeight) * 0.74
     const aspect = canvas.clientWidth / canvas.clientHeight
     portrait = aspect < 0.9
     width = portrait ? Math.max(7.85, 12 * aspect) : Math.max(14.45, 7.9 * aspect)
@@ -160,6 +177,7 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
   const resize = new ResizeObserver(layout)
   resize.observe(canvas)
   function hit(e: PointerEvent): Region | undefined {
+    if (blend > 0.05) return
     const box = canvas.getBoundingClientRect()
     const x =
       camera.orthoLeft! +
@@ -179,6 +197,49 @@ export const mountWorld: MountWorld = (canvas, positionLabels, enter) => {
     const progress = motion.matches ? 1 : Math.min(t / 1.85, 1)
     const distance = 1 + 1.15 * (1 - progress) ** 3 * (1 + 3 * progress)
     const { x, y, zoom } = controls.frame(engine.getDeltaTime() / 1000, motion.matches)
+    const spherical = zoom < 0.76
+    const goal = spherical ? 1 : 0
+    const delta = motion.matches ? 1 : Math.min(0.15, engine.getDeltaTime() / 720)
+    blend += Math.max(-delta, Math.min(delta, goal - blend))
+    const alpha = blend * blend * (3 - 2 * blend)
+    if (alpha !== lastAlpha) {
+      const expansion = (1 - alpha) ** 2 * Math.hypot(canvas.clientWidth, canvas.clientHeight)
+      canvas.style.setProperty('--expansion', expansion + 'px')
+      lastAlpha = alpha
+    }
+    const bearing = spherical ? 0 : portrait ? -90 : 0
+    const focus = spherical ? controls.focus() : 'Vara'
+    if (spherical !== globeMode || bearing !== lastBearing || focus !== lastFocus) {
+      navigation?.changed(spherical, bearing, focus)
+      lastFocus = focus
+      lastBearing = bearing
+      globeMode = spherical
+    }
+    const climate = navigation?.sky
+    planet(
+      alpha,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      diameter,
+      controls.orbit.yaw,
+      controls.orbit.pitch,
+      t,
+      climate,
+    )
+    if (climate) {
+      const elevation = climate.daylight / 2 - Math.abs(climate.local - 43200000)
+      const day = Math.max(0, Math.min(1, 0.5 + elevation / 7200000))
+      sky.intensity = 0.41 + 0.38 * day
+      sun.intensity = 0.08 + 0.49 * day
+      const east = -Math.sin(climate.hourAngle)
+      const north = Math.sin(climate.declination) - 0.57 * Math.cos(climate.hourAngle)
+      sun.position.set(30 * (portrait ? -north : east), 30, 30 * (portrait ? east : north))
+      sun.direction.copyFrom(sun.position).scaleInPlace(-1 / 30)
+    } else {
+      sky.intensity = 0.79
+      sun.intensity = 0.57
+    }
+    world.setEnabled(alpha < 1)
     const scale = distance / zoom
     camera.orthoLeft = width * (2 * x - scale)
     camera.orthoRight = width * (2 * x + scale)

@@ -1,5 +1,6 @@
 import './ui/viewport'
-import { lazy, Suspense } from 'react'
+import type { WorldSky } from './app/scene'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useRoute } from './app/useRoute'
 import { useLanguage } from './i18n/useLanguage'
@@ -30,7 +31,21 @@ function Loading() {
 
 function Home({ navigate }: Pick<ReturnType<typeof useRoute>, 'navigate'>) {
   const language = useLanguage()
-  return <WorldHome navigate={navigate} loadWorld={loadWorld} language={language} />
+  const [sky, show] = useState<WorldSky>()
+  useEffect(() => {
+    let live = true,
+      stop: (() => void) | undefined
+    void import('./features/world/homeSky')
+      .then(({ watchSky }) => {
+        if (live) stop = watchSky(show)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+      stop?.()
+    }
+  }, [])
+  return <WorldHome sky={sky} navigate={navigate} loadWorld={loadWorld} language={language} />
 }
 
 function Root() {

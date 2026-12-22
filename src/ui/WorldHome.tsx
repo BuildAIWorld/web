@@ -1,5 +1,5 @@
 import { WorldMap } from '../features/world/WorldMap'
-import type { MountWorld } from '../app/scene'
+import type { MountWorld, WorldSky } from '../app/scene'
 import type { Game } from '../app/useGame'
 import type { useLanguage } from '../i18n/useLanguage'
 import { Language } from './Language'
@@ -8,10 +8,12 @@ export function WorldHome({
   navigate,
   loadWorld,
   website,
+  sky,
   language,
 }: Pick<Game, 'navigate'> & {
   loadWorld: () => Promise<MountWorld>
   website?: string
+  sky?: WorldSky
   language: ReturnType<typeof useLanguage>
 }) {
   const brand = (
@@ -34,7 +36,7 @@ export function WorldHome({
   )
   return (
     <main>
-      <WorldMap navigate={navigate} loadWorld={loadWorld} locale={language.locale} />
+      <WorldMap sky={sky} navigate={navigate} loadWorld={loadWorld} locale={language.locale} />
       <header>
         {website ? (
           <a className="brand" href={website} referrerPolicy="no-referrer">

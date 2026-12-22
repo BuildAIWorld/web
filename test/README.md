@@ -31,3 +31,7 @@ Tree samples cover close, plot preview, distant and seasonal views. Terrain, mou
 [Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)
 
 [check-pages.mjs](check-pages.mjs) runs after the dedicated Pages build. It checks the base path, website link and absence of full client markers in the public output.
+
+[World controls](worldControls.test.ts) covers full rotation, interruption, reduced motion, closed-region gestures and map restoration. [Climate](climate.test.ts) also checks the overview height, sunrise, sunset, date rollover and seasonal inversion. Run both with npm test.
+
+Run `node --import tsx --test test/ripple.test.ts` from the web root for [ripple](ripple.test.ts) geometry, duration, cancellation and fallback cases. Check native submission and focus in a browser.

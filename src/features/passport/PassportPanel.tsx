@@ -1,3 +1,4 @@
+import { Button, Checkbox, Input, OptionButton } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, Pencil, Sun, Trees, Wallet } from 'lucide-react'
@@ -70,9 +71,7 @@ export function PassportPanel({
       ) : error ? (
         <>
           <p role="alert">{t[error]}</p>
-          <button className="option" onClick={refresh}>
-            {t.retry}
-          </button>
+          <OptionButton onClick={refresh}>{t.retry}</OptionButton>
         </>
       ) : !country ? (
         <>
@@ -80,7 +79,7 @@ export function PassportPanel({
           {countries.map((item) => {
             const Icon = item.id === 'aurora' ? Trees : Sun
             return (
-              <button
+              <Button
                 className={'country ' + item.id}
                 key={item.id}
                 onClick={() => {
@@ -97,7 +96,7 @@ export function PassportPanel({
                 </span>
                 <b>{item.passport ? t.issued : money(item.price, item.nativeSymbol)}</b>
                 <ChevronRight />
-              </button>
+              </Button>
             )
           })}
         </>
@@ -127,7 +126,7 @@ export function PassportPanel({
                 <legend>{t.avatar}</legend>
                 <div className="avatars">
                   {portraits.map(({ code, species }) => (
-                    <button
+                    <Button
                       type="button"
                       key={code}
                       aria-label={portraitNames[locale][species]}
@@ -135,12 +134,12 @@ export function PassportPanel({
                       onClick={() => setAvatar(code)}
                     >
                       <Portrait code={code} />
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <label>
                   {t.name}
-                  <input
+                  <Input
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -152,17 +151,12 @@ export function PassportPanel({
                   <small>
                     {count} / {messageLimit}
                   </small>
-                  <input value={bio} onChange={(e) => setBio(e.target.value)} autoComplete="off" />
+                  <Input value={bio} onChange={(e) => setBio(e.target.value)} autoComplete="off" />
                 </label>
                 {!valid && <p role="alert">{t.invalid.replace('{limit}', String(messageLimit))}</p>}
                 {!previous && <p className="issuance-hint">{t.identityHint}</p>}
                 <label className="consent">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={consent}
-                    onChange={(e) => agree(e.target.checked)}
-                  />
+                  <Checkbox required checked={consent} onChange={(e) => agree(e.target.checked)} />
                   {t.warning}
                 </label>
               </fieldset>
@@ -187,33 +181,33 @@ export function PassportPanel({
                 )}
               </dl>
               {!quote ? (
-                <button
+                <OptionButton
                   form="profile"
-                  className="dark option"
+                  className="dark"
                   disabled={!valid || !consent || !name.trim() || !!progress}
                 >
                   {t.review}
                   <ChevronRight />
-                </button>
+                </OptionButton>
               ) : !quote.canPay ? (
                 <p role="alert">{t.low}</p>
               ) : !connection ? (
                 <Reconnect {...{ wallet, locale }} />
               ) : (
-                <button
-                  className="dark option"
+                <OptionButton
+                  className="dark"
                   disabled={!!progress}
                   onClick={() => pay(connection)}
                 >
                   <Wallet />
                   {t.confirm}
-                </button>
+                </OptionButton>
               )}
               {quote && (
-                <button className="ghost option" disabled={!!progress} onClick={edit}>
+                <OptionButton className="ghost" disabled={!!progress} onClick={edit}>
                   <Pencil />
                   {t.edit}
-                </button>
+                </OptionButton>
               )}
             </>
           )}

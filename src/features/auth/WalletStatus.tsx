@@ -1,3 +1,4 @@
+import { OptionButton } from '../../ui/controls'
 import { Wallet, ShieldCheck, Unplug } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
 import { walletName } from './session'
@@ -33,16 +34,15 @@ export function Reconnect({ wallet, locale }: Props) {
         <p role="status">{t.reconnecting}</p>
       ) : wallet.names.length ? (
         wallet.names.map((name) => (
-          <button
+          <OptionButton
             disabled={wallet.busy}
             key={name}
             type="button"
-            className="option"
             onClick={() => void wallet.choose(name)}
           >
             <Wallet />
             {t.resumeWallet} · {walletName(name)}
-          </button>
+          </OptionButton>
         ))
       ) : (
         <p>{t.noWallet}</p>
