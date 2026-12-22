@@ -1,4 +1,5 @@
 import { MapToolbar, ActionBar } from '../../ui/layout'
+import { WorldStatus } from '../../ui/WorldStatus'
 import { CloseButton, IconButton } from '../../ui/controls'
 import type { Live, useGenesis } from './useGenesis'
 import { transferCopy } from './transferCopy'
@@ -42,6 +43,7 @@ import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
 
 type Props = {
+  mapReturn: HTMLDivElement | null
   create: React.RefObject<(() => void) | null>
   birthDraft: React.RefObject<Draft | undefined>
   game: Game
@@ -53,41 +55,51 @@ type Plot = GenesisSnapshot['plots'][number]
 export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis> }) {
   const { live, failed, retry } = props.world
   const { game, locale } = props
+  const checking = game.wallet.phase === 'checking' && !game.route.plot
+  if (live && !checking)
+    return (
+      <div className="wild">
+        {failed && (
+          <span className="birth-offline" role="alert">
+            {ceremony[locale].offline}
+          </span>
+        )}
+        <Board {...props} {...live} offline={failed} />
+      </div>
+    )
+
+  // The direct reader also reports failed while waiting for its first network status.
   const l = genesisCopy[locale]
   const t = messages[locale]
+  const retryLoad = {
+    label: l.retry,
+    run: () => {
+      retry()
+      game.reconnect()
+    },
+  }
+  if (!live && game.chain === null)
+    return (
+      <WorldStatus problem="network" title={l.networkDown} hint={l.resumeWorld} retry={retryLoad} />
+    )
+  if (!live && game.chain && failed)
+    return (
+      <WorldStatus
+        problem="data"
+        title={l.worldUnavailable}
+        hint={l.readingWorld}
+        retry={retryLoad}
+      />
+    )
   return (
-    <div className="wild">
-      {failed && live && (
-        <span className="birth-offline" role="alert">
-          {ceremony[locale].offline}
-        </span>
-      )}
-      {!live && (failed || game.chain === null) ? (
-        <div className="wild-error">
-          {l.offline}
-          <button
-            onClick={() => {
-              retry()
-              game.reconnect()
-            }}
-          >
-            {t.refresh}
-          </button>
-        </div>
-      ) : game.wallet.phase === 'checking' && !game.route.plot ? (
-        <div className="wild-error" role="status">
-          {t.checkingSession}
-        </div>
-      ) : live ? (
-        <Board {...props} {...live} offline={failed} />
-      ) : (
-        <div className="wild-error">{t.connecting}</div>
-      )}
-    </div>
+    <WorldStatus
+      title={checking ? t.checkingSession : game.chain ? t.loadingMap : t.connectingNetwork}
+    />
   )
 }
 
 function Board({
+  mapReturn,
   create,
   birthDraft,
   offline,
@@ -420,6 +432,7 @@ function Board({
           </div>
         )}
         <LandVisit
+          mapReturn={mapReturn}
           launch={launch}
           arrival={arrival === plot.id}
           key={plot.id + '-' + (s.person?.serial ?? 0)}

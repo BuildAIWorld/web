@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom'
+import { WorldStatus } from '../../ui/WorldStatus'
+import { guide } from './mapGuide'
 import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
 import { IconButton } from '../../ui/controls'
@@ -11,11 +14,6 @@ import {
   Pickaxe,
   Plus,
   Minus,
-  Compass,
-  ChevronRight,
-  ChevronUp,
-  ChevronLeft,
-  ChevronDown,
   Backpack,
 } from 'lucide-react'
 import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/wallet'
@@ -23,7 +21,7 @@ import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
-import { axes, surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
+import { surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
 import type { MountParcel } from '../../app/sceneParcel'
 import { genesisCopy, quoteNotice } from './copy'
 import './visit.css'
@@ -37,7 +35,6 @@ export const visitCopy = {
     help: 'Tap to walk · Drag to orbit · Select a tree or ore',
     move: 'WASD or tap to walk · Drag to look around',
     estate: 'Estate',
-    neighbors: 'Adjacent plots',
     needed: 'Materials needed',
   },
   'zh-Hans': {
@@ -48,7 +45,6 @@ export const visitCopy = {
     help: '点击移动 · 拖动旋转 · 点选树木或矿石',
     move: 'WASD 或点击移动 · 拖动环视',
     estate: '连片土地',
-    neighbors: '相邻地块',
     needed: '所需材料',
   },
   'zh-Hant': {
@@ -59,7 +55,6 @@ export const visitCopy = {
     help: '點擊移動 · 拖動旋轉 · 點選樹木或礦石',
     move: 'WASD 或點擊移動 · 拖動環視',
     estate: '連片土地',
-    neighbors: '相鄰地塊',
     needed: '所需材料',
   },
   ja: {
@@ -70,7 +65,6 @@ export const visitCopy = {
     help: 'タップで移動 · ドラッグで回転 · 木や鉱石を選択',
     move: 'WASD またはタップで移動 · ドラッグで見回す',
     estate: '連続した土地',
-    neighbors: '隣接区画',
     needed: '必要な素材',
   },
   ko: {
@@ -81,7 +75,6 @@ export const visitCopy = {
     help: '탭하여 이동 · 드래그하여 회전 · 나무나 광석 선택',
     move: 'WASD 또는 탭하여 이동 · 드래그하여 둘러보기',
     estate: '연결된 토지',
-    neighbors: '인접 토지',
     needed: '필요한 재료',
   },
 }
@@ -90,6 +83,7 @@ type Plot = GenesisSnapshot['plots'][number]
 type Order = 'buy' | 'prepare' | Resource
 type Offer = Awaited<ReturnType<GenesisClient['quote']>> & { action: Order }
 type Props = {
+  mapReturn: HTMLDivElement | null
   launch: React.ReactNode
   arrival: boolean
   loadParcel: Game['loadParcel']
@@ -104,6 +98,7 @@ type Props = {
   visit: (p: Site, walk: boolean) => void
 }
 export function LandVisit({
+  mapReturn,
   launch,
   arrival,
   locale,
@@ -126,7 +121,7 @@ export function LandVisit({
   const [quote, review] = useState<Offer>()
   const [busy, wait] = useState(false)
   const [notice, say] = useState('')
-  const [failed, fail] = useState(false)
+  const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
   useEffect(() => review(undefined), [client, s.protocol?.rules.version])
   const locked = busy || !!quote
   const { parcels, area } = useMemo(() => surroundings(s.plots, plot), [s.plots, plot])
@@ -154,9 +149,10 @@ export function LandVisit({
           arrival,
         )
         controls.current.view(live.current.walk)
+        setScene('ready')
       })
       .catch(() => {
-        if (!cancelled) fail(true)
+        if (!cancelled) setScene('failed')
       })
     return () => {
       cancelled = true
@@ -206,16 +202,29 @@ export function LandVisit({
   return (
     <section className="visit">
       <canvas ref={canvas} aria-label={l.plot + ' ' + key(plot)} />
+      {mapReturn &&
+        createPortal(
+          <IconButton
+            className="visit-back"
+            aria-label={t.continentMap}
+            title={t.continentMap}
+            onClick={exit}
+            disabled={busy}
+          >
+            <ArrowLeft aria-hidden="true" />
+            <span>{t.continentMap}</span>
+          </IconButton>,
+          mapReturn,
+        )}
+      {scene === 'loading' && <WorldStatus title={t.loadingTerrain} />}
       <div className="visit-tag">
-        <IconButton aria-label={l.map} onClick={exit} disabled={busy}>
-          <ArrowLeft />
-          {l.map}
-        </IconButton>
-        <div>
-          <small>VARA　/　16 × 16 m</small>
-          <h1>
-            {l.plot}　{plot.x}, {plot.z}
-          </h1>
+        <div className="plot-info">
+          <div className="plot-heading">
+            <h1>
+              {l.plot} <bdi>#{plot.id}</bdi>
+            </h1>
+            <small>16 × 16 m</small>
+          </div>
           <span>
             {terrain} · {l[state]} {plot.owner && shortAddress(plot.owner)}{' '}
             {plot.prepared && ' · ' + l.prepared}
@@ -225,29 +234,20 @@ export function LandVisit({
               {v.estate} · {area} m²
             </span>
           )}
+          <div className="plot-measurements">
+            <span>
+              {guide[locale].coords}
+              {locale.startsWith('zh') || locale === 'ja' ? '：' : ': '}
+              <bdi>
+                {plot.x}, {plot.z}
+              </bdi>
+            </span>
+          </div>
           <div className="visit-stock">
-            <TreePine /> {plot.wood} <Pickaxe /> {plot.ore}
+            <TreePine aria-label={l.wood} /> {plot.wood} <Pickaxe aria-label={l.ore} /> {plot.ore}
           </div>
         </div>
       </div>
-      <MapToolbar floating className="visit-nav" aria-label={v.neighbors}>
-        <Compass />
-        {axes.map(([dx, dz], i) => {
-          const p = parcels.find((q) => q.x === plot.x + dx && q.z === plot.z + dz)
-          const Icon = [ChevronUp, ChevronRight, ChevronDown, ChevronLeft][i]!
-          return (
-            <IconButton
-              aria-label={p ? l.plot + ' ' + key(p) : v.unknown}
-              key={i}
-              disabled={!p || locked}
-              title={p ? l.plot + ' ' + key(p) : v.unknown}
-              onClick={() => p && visit(p, walk)}
-            >
-              <Icon />
-            </IconButton>
-          )
-        })}
-      </MapToolbar>
       <MapToolbar floating aria-label={t.controls} className="visit-zoom">
         <IconButton aria-label={t.zoomIn} onClick={() => controls.current?.zoom(0.8)}>
           <Plus />
@@ -266,7 +266,7 @@ export function LandVisit({
           <Scan />
         </IconButton>
       </MapToolbar>
-      {failed && <div className="wild-error">{l.sceneError}</div>}
+      {scene === 'failed' && <div className="wild-error">{l.sceneError}</div>}
       <MapTray className="visit-bottom">
         {s.owner && (
           <div className="visit-bag">

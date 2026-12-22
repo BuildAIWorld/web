@@ -48,7 +48,7 @@ export function WalletSheet({ trigger, resident, closeLabel, close, children }: 
     <Sheet
       open
       dialogRef={ref}
-      className={resident ? 'wallet-dialog resident-dialog' : 'wallet-dialog'}
+      className={'ui-ocean wallet-dialog' + (resident ? ' resident-dialog' : '')}
       aria-labelledby="dialog-title"
       closeLabel={closeLabel}
       dismissOutside

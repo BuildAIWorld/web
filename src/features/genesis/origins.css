@@ -44,16 +44,8 @@ dialog.origin-dialog {
   width: min(808px, calc(100vw - 32px));
   max-width: none;
   max-height: calc(100dvh - 28px);
-  background: radial-gradient(ellipse at 10% 0, #154354a8, transparent 58%), #061d2efa;
-  color: #f3fbfe;
-  border: 1px solid #82e9dd52;
-  box-shadow:
-    0 22px 80px #0007,
-    inset 0 1px #cffff81a;
-  border-radius: 22px;
   padding: 0;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 .origin-dialog::backdrop {
   background: #020f1d85;
@@ -83,7 +75,7 @@ dialog.origin-dialog {
   margin-left: auto;
 }
 .origin-dialog p {
-  color: #b3cedb;
+  color: var(--ui-muted);
   font-size: 13px;
   line-height: 1.55;
   margin: 6px 0 17px;
@@ -133,8 +125,12 @@ dialog.origin-dialog {
   min-height: 74px;
   min-width: 0;
   padding: 12px 14px;
-  background: linear-gradient(115deg, #20506661, #10314794);
-  border: 1px solid #98d7eb20;
+  background: var(--ui-tint);
+  border: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: background-color var(--ui-quick);
   border-radius: 13px;
 }
 .origin-grid button[data-kind='peak'] {
@@ -143,10 +139,23 @@ dialog.origin-dialog {
 .origin-grid button[data-kind='grass'] {
   --tint: #ffda8f;
 }
-.origin-grid button:hover,
-.origin-grid button[aria-pressed='true'] {
-  background: #1a534f;
-  border-color: #6ae5cb;
+@media (hover: hover) and (pointer: fine) {
+  .wild .origin-grid button:hover {
+    background: #1c5060;
+  }
+}
+.wild .origin-grid button[aria-pressed='true'] {
+  background: var(--ui-active);
+  color: var(--ui-mint);
+}
+.wild .origin-grid button:focus-visible {
+  outline: 2px solid var(--ui-mint);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wild .origin-grid button {
+    transition: none;
+  }
 }
 .origin-name,
 .origin-coords {
@@ -160,6 +169,7 @@ dialog.origin-dialog {
   font-variant-numeric: tabular-nums;
 }
 .origin-name svg {
+  flex: none;
   color: var(--tint);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tint) 35%, transparent));
 }
@@ -172,15 +182,18 @@ dialog.origin-dialog {
   color: #c0dbea;
   justify-content: space-between;
   gap: 3px;
+  flex-wrap: wrap;
+}
+.origin-coords span {
   white-space: nowrap;
 }
 .origin-coords span:first-child {
   font: 500 11px system-ui;
-  color: #9abac7;
+  color: var(--ui-muted);
 }
 .origin-coords i {
   font-style: normal;
-  color: #78b4c8;
+  color: var(--ui-muted);
 }
 @media (max-width: 765px) {
   .origin-grid {

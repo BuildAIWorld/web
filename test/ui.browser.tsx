@@ -16,6 +16,11 @@ import '../src/features/auth/account.css'
 import { createRef, type ComponentProps } from 'react'
 import { WalletButton } from '../src/features/auth/WalletButton'
 import { WalletSheet } from '../src/features/auth/WalletSheet'
+import { OriginDialog } from '../src/features/genesis/OriginDialog'
+import { WorldStatus } from '../src/ui/WorldStatus'
+import { Wilderness } from '../src/features/genesis/Wilderness'
+import { genesisCopy } from '../src/features/genesis/copy'
+import '../src/features/genesis/ceremony.css'
 import { ResidentPanel } from '../src/features/genesis/ResidentPanel'
 
 const root = createRoot(document.getElementById('root')!)
@@ -64,7 +69,7 @@ function show(locale: Locale, phase: string, open = true) {
           open={open}
           dismissOutside
           onRequestClose={close}
-          className="wallet-dialog"
+          className="ui-ocean wallet-dialog"
           aria-labelledby="dialog-title"
           closeLabel={messages[locale].close}
         >
@@ -117,6 +122,8 @@ function reducedMotion() {
     )
     verify(getComputedStyle(get('button')).transitionDuration === '0s', 'button motion')
     verify(!get('.ui-wave span').getAnimations().length, 'ripple motion')
+    drawConnection('en', 'waiting')
+    verify(getComputedStyle(get('.world-signal svg')).animationName === 'none', 'connection motion')
   } finally {
     for (const [mediaList, query] of media) mediaList.mediaText = query
     window.matchMedia = match
@@ -338,7 +345,7 @@ async function verifyTransfer() {
       root.render(
         <Sheet
           open
-          className="wallet-dialog resident-dialog"
+          className="ui-ocean wallet-dialog resident-dialog"
           aria-label="Transfer"
           onRequestClose={() => {}}
         >
@@ -367,7 +374,7 @@ async function verifyTransfer() {
 }
 
 // Exercise the real resident layout without mounting a network balance reader.
-async function verifyWalletSheet() {
+async function verifyWalletSheet(manual = false) {
   const trigger = createRef<HTMLButtonElement>()
   const props = {
     player: { address: accounts[0]!.address, expiresAt: Date.now() + 60000 },
@@ -381,7 +388,7 @@ async function verifyWalletSheet() {
       root.render(
         <>
           <header style={{ justifyContent: 'end' }}>
-            <button ref={trigger} className="wallet">
+            <button ref={trigger} className="wallet" onClick={() => render(true)}>
               Wallet
             </button>
           </header>
@@ -423,7 +430,30 @@ async function verifyWalletSheet() {
   verify(dialog.scrollWidth <= dialog.clientWidth && rect.top >= 0, 'resident overflow')
   const body = dialog.textContent
   const background = getComputedStyle(dialog).backgroundImage
-  verify(background.includes('gradient') && !!get('.new-resident'), 'resident layout')
+  verifyOcean()
+  verify(
+    getComputedStyle(get('.new-resident')).borderWidth === '0px' &&
+      !!get('.new-resident .panorama') &&
+      !!get('.new-resident .ui-primary'),
+    'resident card',
+  )
+  const dismiss = get('.close').getBoundingClientRect()
+  const glyph = get('.close svg').getBoundingClientRect()
+  verify(
+    Math.abs(dismiss.left + dismiss.width / 2 - glyph.left - glyph.width / 2) < 1,
+    'wallet close icon centered',
+  )
+  const create = get('.new-resident .ui-primary')
+  const hasDarkInk = () =>
+    getComputedStyle(create).color === 'rgb(6, 53, 53)' &&
+    getComputedStyle(get('.new-resident .ui-primary svg')).color === getComputedStyle(create).color
+  verify(hasDarkInk(), 'resident action text and icon')
+  if (manual) return
+  create.click()
+  for (const wave of get('.new-resident .ui-wave > span').getAnimations()) {
+    wave.currentTime = Number(wave.effect!.getTiming().duration) / 2
+  }
+  verify(hasDarkInk(), 'resident action during ripple')
   get('.close').click()
   if (motion) {
     const exit = dialog.getAnimations()
@@ -465,6 +495,117 @@ async function verifyWalletSheet() {
   verify(!long.isConnected && exits === count + 1, 'immediate backdrop dismissal without motion')
 }
 
+function verifyOcean() {
+  const surface = getComputedStyle(get('dialog[open]'))
+  verify(
+    surface.borderWidth === '0px' && surface.backgroundImage.includes('radial-gradient'),
+    'borderless ocean surface',
+  )
+}
+
+function drawConnection(
+  locale: Locale,
+  state: 'offline' | 'waiting' | 'unavailable' | 'checking' | 'map',
+) {
+  let retries = 0,
+    reconnects = 0
+  const props = {
+    locale,
+    game: {
+      chain: state === 'waiting' ? undefined : state === 'offline' ? null : {},
+      route: {},
+      wallet: { phase: state === 'checking' ? 'checking' : 'guest' },
+      reconnect: () => reconnects++,
+    },
+    world: { failed: state !== 'checking' && state !== 'map', retry: () => retries++ },
+  } as unknown as ComponentProps<typeof Wilderness>
+  flushSync(() => root.render(<Wilderness {...props} />))
+  return () => retries === 1 && reconnects === 1
+}
+
+function verifyConnection() {
+  for (const locale of Object.keys(messages) as Locale[]) {
+    const l = genesisCopy[locale]
+    for (const state of ['waiting', 'checking', 'map', 'offline', 'unavailable'] as const) {
+      const retried = drawConnection(locale, state)
+      const label = {
+        offline: l.networkDown,
+        unavailable: l.worldUnavailable,
+        waiting: messages[locale].connectingNetwork,
+        map: messages[locale].loadingMap,
+        checking: messages[locale].checkingSession,
+      }[state]
+      const panel = get('.world-status')
+      verify(get('[role=status] h1').textContent === label, 'correct connection status')
+      verify(
+        panel.scrollWidth <= panel.clientWidth &&
+          get('.world-signal').getBoundingClientRect().top >= 54,
+        'connection layout ' + locale,
+      )
+      const button = panel.querySelector('button')
+      if (state === 'offline' || state === 'unavailable') {
+        verify(
+          !!button &&
+            button.offsetHeight >= 44 &&
+            button.getBoundingClientRect().bottom <= innerHeight,
+          'retry target',
+        )
+        button!.click()
+        verify(retried(), 'single retry')
+      } else {
+        verify(!button, 'no error while connecting')
+        verify(!!panel.querySelector('.world-signal .ui-busy'), 'Vara wait animation')
+      }
+    }
+    const title = messages[locale].loadingTerrain
+    flushSync(() => root.render(<WorldStatus title={title} />))
+    verify(
+      get('[role=status] h1').textContent === title &&
+        !!get('.world-signal').querySelector('.ui-busy') &&
+        !get('.world-status').querySelector('button'),
+      'terrain uses the same waiting view ' + locale,
+    )
+  }
+}
+
+function verifyOrigins() {
+  const centers = Array.from({ length: 12 }, (_, i) => 1024 + i)
+  for (const locale of Object.keys(messages) as Locale[]) {
+    flushSync(() =>
+      root.render(
+        <div className="wild">
+          <OriginDialog
+            locale={locale}
+            centers={centers}
+            current={centers[7]}
+            population={centers.map(() => 0)}
+            plots={new Map()}
+            help={false}
+            close={() => {}}
+            browse={() => {}}
+            jump={() => {}}
+          />
+        </div>,
+      ),
+    )
+    verifyOcean()
+    const card = get('.origin-grid [aria-pressed=true]')
+    verify(
+      getComputedStyle(card).borderWidth === '0px' &&
+        getComputedStyle(card).backgroundColor !==
+          getComputedStyle(get('.origin-grid button')).backgroundColor &&
+        card.querySelectorAll('.origin-name svg').length === 2,
+      'distinct selected origin',
+    )
+    verify(
+      Array.from(document.querySelectorAll<HTMLElement>('.origin-grid button')).every(
+        (b) => b.scrollWidth <= b.clientWidth + 1,
+      ),
+      'origin contents fit ' + locale,
+    )
+  }
+}
+
 function verifyHud() {
   const mobile = innerWidth <= 740 || (innerWidth <= 960 && innerHeight <= 480)
   const icons = new Set<string>()
@@ -478,12 +619,31 @@ function verifyHud() {
     flushSync(() =>
       root.render(
         <header className="game-hud">
-          <WalletButton wallet={wallet} locale="zh-Hans" expanded={false} onOpen={() => {}} />
+          <div className="network-wallet">
+            <button className="network">
+              <i className="live" />
+              <b>Vara DEV</b>
+              <span>#1,234,567</span>
+            </button>
+            <WalletButton wallet={wallet} locale="zh-Hans" expanded={false} onOpen={() => {}} />
+          </div>
         </header>,
       ),
     )
     const button = get('.wallet')
     button.getAnimations().forEach((a) => a.finish())
+    const net = get('.network').getBoundingClientRect()
+    const edge = button.getBoundingClientRect()
+    const hit = (x: number) =>
+      document.elementFromPoint(x, net.top + net.height / 2)?.closest('button')
+    verify(
+      net.right === edge.left &&
+        edge.width >= 44 &&
+        net.height >= 44 &&
+        hit(net.right - 1) === get('.network') &&
+        hit(edge.left + 1) === button,
+      'network wallet seam',
+    )
     icons.add(get('.wallet svg').innerHTML)
     colors.add(getComputedStyle(button).backgroundColor)
     verify(
@@ -504,6 +664,7 @@ function verifyHud() {
           open={open}
           onRequestClose={() => draw(false)}
           closeLabel="Close"
+          className={open ? 'ui-ocean' : undefined}
           aria-label="Network"
         >
           <DialogBody>{open && <h2>Vara DEV</h2>}</DialogBody>
@@ -511,6 +672,7 @@ function verifyHud() {
       ),
     )
   draw(true)
+  verifyOcean()
   const x = get('.ui-dismiss')
   verify(
     x.offsetHeight >= 44 &&
@@ -528,9 +690,16 @@ function verifyHud() {
 
 async function run() {
   try {
+    if (location.hash === '#resident') return await verifyWalletSheet(true)
+    if (location.hash === '#offline') {
+      drawConnection('zh-Hans', 'offline')
+      return
+    }
+    verifyConnection()
     await verifyControls()
     await verifyTransfer()
     await verifyWalletSheet()
+    verifyOrigins()
     verifyHud()
     show('en', 'guest', false)
     get('#trigger').focus()
@@ -571,6 +740,7 @@ async function run() {
     backdrop()
     verify(closed === 2 && document.activeElement === get('#trigger'), 'backdrop close')
     show('en', 'select')
+    verifyOcean()
     output.textContent = checks + ' passed'
     document.title = output.textContent
   } catch (error) {

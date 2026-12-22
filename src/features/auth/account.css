@@ -1,8 +1,6 @@
 @import '@myaiworld/assets/account.css';
 dialog.wallet-dialog {
   width: min(400px, 94vw);
-  border-radius: 22px;
-  box-shadow: 0 14px 48px #08293442;
 }
 .wallet-dialog::backdrop {
   background: #0c2e443b;
@@ -16,9 +14,9 @@ dialog.wallet-dialog {
   right: 13px;
 }
 .wallet-dialog h2 {
-  font-size: 20px;
+  font-size: 18px;
   margin: 0;
-  padding-right: 30px;
+  padding-right: 36px;
 }
 .personal {
   font-size: 14px;
@@ -351,12 +349,9 @@ dialog.wallet-dialog {
   user-select: text;
   font-size: 12px;
 }
-.wallet-choices .ui-option[aria-current] {
-  box-shadow: inset 0 0 0 2px var(--ui-deep);
-}
 .wallet-choices .ui-icon {
   background: var(--ui-tint);
-  color: var(--ui-deep);
+  color: var(--ui-mint);
   padding: 0;
 }
 
@@ -373,7 +368,64 @@ dialog.wallet-dialog {
   padding: 0;
   line-height: 1.4;
   font-weight: 500;
-  color: var(--ui-sea);
+  color: inherit;
+}
+
+/* The account sheet shares the same surface before and after connecting. */
+.wallet-dialog.ui-ocean {
+  .ui-option.option,
+  .wallet-address {
+    background: var(--ui-tint);
+    color: var(--ui-ink);
+    box-shadow: none;
+    min-height: var(--ui-touch);
+  }
+  .ui-option.option.ghost,
+  .account-details .ghost {
+    background: transparent;
+    color: var(--ui-mint);
+  }
+  .ui-option.option[aria-current],
+  .ui-option.option:hover:enabled,
+  .wallet-address:hover:enabled,
+  .personal .compact:hover,
+  .account-row:hover,
+  .account-footer button:hover {
+    background: var(--ui-active);
+    box-shadow: none;
+  }
+  .ui-option.option svg {
+    color: var(--ui-mint);
+  }
+  .ui-option.option[aria-current] {
+    color: var(--ui-mint);
+  }
+  .account-details code,
+  .account-flex[role='status'] button {
+    background: var(--ui-tint);
+    color: var(--ui-ink);
+  }
+  .account-footer {
+    color: var(--ui-muted);
+  }
+  .balance-row,
+  .account-footer,
+  .account-row {
+    border-color: var(--ui-line);
+  }
+  .session-status,
+  .connected {
+    color: var(--ui-mint);
+    background: #153f45;
+  }
+  .session-status b {
+    color: inherit;
+  }
+  .session-status[data-ready='false'],
+  .disconnected {
+    background: #453d32;
+    color: #ffe4ac;
+  }
 }
 
 /* Keep the wallet attached to the header. */

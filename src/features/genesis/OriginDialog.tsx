@@ -1,5 +1,5 @@
 import { Dialog } from '../../ui/dialog'
-import { CloseButton } from '../../ui/controls'
+import { Button, CloseButton } from '../../ui/controls'
 import { useRef, useLayoutEffect } from 'react'
 import {
   ArrowRight,
@@ -59,7 +59,7 @@ export function OriginDialog({
       dismissOutside
       onRequestClose={close}
       dialogRef={dialog}
-      className="origin-dialog"
+      className="ui-ocean origin-dialog"
       data-help={help}
       aria-labelledby="origin-title"
       aria-describedby="origin-description"
@@ -82,11 +82,11 @@ export function OriginDialog({
               <li>{g.choose}</li>
               <li>{g.register}</li>
             </ol>
-            <button className="wild-go" onClick={browse}>
+            <Button variant="primary" className="wild-go" onClick={browse}>
               <Compass size={17} />
               {g.origins}
               <ArrowRight size={16} />
-            </button>
+            </Button>
           </>
         ) : (
           <div className="origin-grid">

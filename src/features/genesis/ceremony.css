@@ -273,8 +273,7 @@
   font-variant-numeric: tabular-nums;
 }
 .origin-grid .origin-inventory {
-  border-top: 1px solid #9af9dd22;
-  padding-top: 6px;
+  padding-top: 4px;
 }
 .origin-inventory svg {
   color: #71e9cc;

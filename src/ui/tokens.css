@@ -1,4 +1,6 @@
 :root {
+  --ui-action-ink: #063535;
+  --ui-action: linear-gradient(115deg, #a2f6db, #83f3cf) #83f3cf;
   --ui-sea: #0d2e42;
   --ui-ink: #102f3b;
   --ui-mint: #76efd0;
@@ -16,4 +18,16 @@
   --ui-quick: 160ms;
   --ui-layer: 2;
   --ui-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ui-ocean {
+  --ui-surface:
+    radial-gradient(ellipse at 5% -14%, #185b68, transparent 56%),
+    linear-gradient(145deg, #0a3344, #071e30 78%) #071e30;
+  --ui-ink: #edfffe;
+  --ui-muted: #abccd5;
+  --ui-tint: #163d4d;
+  --ui-active: #235f65;
+  --ui-mint: #7ff7d4;
+  --ui-line: #90c9d634;
 }

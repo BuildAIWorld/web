@@ -1,3 +1,4 @@
+import { WorldStatus } from './WorldStatus'
 import { MapToolbar, MapTray, ActionBar } from './layout'
 import { CloseButton, IconButton } from './controls'
 import {
@@ -8,8 +9,6 @@ import {
   Minus,
   Info,
   ChevronRight,
-  LoaderCircle,
-  RefreshCw,
   BookUser,
 } from 'lucide-react'
 import { previewFees } from '@myaiworld/game-core'
@@ -71,24 +70,21 @@ export function Country({
         </div>
       </aside>
       {(!ready || error) && (
-        <div className="loading" role="status">
-          {blocked ? (
-            a.unsupported
-          ) : error ? (
-            <>
-              <p>{land.error || game.atlas.failed ? a.offline : t.loadFailed}</p>
-              <button onClick={game.retry}>
-                <RefreshCw />
-                {t.reload}
-              </button>
-            </>
-          ) : (
-            <>
-              <LoaderCircle className="spin" />
-              {t.loading}
-            </>
-          )}
-        </div>
+        <WorldStatus
+          title={
+            blocked
+              ? a.unsupported
+              : error
+                ? land.error || game.atlas.failed
+                  ? a.offline
+                  : t.loadFailed
+                : snapshot
+                  ? t.loadingTerrain
+                  : t.loadingMap
+          }
+          problem={blocked || error ? 'data' : undefined}
+          retry={!blocked && error ? { label: t.reload, run: game.retry } : undefined}
+        />
       )}
       {ready && !error && snapshot && (
         <>

@@ -1,5 +1,5 @@
 import { KeyValueList } from './display'
-import { OptionButton } from './controls'
+import { Button, OptionButton } from './controls'
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
@@ -27,6 +27,7 @@ export function App({ game }: { game: Game }) {
   const a = atlasCopy[locale],
     labels = landCopy[locale]
   const [panel, show] = useState<Action | 'wallet' | 'passport' | 'network' | null>(null)
+  const [mapReturn, setMapReturn] = useState<HTMLDivElement | null>(null)
   const walletTrigger = useRef<HTMLButtonElement>(null)
   const walletOpen = panel === 'wallet' || (panel === 'passport' && !wallet.player)
   const [initial, choose] = useState<string>()
@@ -60,6 +61,7 @@ export function App({ game }: { game: Game }) {
       ) : (
         <Wilderness
           world={world}
+          mapReturn={mapReturn}
           create={create}
           birthDraft={birthDraft}
           key={[chain?.genesisHash ?? wallet.player?.genesis, wallet.player?.address].join('/')}
@@ -72,26 +74,31 @@ export function App({ game }: { game: Game }) {
         <button className="home-mark" onClick={() => navigate('/')} aria-label={a.world}>
           <img src="/logo.svg" width="44" height="44" alt="" />
         </button>
+        {route.plot && !route.country && <div className="map-return" ref={setMapReturn} />}
         <Language {...language} />
-        <button
-          className="network"
-          aria-label={[t.network, config?.environment.toUpperCase(), height]
-            .filter(Boolean)
-            .join(' · ')}
-          onClick={() => show('network')}
-        >
-          <i className={chain ? 'live' : ''} />
-          <b>Vara {config?.environment.toUpperCase()}</b>
-          <span>{height}</span>
-        </button>
+        <div className="network-wallet">
+          <button
+            className="network"
+            aria-haspopup="dialog"
+            aria-expanded={panel === 'network'}
+            aria-label={[t.network, config?.environment.toUpperCase(), height]
+              .filter(Boolean)
+              .join(' · ')}
+            onClick={() => show('network')}
+          >
+            <i className={chain ? 'live' : ''} />
+            <b>Vara {config?.environment.toUpperCase()}</b>
+            <span>{height}</span>
+          </button>
 
-        <WalletButton
-          ref={walletTrigger}
-          wallet={wallet}
-          locale={locale}
-          expanded={walletOpen}
-          onOpen={() => show('wallet')}
-        />
+          <WalletButton
+            ref={walletTrigger}
+            wallet={wallet}
+            locale={locale}
+            expanded={walletOpen}
+            onOpen={() => show('wallet')}
+          />
+        </div>
       </header>
       {walletOpen && (
         <WalletSheet
@@ -132,6 +139,7 @@ export function App({ game }: { game: Game }) {
       )}
       <Sheet
         open={!!panel && !walletOpen}
+        className={panel === 'network' ? 'ui-ocean' : undefined}
         dismissOutside
         onRequestClose={close}
         closeLabel={t.close}
@@ -164,10 +172,10 @@ export function App({ game }: { game: Game }) {
                 <p>{chain === null ? a.offline : t.connecting}</p>
               )}
               <DialogActions>
-                <button onClick={reconnect}>
+                <Button variant="primary" onClick={reconnect}>
                   <RefreshCw />
                   {t.refresh}
-                </button>
+                </Button>
               </DialogActions>
             </>
           )}

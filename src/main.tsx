@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useRoute } from './app/useRoute'
 import { useLanguage } from './i18n/useLanguage'
+import { WorldStatus } from './ui/WorldStatus'
 import { WorldHome } from './ui/WorldHome'
 import './ui/style.css'
 
@@ -13,20 +14,17 @@ const Continent = lazy(() => import('./Continent').catch(() => ({ default: LoadF
 function LoadFailure() {
   const { t } = useLanguage()
   return (
-    <div className="loading" role="alert">
-      {t.loadFailed}
-      <button onClick={() => location.reload()}>{t.reload}</button>
-    </div>
+    <WorldStatus
+      title={t.loadFailed}
+      problem="data"
+      retry={{ label: t.reload, run: () => location.reload() }}
+    />
   )
 }
 
 function Loading() {
   const { t } = useLanguage()
-  return (
-    <div className="loading" role="status">
-      {t.loading}
-    </div>
-  )
+  return <WorldStatus title={t.loadingMap} />
 }
 
 function Home({ navigate }: Pick<ReturnType<typeof useRoute>, 'navigate'>) {

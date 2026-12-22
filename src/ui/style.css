@@ -605,24 +605,71 @@ header.game-hud {
   pointer-events: auto;
   flex: none;
 }
+.game-hud .map-return {
+  container: map-return / inline-size;
+  flex: 1;
+  min-width: var(--ui-touch);
+  pointer-events: none;
+}
+.game-hud .language {
+  margin-left: auto;
+}
 .game-hud .home-mark {
-  margin-right: auto;
   padding: 0;
   width: 46px;
   height: 46px;
   background: transparent;
   filter: drop-shadow(0 3px 6px #00172970);
 }
-.game-hud :is(.language, .network, .wallet) {
-  --control-focus: var(--ui-mint);
-  height: 44px;
-  background: #062235e6;
-  color: #edfaff;
-  border-radius: 15px;
-  box-shadow: 0 4px 15px #02152430;
+.game-hud :is(.language, .network-wallet, .visit-back) {
+  display: flex;
+  align-items: center;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #10394cee, #062235f5);
+  box-shadow: 0 5px 18px #02152438;
   backdrop-filter: blur(14px);
+}
+.game-hud :is(.language, .network, .wallet, .visit-back) {
+  --control-focus: var(--ui-mint);
+  height: var(--ui-touch);
+  color: #edfaff;
   gap: 8px;
   font-size: 13px;
+}
+.game-hud .visit-back {
+  pointer-events: auto;
+  white-space: nowrap;
+  padding-inline: 13px 16px;
+}
+.game-hud .visit-back svg {
+  color: var(--ui-mint);
+  width: 17px;
+}
+@container map-return (width < 120px) {
+  .game-hud .visit-back {
+    width: var(--ui-touch);
+    padding: 0;
+  }
+  .game-hud .visit-back span {
+    display: none;
+  }
+}
+@container map-return (width < 152px) {
+  .game-hud .visit-back:lang(en) {
+    width: var(--ui-touch);
+    padding: 0;
+  }
+  .game-hud .visit-back:lang(en) span {
+    display: none;
+  }
+}
+.game-hud .network {
+  background: transparent;
+  border-radius: 16px 0 0 16px;
+}
+.game-hud .network:focus-visible {
+  outline: 2px solid var(--ui-mint);
+  outline-offset: -3px;
 }
 .game-hud .language svg:last-of-type,
 .game-hud .network span {
@@ -630,12 +677,20 @@ header.game-hud {
 }
 .game-hud .network i.live {
   background: var(--ui-mint);
+  box-shadow: 0 0 9px #7ffbdd80;
+}
+/* The shared base shows through the wallet curve. Hit areas never overlap. */
+.game-hud .wallet {
+  background: #205369;
+  border-radius: 22px 16px 16px 22px;
+  box-shadow: -5px 0 14px #00152238;
 }
 .game-hud .wallet[data-connected='true'] {
-  color: #082e33;
-  background: var(--ui-mint);
+  color: var(--ui-action-ink);
+  background: var(--ui-action);
 }
 .game-hud .wallet[data-phase='readonly'] {
+  background: #38434d;
   color: #ffda91;
 }
 .game-hud .wallet svg {
@@ -643,7 +698,7 @@ header.game-hud {
   height: 20px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .game-hud > :is(.language, .wallet, .network):hover {
+  .game-hud :is(.language, .wallet, .network):hover {
     filter: brightness(1.13);
   }
 }
@@ -670,7 +725,7 @@ header.game-hud {
     display: grid;
     grid-template-columns: 7px auto;
     gap: 0 7px;
-    padding: 5px 12px;
+    padding: 5px 10px 5px 12px;
     text-align: left;
     font-size: 12px;
   }

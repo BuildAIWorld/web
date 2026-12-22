@@ -1,3 +1,4 @@
+import { Button } from '../../ui/controls'
 import { InlineNotice } from '../../ui/feedback'
 import { Disclosure, StatusBadge } from '../../ui/display'
 import { useState } from 'react'
@@ -21,7 +22,7 @@ import { Reconnect } from '../auth/WalletStatus'
 import { walletName } from '../auth/session'
 import { AccountAddress } from '../auth/WalletChoices'
 import { Portrait, serial } from './Birth'
-import { BirthplaceThumbnail } from '@myaiworld/assets/interface.js'
+import { BirthplaceThumbnail, Panorama } from '@myaiworld/assets/interface.js'
 import { birthCopy } from './birthCopy'
 import { ceremony } from './ceremonyCopy'
 import { guide } from './mapGuide'
@@ -228,15 +229,16 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
               <p>{transferCopy[locale].empty}</p>
             ) : (
               <>
+                <Panorama />
                 <b>{c.unborn}</b>
                 <p>{guide[locale].start}</p>
               </>
             )}
             {!live.s.transfers.minted && wallet.connection && (
-              <button className="go" onClick={create}>
+              <Button variant="primary" onClick={create}>
                 <UserRoundPlus />
                 {b.create}
-              </button>
+              </Button>
             )}
           </div>
         ) : (

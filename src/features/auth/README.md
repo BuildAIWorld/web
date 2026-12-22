@@ -17,3 +17,5 @@ Pass the same player state to [WalletPanel](WalletPanel.tsx), [WalletStatus and 
 [Balance](Balance.tsx) scopes the reader to the account and genesis and ignores late responses. [BalanceDisplay](BalanceDisplay.tsx) accepts a decimal string, undefined while loading or null for manual retry. The visibility toggle stores a local preference and omits hidden digits from the markup. Hiding the value leaves the mounted reader active. See [browser checks](../../../test/README.md#shared-ui).
 
 The floating WalletButton shows an icon and status on desktop and the icon alone on phones. It retains its accessible status in both layouts. Never put an address, portrait or name in the trigger or its tooltip. Keep identity verification inside the panel.
+
+WalletSheet applies the shared `ui-ocean` class to guest, account and resident views. The header wallet stays mounted beside the network button. Use the wallet button itself as the desktop alignment reference, including when the block height changes.
