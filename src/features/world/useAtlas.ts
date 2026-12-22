@@ -1,3 +1,5 @@
+import { direct } from '../../app/direct'
+import { gameConfig, watchNetwork } from '@myaiworld/vara/wallet'
 import { useEffect, useState } from 'react'
 import type {
   WorldConfig,
@@ -18,6 +20,10 @@ export function useNetwork() {
   useEffect(() => {
     let stopped = false,
       timer: number
+    if (direct) {
+      setConfig(gameConfig)
+      return watchNetwork(setChain)
+    }
     async function poll() {
       try {
         const next = await read<WorldConfig>('atlas')

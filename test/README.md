@@ -32,6 +32,18 @@ Tree samples cover close, plot preview, distant and seasonal views. Terrain, mou
 
 [check-pages.mjs](check-pages.mjs) runs after the dedicated Pages build. It checks the base path, website link and absence of full client markers in the public output.
 
+[Travel](travel.test.ts) checks the position source, ten ordered targets, revealed-only cost lookup, cache reuse and rejection of a disconnected target. Requires the travel-enabled SDK and Game Core distributions described in the [setup guide](../README.md).
+
+[Climate](climate.test.ts) checks visibility, height matching, cancellation, local time, legacy deployments and water versus land coverage.
+
+Climate tests include solar time, pinned cloud samples, mixed heights and water classes. Marker and world control tests cover mobile navigation clearance, sphere rotation and restoring the planar camera. Check Babylon effects and wallet confirmations separately in a local browser.
+
+[direct.test.ts](direct.test.ts) checks static fragment routing, contiguous journey replay and identity, location, position revision and expiry checks for confirmed speech. Run `npm test` after installing the matching workspace builds.
+
+The same tests hold a snapshot open across multiple heights, then verify catch-up, duplicate suppression, recovery after an error and disposal of both successful and failed reads on a view change.
+
+[Climate](climate.test.ts) and [travel](travel.test.ts) use fixed block hashes for frame selection. The climate test checks that the standalone deployment 28 exposes local conditions. Browser signing and RPC interruption checks run with the [local foundation build](../README.md#local-foundation-build).
+
 [World controls](worldControls.test.ts) covers full rotation, interruption, reduced motion, closed-region gestures and map restoration. [Climate](climate.test.ts) also checks the overview height, sunrise, sunset, date rollover and seasonal inversion. Run both with npm test.
 
 Run `node --import tsx --test test/ripple.test.ts` from the web root for [ripple](ripple.test.ts) geometry, duration, cancellation and fallback cases. Check native submission and focus in a browser.
@@ -51,3 +63,11 @@ The browser checks also cover ocean panels, the selected origin in five language
 The same fixture mounts Wilderness with simulated network, session, map loading, offline and unavailable states in each locale. It renders the terrain view separately and checks the shared waiting indicator. It checks the initial announcement, reduced motion, button visibility, touch size and a single call to each retry callback. Use [/test/ui.html#offline](ui.html#offline) for a static Chinese preview without stopping a node. It shows the component on its fallback sky without the full app header. Reconnect callbacks in the fixture only count calls.
 
 Open [/test/ui.html#arrival](ui.html#arrival) or, with local weather support, [the night scene](ui.html?night#arrival) on the development server. Reload to replay a simulated birth on the walking map. These views use LandVisit and the real parcel renderer with fixture data, without the app header, wallet or RPC. Check that the camera stays still, the light gathers, the record fades and a map click passes through. In reduced motion the record appears immediately. The default suite checks five locales, block and coordinates, space above the tray and text selection on controls and editable content.
+
+[Parcel tests](parcel.test.ts) check shared edges, occlusion window reuse, stale work, failed mesh recovery and disposal with Babylon NullEngine. Open [/test/ui.html#walk](ui.html#walk) for a nine-plot corridor without RPC or a wallet. Hold Shift+D to cross water and a steep plot, then Shift+A to return. Rotate the camera to tap beyond the next boundary. Verify the canvas survives each crossing, the plot changes and the initial status stays hidden.
+
+In the walk fixture switch to survey, rotate and zoom, then cross water using Shift+D. Check the avatar stays visible, the camera keeps its orientation and the canvas survives. Tap a clear point to walk, then tap an adjacent plot to visit it. Repeat with touch emulation. Check that a focused field or open dialog blocks movement. [Atlas tests](atlasData.test.ts) cover shared plots, local priority and zoom grouping.
+
+For survey tracking, keep zoom and orientation fixed during each run. Compare successive horizontal camera and walker positions after adding the current plot coordinates times 16 m to both. Their displacements should match within floating-point precision while walking, running, crossing an edge, reversing and stopping. Repeat with reduced motion and check that the camera stays level over water.
+
+[Travel](travel.test.ts) checks that purchase planning starts at the recorded position, includes every selected plot and allows a free zero-step visit.

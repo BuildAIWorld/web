@@ -8,6 +8,8 @@ WorldHome accepts the active language from its caller and an optional website UR
 
 WorldHome forwards optional public sky values from the full client. Static Pages uses the same navigation controls without network data.
 
+The direct shell uses the pinned network, relative assets and a wallet selection without server login. Country and passport routes remain outside the standalone game. Keep the Pages map independent of this shell.
+
 ## Shared controls
 
 Both application entries load [style.css](style.css), which includes [controls.css](controls.css). A feature can import [controls.tsx](controls.tsx) without loading a scene, network client or wallet.
@@ -57,3 +59,5 @@ Apply `ui-ocean` to a Dialog or Sheet for the ocean surface, dark color scheme a
 [WorldStatus](WorldStatus.tsx) presents a localized title over the sky with the Vara mark. Supply a problem type and optional hint and retry action for failure states. The caller owns loading and retries. Keep this view independent of the engine, wallet and chain clients so the entry can render it immediately.
 
 [Shared styles](style.css) prevent text selection on controls, map toolbars, inventory and movement hints. Keep editable elements, prose, message bodies and manual copy fields selectable. Use semantic buttons for new actions. Check selection and focus with the [browser fixture](../../test/README.md).
+
+App keeps Wilderness mounted across wallet and network updates. The board owns the session key, so reconnecting to the same world can keep its map while changing accounts isolates the old board. The full Vara wait is reserved for initialization. Missing data still uses the offline or failure view.

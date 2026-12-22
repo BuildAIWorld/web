@@ -1,5 +1,6 @@
 import { InlineNotice } from '../../ui/feedback'
 import { WalletList } from './WalletChoices'
+import { direct } from '../../app/direct'
 import { Wallet, ShieldCheck, Unplug } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
 import { walletName } from './session'
@@ -8,6 +9,7 @@ type Props = { wallet: ReturnType<typeof usePlayer>; locale: Locale }
 
 export function walletLabel({ wallet, locale }: Props) {
   const t = messages[locale]
+  if (direct && wallet.player) return t.walletReady
   switch (wallet.phase) {
     case 'checking':
       return t.checkingSession
@@ -57,20 +59,22 @@ export function WalletStatus({ wallet, locale }: Props) {
       <div role="status">
         <b>
           <ShieldCheck />
-          {t.signedIn}
+          {direct ? walletName(wallet.provider ?? 'Vara') : t.signedIn}
         </b>
         <span>
           {ready ? <Wallet /> : <Unplug />}
           {ready ? t.walletReady : wallet.reconnecting ? t.reconnecting : t.walletMissing}
-          {ready && wallet.provider ? ' · ' + walletName(wallet.provider) : ''}
+          {!direct && ready && wallet.provider ? ' · ' + walletName(wallet.provider) : ''}
         </span>
       </div>
-      <small>
-        {t.signedUntil}{' '}
-        <time dateTime={expires.toISOString()}>
-          {expires.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
-        </time>
-      </small>
+      {!direct && (
+        <small>
+          {t.signedUntil}{' '}
+          <time dateTime={expires.toISOString()}>
+            {expires.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })}
+          </time>
+        </small>
+      )}
       {!ready && <Reconnect wallet={wallet} locale={locale} />}
     </div>
   )

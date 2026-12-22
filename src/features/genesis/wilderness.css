@@ -442,3 +442,44 @@
     display: none;
   }
 }
+
+.world-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #00151f;
+}
+
+.route-text {
+  max-height: 15dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.route-text summary {
+  color: #98f8df;
+  cursor: pointer;
+}
+.wild-card:has(.wild-actions) .wild-chips {
+  max-height: 16dvh;
+  overflow-y: auto;
+}
+
+.atlas-self-glow {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 12px #ffd55a88, inset 0 0 8px #ffd55a55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-self-glow {
+    animation: atlas-breathe 2.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes atlas-breathe {
+  to {
+    opacity: 0.4;
+  }
+}

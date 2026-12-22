@@ -1,6 +1,7 @@
 import { WalletList, AccountPicker, AccountAddress, SigningStatus } from './WalletChoices'
 import { InlineNotice, EmptyState, PendingAction } from '../../ui/feedback'
 import { OptionButton } from '../../ui/controls'
+import { direct } from '../../app/direct'
 import { walletName } from './session'
 import { ShieldCheck } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
@@ -31,7 +32,7 @@ export function WalletPanel({
       {connection && (
         <p role="status">
           {t.walletReady} · {walletName(state.provider ?? '')}
-          {' · ' + t.unsigned}
+          {!direct && ' · ' + t.unsigned}
         </p>
       )}
       {!account && !connection && <p>{u.visitor}</p>}
@@ -39,7 +40,13 @@ export function WalletPanel({
         <>
           <AccountAddress value={account.address} locale={locale} full className="wallet-address" />
           <p>{online ? t.proof + ' ' + t.loginDuration : t.retryWallet}</p>
-          <PendingAction pending={busy} className="option dark" disabled={!online} onClick={login}>
+          <PendingAction
+            variant="primary"
+            pending={busy}
+            className="option"
+            disabled={!online}
+            onClick={login}
+          >
             <ShieldCheck />
             {t.signIn}
           </PendingAction>
@@ -64,7 +71,7 @@ export function WalletPanel({
         </>
       ) : names.length ? (
         <>
-          <p>{t.privacy}</p>
+          <p>{direct ? t.chooseWalletAccount : t.privacy}</p>
           {busy && <SigningStatus>{t.connecting}</SigningStatus>}
           <WalletList {...{ names, busy, choose, locale }} />
         </>

@@ -1,6 +1,8 @@
+import { direct } from './direct'
 import { useEffect, useState } from 'react'
 import type { Presence } from '@myaiworld/protocol'
 export async function read<T>(path: string): Promise<T> {
+  if (direct) throw Error('SERVER_DISABLED')
   const res = await fetch('/api/' + path, { signal: AbortSignal.timeout(12000) })
   if (!res.ok) throw Error(String(res.status))
   return res.json()
@@ -9,6 +11,7 @@ export async function read<T>(path: string): Promise<T> {
 export function usePresence() {
   const [sessions, set] = useState(0)
   useEffect(() => {
+    if (direct) return
     let stop = false,
       ws: WebSocket,
       timer: number

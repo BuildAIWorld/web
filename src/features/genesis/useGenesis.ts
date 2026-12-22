@@ -1,19 +1,54 @@
-import { useEffect, useMemo, useState } from 'react'
-import { openWilderness, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  gameNetwork,
+  openWilderness,
+  type GenesisClient,
+  type GenesisSnapshot,
+} from '@myaiworld/vara/wallet'
+import { direct } from '../../app/direct'
 import type { Game } from '../../app/useGame'
 export type Live = { client: GenesisClient; s: GenesisSnapshot }
-export function useGenesis({ chain, wallet: { player }, route }: Game) {
-  const genesis = route.page === 'continent' ? (chain?.genesisHash ?? player?.genesis) : undefined
+export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
+  const network = [config?.environment, config?.continent].join('/')
+  const last = useRef<{ network: string; hash: string } | undefined>(undefined)
+  useEffect(() => {
+    if (chain && route.page === 'continent') last.current = { network, hash: chain.genesisHash }
+    else if (route.page !== 'continent') last.current = undefined
+  }, [chain, network, route.page])
+  const genesis =
+    route.page === 'continent'
+      ? direct
+        ? gameNetwork.genesis
+        : (chain?.genesisHash ??
+          player?.genesis ??
+          (last.current?.network === network ? last.current.hash : undefined))
+      : undefined
   // Match snapshots to the active session even during the render before effect cleanup.
-  const scope = useMemo(() => ({ genesis, player }), [genesis, player])
+  const scope = useMemo(() => ({ genesis, player, network }), [genesis, player, network])
   const [state, set] = useState<{ scope: typeof scope; live?: Live; failed: boolean }>()
   const [retry, attempt] = useState(0)
+  const request = useRef<() => void>(() => {})
+  const online = !!chain
   useEffect(() => {
+    if (!online) {
+      set((old) => (old?.scope === scope ? { ...old, failed: true } : old))
+      return
+    }
     if (!genesis || (player && player.genesis !== genesis)) return
     let disposed = false,
       client: GenesisClient | undefined,
       timer: number
+    let running = false,
+      again = false
     async function poll() {
+      if (disposed) return
+      if (running) {
+        again = true
+        return
+      }
+      running = true
+      again = false
+      clearTimeout(timer)
       try {
         client ??= await openWilderness(genesis!, player)
         if (disposed) return client.close()
@@ -29,18 +64,27 @@ export function useGenesis({ chain, wallet: { player }, route }: Game) {
           set((old) => ({ scope, live: old?.scope === scope ? old.live : undefined, failed: true }))
         }
       }
-      if (!disposed) timer = window.setTimeout(poll, 2400)
+      running = false
+      if (!disposed) {
+        if (again) void poll()
+        else if (!direct || !client) timer = window.setTimeout(poll, 2400)
+      }
     }
-    void poll()
+    request.current = poll
+    if (!direct) void poll()
     return () => {
       disposed = true
       client?.close()
       clearTimeout(timer)
     }
-  }, [scope, retry])
+  }, [scope, retry, online])
+  useEffect(() => {
+    if (direct && online) request.current()
+  }, [scope, retry, online, chain?.finalizedHash])
   return {
+    scope: [network, genesis, player?.address].join('/'),
     live: state?.scope === scope ? state.live : undefined,
-    failed: state?.scope === scope && state.failed,
+    failed: !online || (state?.scope === scope && state.failed),
     retry: () => {
       set(undefined)
       attempt((n) => n + 1)

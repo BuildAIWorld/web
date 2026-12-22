@@ -1,5 +1,6 @@
 import { KeyValueList } from './display'
 import { Button, OptionButton } from './controls'
+import { direct, staticBase } from '../app/direct'
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
@@ -64,7 +65,6 @@ export function App({ game }: { game: Game }) {
           mapReturn={mapReturn}
           create={create}
           birthDraft={birthDraft}
-          key={[chain?.genesisHash ?? wallet.player?.genesis, wallet.player?.address].join('/')}
           game={game}
           locale={locale}
           login={() => show('wallet')}
@@ -72,7 +72,7 @@ export function App({ game }: { game: Game }) {
       )}
       <header className="game-hud">
         <button className="home-mark" onClick={() => navigate('/')} aria-label={a.world}>
-          <img src="/logo.svg" width="44" height="44" alt="" />
+          <img src={staticBase + 'logo.svg'} width="44" height="44" alt="" />
         </button>
         {route.plot && !route.country && <div className="map-return" ref={setMapReturn} />}
         <Language {...language} />
@@ -152,7 +152,7 @@ export function App({ game }: { game: Game }) {
               {chain ? (
                 <>
                   <p>
-                    {config?.environment !== 'dev' && t.readOnly + ' · '}
+                    {!direct && config?.environment !== 'dev' && t.readOnly + ' · '}
                     {config?.environment.toUpperCase()} · {chain.name}
                   </p>
                   <KeyValueList>

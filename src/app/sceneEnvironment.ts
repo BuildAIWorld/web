@@ -35,6 +35,7 @@ export function setSceneEnvironment(plots: readonly (Environment & { x: number; 
     canopySnow,
     surface,
     wet,
+    frost,
     groundSnow,
     slopeSnow,
     waterStyle,
@@ -51,7 +52,7 @@ export function setSceneEnvironment(plots: readonly (Environment & { x: number; 
       !coverage(iceSnow) ||
       (season !== undefined && !['spring', 'summer', 'autumn', 'winter'].includes(season)) ||
       (surface !== undefined && !['grass', 'soil', 'sand'].includes(surface)) ||
-      [wet, groundSnow, slopeSnow, canopySnow].some(
+      [wet, frost, groundSnow, slopeSnow, canopySnow].some(
         (v) => v !== undefined && typeof v !== 'boolean',
       )
     )
@@ -61,6 +62,7 @@ export function setSceneEnvironment(plots: readonly (Environment & { x: number; 
       surface,
       canopySnow: !!canopySnow,
       wet: !!wet,
+      ...(frost ? { frost: true } : {}),
       groundSnow: !!groundSnow,
       slopeSnow: !!slopeSnow,
       waterStyle,
@@ -76,6 +78,7 @@ export function setSceneEnvironment(plots: readonly (Environment & { x: number; 
       old.season !== season ||
       old.surface !== surface ||
       old.wet !== row.wet ||
+      old.frost !== row.frost ||
       old.groundSnow !== row.groundSnow ||
       old.slopeSnow !== row.slopeSnow ||
       old.waterStyle !== row.waterStyle ||

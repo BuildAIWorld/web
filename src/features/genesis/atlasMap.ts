@@ -1,6 +1,11 @@
+import type { Walker } from './neighbors'
+import { surveyChoices } from '@myaiworld/game-core'
 import { replacement } from '../../app/sceneResources.js'
 import { watchScene } from '../../app/sceneTrees.js'
-import { terrain } from '@myaiworld/assets/mapArt.js'
+import { atmosphereAt } from '../world/sky'
+import type { WorldSky } from '../../app/scene'
+import type { GenesisClient } from '@myaiworld/vara/wallet'
+import { terrain, sunlight } from '@myaiworld/assets/mapArt.js'
 import {
   drawTile,
   type Landscape,
@@ -8,7 +13,7 @@ import {
   builtInTree,
 } from '@myaiworld/assets/models.js'
 import { worldId, worldPoint, openFrontier, type GenesisSnapshot } from '@myaiworld/vara/wallet'
-import { cell, type Plot, type Point } from './atlasData'
+import { cell, residentMarkers, type Plot, type Point } from './atlasData'
 import { fog, surface } from './atlasFog'
 
 type Pick = (id: number | undefined, known: boolean, origin: Point, anchor: boolean) => void
@@ -33,7 +38,62 @@ function index(s: GenesisSnapshot, playing: boolean) {
     sector.ctx.fillRect(p.x - x, p.z - z, 1, 1)
   }
   const frontier = new Set(playing ? openFrontier(s.plots).map((p) => worldId(p.x, p.z)) : [])
-  return { tiles, sectors, frontier, centers: s.centers.map(worldPoint), side: s.side, cap: s.cap }
+  return {
+    tiles,
+    sectors,
+    frontier,
+    base: frontier,
+    known: new Set(tiles.keys()),
+    mobile: !!s.position,
+    centers: s.centers.map(worldPoint),
+    side: s.side,
+    cap: s.cap,
+  }
+}
+
+function drawResident(g: CanvasRenderingContext2D, count: number, self: boolean, grouped: boolean) {
+  const ink = '#062837'
+  const color = self ? '#ffdb75' : '#89ffe0'
+  if (count > 1) {
+    const label = String(count)
+    const width = 26 + g.measureText(label).width
+    g.fillStyle = ink
+    g.beginPath()
+    g.roundRect(-width / 2, -10, width, 20, 10)
+    g.fill()
+    g.fillStyle = color
+    g.fillText(label, 9, 0)
+    g.translate(11 - width / 2, 0)
+    g.scale(0.8, 0.8)
+  }
+  g.fillStyle = color
+  g.strokeStyle = ink
+  g.lineWidth = 2
+  function person() {
+    g.beginPath()
+    g.roundRect(-8, 0, 16, 9, [8, 8, 2, 2])
+    g.fill()
+    g.stroke()
+    g.beginPath()
+    g.arc(0, -4.5, 5, 0, Math.PI * 2)
+    g.fill()
+    g.stroke()
+  }
+  if (grouped) {
+    g.scale(0.78, 0.78)
+    g.translate(5, -1)
+    person()
+    g.translate(-10, 2)
+  }
+  person()
+  if (self) {
+    g.fillStyle = ink
+    g.beginPath()
+    g.moveTo(-3, 4)
+    g.lineTo(3, 4)
+    g.lineTo(0, 7)
+    g.fill()
+  }
 }
 
 export function mountAtlas(
@@ -49,6 +109,7 @@ export function mountAtlas(
     enabled = playing
   let data = index(s, playing),
     selection: number[] = [],
+    path: number[] = [],
     hover: Point | undefined
   let fitted = true
   let width = 0,
@@ -57,6 +118,48 @@ export function mountAtlas(
     x = 0,
     z = 0,
     frame = 0
+  let people: Walker[] = []
+  let serial = s.person?.serial
+  // Animate a single halo without repainting the entire atlas on idle frames.
+  const halo = document.createElement('span')
+  halo.className = 'atlas-self-glow'
+  halo.hidden = true
+  halo.setAttribute('aria-hidden', 'true')
+  canvas.after(halo)
+  let changes: { id: number; label: string }[] = []
+  let changedAt = 0
+  let weather: WorldSky | undefined
+  let forecast: { client: GenesisClient; at: string } | undefined
+  let timer = 0,
+    request = 0,
+    area = ''
+  function schedule() {
+    if (!forecast || !zoom || flight || fingers.size) return
+    const { client, at } = forecast
+    const dx = width / (2 * zoom),
+      dz = height / (2 * zoom)
+    const next = [at, Math.round(x), Math.round(z), Math.round(dx), Math.round(dz)].join('/')
+    if (next === area) return
+    area = next
+    const token = ++request
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => {
+      void atmosphereAt(client, at, x, z, dx, dz)
+        .then((value) => {
+          if (request === token) {
+            weather = value
+            render()
+          }
+        })
+        .catch(() => {
+          if (request === token) {
+            weather = undefined
+            render()
+          }
+        })
+    }, 140)
+  }
+  let labelTimer = 0
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   const screenX = (v: number) => width / 2 + (v - x) * zoom
   const screenZ = (v: number) => height / 2 + (v - z) * zoom
@@ -147,6 +250,7 @@ export function mountAtlas(
           }
         }
     }
+    if (weather) sunlight(g, width, height, weather, ((width / zoom) * 18000000) / 524288)
     const vignette = g.createRadialGradient(
       width / 2,
       height / 2,
@@ -164,7 +268,42 @@ export function mountAtlas(
       g.lineWidth = 1.5
       g.strokeRect(screenX(hover.x), screenZ(hover.z), zoom, zoom)
     }
+    if (path.length) {
+      g.save()
+      g.lineWidth = 3
+      g.strokeStyle = '#80ffe0'
+      g.fillStyle = '#80ffe0'
+      g.beginPath()
+      for (const id of path) {
+        const p = worldPoint(id)
+        g.lineTo(screenX(p.x + 0.5), screenZ(p.z + 0.5))
+      }
+      g.stroke()
+      if (zoom >= 16)
+        for (let i = 1; i < path.length; i++) {
+          const a = worldPoint(path[i - 1]!),
+            b = worldPoint(path[i]!)
+          g.save()
+          g.translate(screenX((a.x + b.x + 1) / 2), screenZ((a.z + b.z + 1) / 2))
+          g.rotate(Math.atan2(b.z - a.z, b.x - a.x))
+          g.beginPath()
+          g.moveTo(-3, -5)
+          g.lineTo(3, 0)
+          g.lineTo(-3, 5)
+          g.stroke()
+          g.restore()
+        }
+      for (const id of [path[0]!, path.at(-1)!]) {
+        const p = worldPoint(id)
+        g.beginPath()
+        g.arc(screenX(p.x + 0.5), screenZ(p.z + 0.5), 5, 0, Math.PI * 2)
+        g.fill()
+      }
+      g.restore()
+    }
     for (const id of selection) {
+      g.save()
+      if (!data.tiles.has(id)) g.setLineDash([5, 3])
       const p = worldPoint(id),
         a = screenX(p.x + 0.5),
         b = screenZ(p.z + 0.5),
@@ -174,7 +313,71 @@ export function mountAtlas(
       g.strokeRect(a - r / 2, b - r / 2, r, r)
       g.fillStyle = '#ffaf4a47'
       g.fillRect(a - r / 2, b - r / 2, r, r)
+      g.restore()
     }
+    // Mark only confirmed positions and publicly revealed results.
+    const now = performance.now()
+    g.save()
+    g.font = 'bold 12px system-ui'
+    g.textBaseline = 'middle'
+    g.textAlign = 'center'
+    const points = []
+    for (const row of people) {
+      const plot = data.tiles.get(row.id)
+      if (!plot) continue
+      let px = plot.x
+      let pz = plot.z
+      if (row.route?.length && row.start !== undefined && !reduced && now - row.start < 2300) {
+        const t = clamp((now - row.start) / 2300, 0, 1) * (row.route.length - 1)
+        const i = Math.floor(t)
+        const a = worldPoint(row.route[i]!)
+        const b = worldPoint(row.route[i + 1] ?? row.id)
+        px = a.x + (b.x - a.x) * (t - i)
+        pz = a.z + (b.z - a.z) * (t - i)
+        render()
+      }
+      const cx = screenX(px + 0.5)
+      const cy = screenZ(pz + 0.5)
+      if (cx < 0 || cy < 0 || cx > width || cy > height) continue
+      points.push({ x: cx, z: cy, self: row.serial === serial })
+    }
+    let showHalo = false
+    for (const marker of residentMarkers(points, zoom)) {
+      const { x, z, count, self, grouped } = marker
+      if (self) {
+        showHalo = true
+        halo.style.transform = 'translate(' + (x - 15) + 'px,' + (z - 15) + 'px)'
+      }
+      g.save()
+      g.translate(x, z)
+      drawResident(g, count, self, grouped)
+      g.restore()
+    }
+    halo.hidden = !showHalo
+    if (changes.length && now - changedAt < 2200) {
+      const t = reduced ? 0 : (now - changedAt) / 2200
+      g.globalAlpha = Math.min(1, 2 - 2 * t)
+      for (const change of changes) {
+        const p = worldPoint(change.id)
+        g.strokeStyle = '#ffe098'
+        g.lineWidth = 3
+        g.strokeRect(screenX(p.x), screenZ(p.z), zoom, zoom)
+        const cx = screenX(p.x + 0.5),
+          cy = screenZ(p.z + 0.5) - 16 - t * 22
+        g.fillStyle = '#062337'
+        g.fillRect(cx - 21, cy - 10, 42, 20)
+        g.fillStyle = '#ffebbe'
+        g.fillText(change.label, cx, cy)
+      }
+      if (reduced) {
+        if (!labelTimer)
+          labelTimer = window.setTimeout(() => {
+            labelTimer = 0
+            render()
+          }, 2201)
+      } else render()
+    }
+    g.restore()
     const cells = 2 ** Math.max(0, Math.floor(Math.log2(105 / zoom)))
     scale.style.width = cells * zoom + 'px'
     scale.textContent = cells * 16 >= 1000 ? +(cells * 0.016).toFixed(1) + ' km' : cells * 16 + ' m'
@@ -208,6 +411,7 @@ export function mountAtlas(
         render()
       }
     }
+    schedule()
     paint()
   }
   function travel(to: Point, after: number) {
@@ -343,14 +547,58 @@ export function mountAtlas(
     }),
   )
   return {
+    residents(rows: Walker[]) {
+      people = rows
+      canvas.dataset.residents = String(rows.length)
+      render()
+    },
+    weather(client: GenesisClient, snapshot: GenesisSnapshot) {
+      if ([22, 23, 28].includes(snapshot.deployment)) {
+        forecast = { client, at: snapshot.at }
+        schedule()
+      } else {
+        forecast = weather = undefined
+        request++
+        area = ''
+        window.clearTimeout(timer)
+        render()
+      }
+    },
     refresh(next: GenesisSnapshot, canExplore: boolean) {
+      if (serial !== next.person?.serial) {
+        serial = next.person?.serial
+        render()
+      }
       if (source === next.plots && enabled === canExplore) return
+      if (source !== next.plots) {
+        changes = []
+        for (const p of next.plots) {
+          const old = data.tiles.get(p.id)
+          if (!old) changes.push({ id: p.id, label: '✧' })
+          else if (old.wood > p.wood || old.ore > p.ore)
+            changes.push({
+              id: p.id,
+              label: old.wood > p.wood ? '♧ −' + (old.wood - p.wood) : '◆ −' + (old.ore - p.ore),
+            })
+        }
+        changedAt = performance.now()
+      }
       source = next.plots
       enabled = canExplore
       data = index(next, canExplore)
       render()
     },
-    focus(ids: number[]) {
+    focus(ids: number[], route: number[] = []) {
+      path = route
+      data.frontier =
+        enabled && data.mobile
+          ? surveyChoices(
+              data.known,
+              data.base,
+              ids.filter((id) => !data.tiles.has(id)),
+              data.cap,
+            )
+          : data.base
       selection = ids
       render()
     },
@@ -364,6 +612,10 @@ export function mountAtlas(
       fitted = true
     },
     dispose() {
+      halo.remove()
+      window.clearTimeout(labelTimer)
+      request++
+      window.clearTimeout(timer)
       stopScene()
       observer.disconnect()
       cancelAnimationFrame(frame)

@@ -123,6 +123,8 @@ test('landscape requires bounded role-specific data and one ground with separate
 
 test('ground resolves per original plain without inferring sand or connecting canopy snow', () => {
   const color = (state: Environment) => groundAt(style(state), plot)?.colors
+  assert.notDeepEqual(color({ frost: true }), ground.grass.base)
+  assert.equal(color({ frost: true, groundSnow: true }), ground.grass.snow)
   assert.equal(color({ canopySnow: true }), ground.grass.base)
   assert.equal(color({ season: 'autumn' }), ground.grass.autumn)
   assert.equal(color({ season: 'autumn', wet: true }), ground.grass.wet)

@@ -1,6 +1,8 @@
 import { Button } from '../../ui/controls'
 import { InlineNotice } from '../../ui/feedback'
 import { Disclosure, StatusBadge } from '../../ui/display'
+import { direct } from '../../app/direct'
+import { travelCopy } from './travel'
 import { useState } from 'react'
 import {
   BadgeCheck,
@@ -61,6 +63,7 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
     [b.program, person.birthProgram],
     [b.world, person.program],
     [b.message, person.message],
+    ...(person.residentId ? [[b.profile + ' · ID', person.residentId] as const] : []),
   ] as const
   return (
     <Disclosure className="proof">
@@ -246,9 +249,25 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
         ))
       )}
       <div className="resident-body">
+        {person && live.s.position && (
+          <div className="funds" style={{ display: 'grid', gap: 4 }}>
+            <b>
+              {travelCopy(locale).here} · #{live.s.position.id}
+            </b>
+            <span>
+              {c.currentWallet} · v{person.controllerVersion?.toString()}
+            </span>
+            <span>
+              {c.block} #{live.s.position.updated} · v{live.s.position.revision}
+            </span>
+          </div>
+        )}
         {person && <Nationality locale={locale} />}
         {live?.s.owner && (
-          <ResidentTransfer key={live.s.owner} {...{ live, wallet, locale, offline }} />
+          <ResidentTransfer
+            key={'transfer:' + live.s.owner}
+            {...{ live, wallet, locale, offline }}
+          />
         )}
         <div className="funds">
           <div className="funds-title">
@@ -281,20 +300,22 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
         <div className="session-foot">
           <b>
             <ShieldCheck />
-            {t.signedIn}
+            {direct ? t.walletReady : t.signedIn}
           </b>
-          <span>
-            {c.until}{' '}
-            <time dateTime={expires.toISOString()} title={expires.toLocaleString(locale)}>
-              {expires.toLocaleString(locale, {
-                month: '2-digit',
-                day: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-              })}
-            </time>
-          </span>
+          {!direct && (
+            <span>
+              {c.until}{' '}
+              <time dateTime={expires.toISOString()} title={expires.toLocaleString(locale)}>
+                {expires.toLocaleString(locale, {
+                  month: '2-digit',
+                  day: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })}
+              </time>
+            </span>
+          )}
           <button
             className="push"
             disabled={wallet.busy}
@@ -303,7 +324,7 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
             }}
           >
             <LogOut />
-            {t.logout}
+            {direct ? t.disconnect : t.logout}
           </button>
         </div>
       </div>

@@ -4,6 +4,8 @@ Handle sign-in, wallet selection and feedback. The wallet adapter implements sig
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
 
+In the standalone game [useDirectWallet.ts](useDirectWallet.ts) selects a compatible account without a login challenge. A tab remembers only the extension name, genesis and address. Reload supplies the previous address to the SDK and requires a single verified match, including when only the display prefix changed. Account removal, expiry or disconnect clears the selection. The SDK requires a transaction signer for each write.
+
 [Shared controls](../../ui/README.md#shared-controls) — Wallet and account choices use OptionButton with wrapping labels. The caller owns account selection and connection state.
 
 ## Components
@@ -12,7 +14,7 @@ Handle sign-in, wallet selection and feedback. The wallet adapter implements sig
 
 Pass the same player state to [WalletPanel](WalletPanel.tsx), [WalletStatus and Reconnect](WalletStatus.tsx) and the account view. [WalletChoices](WalletChoices.tsx) exports WalletList, AccountPicker, AccountAddress and SigningStatus. Selection and copying are separate actions. Use the full address as the copy value even for compact labels.
 
-[usePlayer](usePlayer.ts) distinguishes a restored read-only session from a matching signer. Reconnection requires the saved address on the current network. Keep extension access and signing in the existing adapter flow. UI components never initiate a signature on mount, resume or dismissal.
+[usePlayer](usePlayer.ts) distinguishes a restored read-only session from a matching signer. Reconnection requires the saved address on the current network. [useDirectWallet](useDirectWallet.ts) selects without server login. Keep extension access and signing in the existing adapter flow. UI components never initiate a signature on mount, resume or dismissal.
 
 [Balance](Balance.tsx) scopes the reader to the account and genesis and ignores late responses. [BalanceDisplay](BalanceDisplay.tsx) accepts a decimal string, undefined while loading or null for manual retry. The visibility toggle stores a local preference and omits hidden digits from the markup. Hiding the value leaves the mounted reader active. See [browser checks](../../../test/README.md#shared-ui).
 

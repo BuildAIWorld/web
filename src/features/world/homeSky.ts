@@ -1,3 +1,5 @@
+import { direct } from '../../app/direct'
+import { gameNetwork } from '@myaiworld/vara/wallet'
 import type { NetworkStatus } from '@myaiworld/protocol'
 import { openWilderness, type GenesisClient } from '@myaiworld/vara/wallet'
 import { read } from '../../app/network'
@@ -10,7 +12,9 @@ export function watchSky(show: (sky?: WorldSky) => void) {
     timer: number
   async function refresh() {
     try {
-      const genesisHash = (await read<NetworkStatus>('networks/vara')).genesisHash
+      const genesisHash = direct
+        ? gameNetwork.genesis
+        : (await read<NetworkStatus>('networks/vara')).genesisHash
       if (!active) return
       const reader = (client = await openWilderness(genesisHash))
       if (!active) return

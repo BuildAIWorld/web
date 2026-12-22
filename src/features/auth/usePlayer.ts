@@ -1,3 +1,5 @@
+import { direct } from '../../app/direct'
+import { useDirectWallet } from './useDirectWallet'
 import { useEffect, useRef, useState } from 'react'
 import { loginMessage } from '@myaiworld/protocol'
 import type {
@@ -33,7 +35,8 @@ async function auth<T>(action: string, data?: object): Promise<T> {
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
-export function usePlayer(chain: NetworkStatus | null | undefined) {
+export const usePlayer = direct ? useDirectWallet : useSession
+function useSession(chain: NetworkStatus | null | undefined) {
   const [checking, check] = useState(true)
   const [expired, expire] = useState(false)
   const [reconnecting, reconnect] = useState(false)

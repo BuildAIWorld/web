@@ -25,6 +25,14 @@ Each scene retains its camera, map selection and world state. Cottage and tree v
 
 In pages mode world.ts renders the built-in village without subscribing to world node updates.
 
+The world camera switches between the atlas and a rotatable globe, preserving planar zoom and offset. [worldControls.ts](worldControls.ts) handles wheel, drag and pinch. The [official adapters](official/README.md) draw the globe and local weather. The walk camera keeps the plot identity and harvest targets independent of atmosphere changes.
+
+[neighbors.ts](neighbors.ts) renders public models on nearby plots and projects name or speech labels into the parcel view. It prioritizes the focused plot and caps extra figures at eight on narrow or low-core devices and twenty elsewhere. Background residents stay within their plot. Reduced motion freezes their idle walk. The view releases labels and meshes when residents leave.
+
 With navigation attached, [world.ts](world.ts) starts on the globe. Layout reads the horizon diameter in CSS pixels. The canvas mask expands as the camera approaches the planar map, keeping the sky outside the moving sphere stationary. Horizontal motion follows the anchor latitudes, vertical motion offsets the view, and pointer capture interrupts inertial motion or an arrow transition. A closed or absent focus blocks every transition to the planar map. The renderer reports focus changes through WorldNavigation.changed without driving React on every frame.
 
 [parcelScene](parcelScene.ts) uses the walking camera throughout birth. With motion enabled, the existing arrivalLight mesh follows the walker, contracts and fades over 2.4 seconds while the character appears. Reduced motion skips the mesh and wave. Use the [browser fixture](../../test/README.md) to check the camera and light in daylight and, when weather support is available, at night.
+
+[parcelLayout](parcelLayout.ts) checks shared edges in the revealed window. [parcelScene](parcelScene.ts) shifts local coordinates on crossing, including the tap target. The focused plot owns picking and collision. [parcelStream](parcelStream.ts) builds at most one adjacent plot per render tick in a five by five window, prioritizing nearby terrain and the current heading. It translates retained meshes, batches outer trees and retires distant meshes. The queue is replaced on new snapshots and renderer updates. A failed build keeps the previous mesh and signals a local retry. Check the window and rollback with the [parcel tests](../../test/parcel.test.ts).
+
+Both parcel cameras share movement, resource picking and input locks. Survey taps walk inside the current plot or visit a neighbor directly. The survey target uses the walker's local X and Z at a fixed height. The same origin shift therefore applies to both on every crossing, including with reduced motion. Verify both views with the [walk fixture](../../test/README.md).

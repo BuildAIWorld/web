@@ -1,4 +1,4 @@
-import type { Site, Node } from '../app/sceneParcel.js'
+import { SIDE, type Parcel, type Site, type Node } from '../app/sceneParcel.js'
 
 import { randomSource as seeded } from '@myaiworld/assets/models.js'
 
@@ -48,4 +48,42 @@ export function reconcile(nodes: Node[], site: Site, removed: Set<Node>, picked?
     }
   }
   return nodes.filter((n) => !removed.has(n))
+}
+
+type Point = { x: number; z: number }
+
+// Cross one shared edge at a time. Carry the overshoot into the next local frame.
+export function boundary(parcels: Parcel[], from: Point, to: Point) {
+  const half = SIDE / 2
+  const dx = Math.abs(to.x) >= half && to.x !== from.x ? Math.sign(to.x) * SIDE : 0
+  const dz = Math.abs(to.z) >= half && to.z !== from.z ? Math.sign(to.z) * SIDE : 0
+  if (!dx && !dz) return
+  const horizontal = dx && parcels.find((p) => p.dx === dx && !p.dz)
+  const vertical = dz && parcels.find((p) => p.dz === dz && !p.dx)
+  if (dx && !horizontal) to.x = from.x
+  if (dz && !vertical) to.z = from.z
+  if (horizontal && vertical) {
+    const firstX =
+      Math.abs((dx / 2 - from.x) * (to.z - from.z)) <= Math.abs((dz / 2 - from.z) * (to.x - from.x))
+    if (firstX) to.z = from.z
+    else to.x = from.x
+    return firstX ? horizontal : vertical
+  }
+  return horizontal || vertical || undefined
+}
+
+export function streamOrder(parcels: Parcel[], heading: Point) {
+  const priority = (p: Parcel) =>
+    Math.max(Math.abs(p.dx), Math.abs(p.dz)) * 8 -
+    (p.dx * heading.x + p.dz * heading.z) +
+    Math.hypot(p.dx, p.dz)
+  return parcels.filter((p) => p.dx || p.dz).sort((a, b) => priority(a) - priority(b))
+}
+
+export function surfaceKey(p: Parcel, near: Parcel[]) {
+  const edges = near
+    .filter((q) => Math.abs(q.dx - p.dx) + Math.abs(q.dz - p.dz) === SIDE)
+    .map((q) => q.id * 2 + Number(!p.dx && !p.dz && q.joined))
+    .sort()
+  return [p.id, p.elevation, p.prepared, p.wood, p.ore, ...p.initial, ...edges].join('/')
 }

@@ -1,6 +1,16 @@
 import { test } from 'node:test'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
+import { Scene } from '@babylonjs/core/scene.js'
+import { builtInTree } from '@myaiworld/assets/models.js'
+import { parcelStream } from '../src/engine/parcelStream.js'
 import assert from 'node:assert/strict'
-import { deposits, reconcile } from '../src/engine/parcelLayout.js'
+import {
+  boundary,
+  deposits,
+  reconcile,
+  streamOrder,
+  surfaceKey,
+} from '../src/engine/parcelLayout.js'
 import { surroundings, type Site, type Node } from '../src/app/sceneParcel.js'
 import { parseRoute } from '../src/app/routes.js'
 
@@ -72,4 +82,122 @@ test('direct walk links start in third person without changing plot identity', (
     walk: true,
   })
   assert.equal(parseRoute('/vara/land/-128/4/walk/extra').page, 'world')
+})
+
+const grid = Array.from({ length: 81 }, (_, id) => ({
+  ...plot,
+  id,
+  x: (id % 9) - 4,
+  z: Math.floor(id / 9) - 4,
+  elevation: id === 41 ? 0 : id === 42 ? 4 : 1,
+  owner: 'owner-' + id,
+}))
+test('a run crosses shared edges through revealed private land, water and steep plots', () => {
+  let home = grid[40]!
+  let x = 0
+  const visits = []
+  for (let i = 0; i < 330; i++) {
+    const to = { x: x + 0.25, z: 0 }
+    const crossing = boundary(surroundings(grid, home, 2).parcels, { x, z: 0 }, to)
+    if (crossing) {
+      visits.push(crossing.id)
+      home = grid[crossing.id]!
+      to.x -= crossing.dx
+    }
+    x = to.x
+    assert(Math.abs(x) <= 8)
+  }
+  assert.deepEqual(visits, [41, 42, 43, 44])
+  const to = { x: -8.13, z: 2 }
+  const back = boundary(surroundings(grid, home).parcels, { x: -7.9, z: 2 }, to)!
+  assert.equal(back.id, 43)
+  assert(Math.abs(to.x - back.dx - 7.87) < 1e-6)
+})
+test('a diagonal cannot skip a hidden corner and movement can slide along open edges', () => {
+  const home = grid[40]!
+  const from = { x: 7.91, z: 7.9 }
+  const point = { x: 8.1, z: 8.03 }
+  const to = { ...point }
+  assert.equal(boundary(surroundings([home, grid[50]!], home).parcels, from, to), undefined)
+  assert.deepEqual(to, from)
+  assert.equal(boundary(surroundings([home, grid[49]!], home).parcels, from, { ...point })?.id, 49)
+  assert.equal(boundary(surroundings(grid, home).parcels, from, point)?.id, 41)
+  assert.equal(point.z, from.z)
+})
+test('the local window is bounded and queues close, forward terrain first', () => {
+  const { parcels } = surroundings(grid, grid[40]!, 2)
+  assert.equal(parcels.length, 25)
+  const east = streamOrder(parcels, { x: 1, z: 0 })
+  assert.equal(east.length, 24)
+  assert.equal(east[0]!.id, 41)
+  assert.equal(streamOrder(parcels, { x: -1, z: 0 })[0]!.id, 39)
+  assert(east.slice(0, 8).every((p) => Math.max(Math.abs(p.dx), Math.abs(p.dz)) === 16))
+  const home = parcels.find((p) => p.id === 40)!
+  const key = surfaceKey(home, parcels)
+  assert.equal(surfaceKey(home, [...parcels].reverse()), key)
+  assert.notEqual(surfaceKey({ ...home, ore: 0 }, parcels), key)
+  assert.notEqual(
+    surfaceKey(
+      home,
+      parcels.filter((p) => p.id !== 41),
+    ),
+    key,
+  )
+})
+
+test('moving along a shared edge does not bounce to the previous plot', () => {
+  const { parcels } = surroundings(grid, grid[40]!)
+  const to = { x: -8, z: 2 }
+  assert.equal(boundary(parcels, { x: -8, z: 1.8 }, to), undefined)
+  assert.deepEqual(to, { x: -8, z: 2 })
+})
+
+test('stream reuses the overlapping window, cancels old jobs and retires remote meshes', () => {
+  const engine = new NullEngine()
+  const scene = new Scene(engine)
+  try {
+    const plots = grid.map((p) => ({ ...p, wood: 0, ore: 0, initial: [0, 0] as [number, number] }))
+    const view = (id: number) => surroundings(plots, plots[id]!, 2).parcels
+    const failures: boolean[] = []
+    const stream = parcelStream(scene, (failed) => failures.push(failed))
+    const forward = { x: 1, z: 0 }
+    const drain = () => {
+      let jobs = 0
+      while (stream.next(builtInTree)) {
+        jobs++
+        assert(jobs <= 24)
+        assert(scene.meshes.length <= 25)
+      }
+      return jobs
+    }
+    stream.update(view(40), forward)
+    assert(stream.next(builtInTree))
+    assert.equal(scene.meshes.length, 1)
+    const east = scene.meshes[0]!
+    assert(stream.ready(view(40).find((p) => p.id === 41)!))
+    assert.equal(drain(), 23)
+    stream.update(view(40), forward)
+    assert.equal(drain(), 0)
+    const bad = view(40)
+    bad.find((p) => p.id === 41)!.initial = [100, 0]
+    stream.update(bad, forward)
+    assert(!stream.next(builtInTree))
+    assert.deepEqual(failures, [true])
+    assert(!east.isDisposed())
+    stream.update(view(40), forward)
+    assert.equal(drain(), 0)
+    assert.deepEqual(failures, [true, false])
+    stream.update(view(41), forward)
+    assert(!east.isEnabled())
+    stream.update(view(40), { x: -1, z: 0 })
+    drain()
+    assert(east.isEnabled() && !east.isDisposed())
+    stream.update(view(38), forward)
+    assert(east.isDisposed())
+    drain()
+    assert(!stream.ready(view(40).find((p) => p.id === 42)!))
+    assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 24)
+  } finally {
+    engine.dispose()
+  }
 })

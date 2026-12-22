@@ -82,13 +82,15 @@ export function ResidentTransfer({
     } catch (e) {
       const code = e instanceof Error ? e.message : ''
       notify(
-        code === 'TARGET'
-          ? c.invalid
-          : code === 'OCCUPIED'
-            ? c.occupied
-            : code === 'PENDING'
-              ? c.pending
-              : (quoteNotice(l, e) ?? l.failed),
+        code === 'ORDER_HELD'
+          ? c.orderHeld
+          : code === 'TARGET'
+            ? c.invalid
+            : code === 'OCCUPIED'
+              ? c.occupied
+              : code === 'PENDING'
+                ? c.pending
+                : (quoteNotice(l, e) ?? l.failed),
       )
     } finally {
       wait(false)
@@ -107,7 +109,11 @@ export function ResidentTransfer({
       else throw Error('REJECTED')
       setTarget('')
     } catch (error) {
-      notify(quoteNotice(l, error) ?? l.failed)
+      notify(
+        error instanceof Error && error.message === 'ORDER_HELD'
+          ? c.orderHeld
+          : (quoteNotice(l, error) ?? l.failed),
+      )
     } finally {
       review(undefined)
       wait(false)

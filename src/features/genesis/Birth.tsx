@@ -1,6 +1,7 @@
 import { Field, ChoiceGroup, SegmentedControl } from '../../ui/fields'
 import { Dialog } from '../../ui/dialog'
 import { CloseButton, Button, Checkbox, Input, OptionButton, Select } from '../../ui/controls'
+import { direct } from '../../app/direct'
 import { Reconnect } from '../auth/WalletStatus'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -539,7 +540,9 @@ export function Birth({
                     ? c.quoting
                     : !s.owner
                       ? wallet.account
-                        ? t.signIn
+                        ? direct
+                          ? t.connect
+                          : t.signIn
                         : t.connect
                       : c.review}
                 </Button>

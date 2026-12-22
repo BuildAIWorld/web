@@ -1,6 +1,21 @@
+import { Disclosure } from '../../ui/display'
 import { MapToolbar, ActionBar } from '../../ui/layout'
 import { WorldStatus } from '../../ui/WorldStatus'
 import { CloseButton, IconButton } from '../../ui/controls'
+import { useNeighbors } from './neighbors'
+import { direct } from '../../app/direct'
+import { useClimate } from './useClimate'
+import { surfaceLabel, weatherLabel } from './climate'
+import { TravelLog } from './TravelLog'
+import {
+  prepareTravel,
+  travelCopy,
+  preparePurchase,
+  purchaseOf,
+  purchaseCopy,
+  resumePurchase,
+  releaseAt,
+} from './travel'
 import type { Live, useGenesis } from './useGenesis'
 import { transferCopy } from './transferCopy'
 import { ceremony } from './ceremonyCopy'
@@ -15,7 +30,7 @@ import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
 import { genesisCopy, quoteNotice } from './copy'
-import { useState, useRef, useEffect, useMemo, useImperativeHandle } from 'react'
+import { useState, useRef, useEffect, useMemo, useImperativeHandle, useLayoutEffect } from 'react'
 import {
   Footprints,
   CircleHelp,
@@ -51,11 +66,17 @@ type Props = {
   login: () => void
 }
 type Quote = Awaited<ReturnType<GenesisClient['quote']>>
+type Trip = Awaited<ReturnType<typeof prepareTravel>>
+type Request = GenesisAction | 'move'
 type Plot = GenesisSnapshot['plots'][number]
 export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis> }) {
   const { live, failed, retry } = props.world
   const { game, locale } = props
-  const checking = game.wallet.phase === 'checking' && !game.route.plot
+  const initialized = useRef(false)
+  const checking = !initialized.current && game.wallet.phase === 'checking' && !game.route.plot
+  useLayoutEffect(() => {
+    if (live && !checking) initialized.current = true
+  }, [live, checking])
   if (live && !checking)
     return (
       <div className="wild">
@@ -64,7 +85,13 @@ export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis>
             {ceremony[locale].offline}
           </span>
         )}
-        <Board {...props} {...live} offline={failed} />
+        <Board
+          key={props.world.scope}
+          {...props}
+          {...live}
+          offline={failed}
+          initial={!initialized.current}
+        />
       </div>
     )
 
@@ -91,6 +118,14 @@ export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis>
         retry={retryLoad}
       />
     )
+  if (initialized.current)
+    return (
+      <div className="wild">
+        <span className="birth-offline" role="status">
+          {t.loadingMap}
+        </span>
+      </div>
+    )
   return (
     <WorldStatus
       title={checking ? t.checkingSession : game.chain ? t.loadingMap : t.connectingNetwork}
@@ -99,16 +134,17 @@ export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis>
 }
 
 function Board({
+  initial,
   mapReturn,
   create,
   birthDraft,
   offline,
-  game: { wallet, loadParcel, route, navigate },
+  game: { wallet, loadParcel, route, navigate, config },
   locale,
   login,
   client,
   s,
-}: Props & Live & { offline: boolean }) {
+}: Props & Live & { offline: boolean; initial: boolean }) {
   const l = genesisCopy[locale],
     t = messages[locale]
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -116,8 +152,28 @@ function Board({
   const scale = useRef<HTMLOutputElement>(null)
   const [preview, inspect] = useState<{ id: number; origin?: Point }>()
   const visiting = route.plot
-  const plot = visiting ? s.plots.find((p) => key(p) === visiting) : undefined
-  const [center, move] = useState<number | undefined>(plot?.id ?? s.person?.tile)
+  // Keep the 2D canvas until Babylon has painted a complete frame.
+  const [atlas, keepAtlas] = useState(!visiting)
+  const cold = useRef(initial && !!visiting)
+  const showAtlas = !visiting || atlas
+  useLayoutEffect(() => {
+    if (!visiting) {
+      keepAtlas(true)
+      cold.current = false
+    }
+  }, [visiting])
+  const byCoordinate = useMemo(
+    () => (visiting ? new Map(s.plots.map((p) => [key(p), p])) : undefined),
+    [s.plots, !!visiting],
+  )
+  const plot = visiting ? byCoordinate?.get(visiting) : undefined
+  const people = useNeighbors({ client, s }, plot?.id)
+  useEffect(() => {
+    controls.current?.residents(people)
+  }, [visiting, people])
+  const here = s.position?.id ?? s.person?.tile
+  const travel = travelCopy(locale)
+  const [center, move] = useState<number | undefined>(plot?.id ?? here)
   const b = birthCopy[locale]
   const [draft, edit] = useState<Draft | undefined>(() =>
     s.owner && !s.person && !s.transfers.minted ? birthDraft.current : undefined,
@@ -129,18 +185,25 @@ function Board({
   const [arrival, arrive] = useState<number>()
   const arriving = arrival !== undefined && arrival === plot?.id && arrival === s.person?.tile
   useEffect(() => {
-    if (arrival !== undefined && !arriving) arrive(undefined)
-  }, [arrival, arriving])
+    if (!visiting) arrive(undefined)
+  }, [visiting])
   const [menu, openMenu] = useState<false | 'origins' | 'help'>(false)
   const [stats, openStats] = useState(false)
   const [ids, select] = useState<number[]>([])
+  const [via, stops] = useState<number[]>([])
+  const buyText = purchaseCopy(locale)
+  const purchase = purchaseOf(s.latest)
+  const recoverAt = releaseAt(s.latest) ?? 0
   const [buying, mode] = useState(false)
-  const [quote, review] = useState<Quote & { action: GenesisAction; round: number }>()
+  const [quote, review] = useState<Quote & { action: Request; round: number; trip?: Trip }>()
   const [busy, wait] = useState(false)
   const [notice, say] = useState('')
   const [result, reveal] = useState<number[]>([])
   const [list, show] = useState(false)
   const last = useRef(s.last?.[0] ?? 0)
+  useEffect(() => {
+    last.current = s.last?.[0] ?? 0
+  }, [s.person?.serial])
   const formingAt = useRef<number | undefined>(undefined)
   const enabled = !!wallet.connection && !!wallet.player
   const stage = mapStage(!!s.owner, !!s.person, enabled)
@@ -180,6 +243,7 @@ function Board({
     inspect(undefined)
     if (!s.owner) birthDraft.current = undefined
     select([])
+    stops([])
     review(undefined)
     say('')
     reveal([])
@@ -220,13 +284,13 @@ function Board({
       return
     }
     select((old) =>
-      buying !== buy
+      (via.length && buy) || buying !== buy
         ? [id]
         : old.includes(id)
           ? old.filter((x) => x !== id)
-          : old.length < s.batch
+          : old.length < (buy ? s.batch : s.surveyLimit)
             ? [...old, id]
-            : [id],
+            : old,
     )
   }
   useEffect(() => {
@@ -249,31 +313,47 @@ function Board({
     choose(id, known, origin)
     if (anchor && !preview) locate(id)
   }
-  useEffect(() => {
-    if (visiting || !canvas.current || !scale.current) return
+  useLayoutEffect(() => {
+    if (!showAtlas || !canvas.current || !scale.current) return
     const view = mountAtlas(canvas.current, scale.current, s, playing, (...args) =>
       onPick.current(...args),
     )
     controls.current = view
+    view.residents(people)
     if (center !== undefined) view.flyTo(center)
     return () => {
       view.dispose()
       controls.current = undefined
     }
-  }, [visiting])
+  }, [showAtlas])
+  useEffect(() => {
+    controls.current?.weather(client, s)
+  }, [s.at, client, visiting])
   useEffect(() => {
     controls.current?.refresh(s, playing)
   }, [s.plots, playing, s.person?.serial])
   useEffect(() => {
     review(undefined)
+    stops([])
     if (locked || vacant) reset()
-    last.current = s.last?.[0] ?? 0
-  }, [s.person?.serial, locked, vacant, s.protocol?.rules.version])
+  }, [
+    client,
+    s.person?.serial,
+    s.person?.controllerVersion,
+    s.position?.revision,
+    locked,
+    vacant,
+    s.protocol?.rules.version,
+  ])
+  useEffect(() => {
+    if (!visiting && here !== undefined) locate(here)
+  }, [s.person?.serial, here])
   useEffect(() => {
     controls.current?.focus(
-      ids.length ? ids : center !== undefined && center === s.person?.tile ? [center] : [],
+      ids.length ? ids : center !== undefined && center === here ? [center] : [],
+      quote?.trip?.path,
     )
-  }, [ids, center, s.person?.tile, visiting])
+  }, [ids, center, here, visiting, quote, s.plots, playing])
   useEffect(() => {
     if (visiting || !s.last || last.current === s.last[0]) return
     last.current = s.last[0]
@@ -286,18 +366,26 @@ function Board({
     locate(won[0]!.id)
     inspect({ id: won[0]!.id })
     mode(true)
-    select(won.filter((p) => state(p) === 'priority').map((p) => p.id))
+    select(
+      won
+        .filter((p) => state(p) === 'priority')
+        .slice(0, s.batch)
+        .map((p) => p.id),
+    )
     reveal(won.map((p) => p.id))
   }, [s.last?.[0], visiting])
   const expired = !!s.person && !!s.deadline && s.block >= s.deadline + s.window
   const valid =
     ids.length > 0 &&
     (buying
-      ? selected.length === ids.length &&
+      ? !via.length &&
+        ids.length <= s.batch &&
+        selected.length === ids.length &&
         selected.every((p) => ['priority', 'available'].includes(state(p)))
       : !s.pending.length && !selected.length && (!s.deadline || s.block < s.deadline))
   const action: GenesisAction = expired ? 'expire' : buying ? 'buy' : 'explore'
-  async function transact(request: GenesisAction = quote?.action ?? action) {
+  async function transact(request: Request = quote?.action ?? action) {
+    if (offline || busy) return
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
     if (!s.person && request !== 'expire') return
@@ -305,35 +393,81 @@ function Board({
     say('')
     try {
       if (!quote) {
+        const trip =
+          request === 'move'
+            ? await prepareTravel(client, s, [], ids[0]!, via)
+            : request === 'buy' && s.deployment === 28
+              ? await preparePurchase(client, s, ids)
+              : request === 'explore' && s.position
+                ? await prepareTravel(client, s, ids, undefined, via)
+                : undefined
+        if (request === 'move' && !trip) return
+        const offer =
+          trip ?? (await client.quote(request as GenesisAction, ids, s.round, undefined, s))
         review({
-          ...(await client.quote(request, ids, s.round, undefined, s)),
+          ...offer,
+          trip,
           action: request,
           round: s.round,
         })
         return
       }
       if (
+        request !== 'move' &&
         request !== 'prepare' &&
         !resource &&
         (quote.action !== action || (action !== 'buy' && quote.round !== s.round))
       )
         throw Error('STALE')
-      await quote.submit(wallet.connection!)
+      const receipt = await quote.submit(wallet.connection!, () => say(travel.checking))
       reset()
-      if (request === 'prepare') say(l.prepared)
+      if (receipt.action === 24 && receipt.state === 0 && receipt.paid !== '0') say(travel.partial)
+      else if (request === 'move') say(l.confirmed)
+      else if (request === 'prepare') say(l.prepared)
       else if (resource) say((resource === 'wood' ? l.wood : l.ore) + ' +1')
-      else if (action === 'buy') say(l.bought)
+      else if (action === 'buy') {
+        const paid = purchaseOf(receipt)
+        say(paid ? purchaseSummary(paid) : l.bought)
+      }
+    } catch (error) {
+      say(
+        error instanceof Error &&
+          ['UNREACHABLE', 'TOO_FAR', 'SPLIT_BATCH', 'INVALID_TARGETS'].includes(error.message)
+          ? travel.unreachable
+          : (quoteNotice(l, error) ?? l.failed),
+      )
+      review(undefined)
+    } finally {
+      wait(false)
+    }
+  }
+  function purchaseSummary(paid: NonNullable<typeof purchase>) {
+    return [
+      paid.arrived ? buyText.arrived + ' ' + key(point(paid.end)) : l.rejected,
+      travel.fare + ' ' + paid.fare + ' TVARA',
+      ...paid.cells.map((cell) => key(point(cell.id)) + ' ' + buyText.reasons[cell.reason]),
+    ].join(' · ')
+  }
+  async function resume() {
+    if (busy || !wallet.connection || !s.latest || s.latest.state !== 1 || s.latest.action !== 2)
+      return
+    wait(true)
+    try {
+      const tx = await resumePurchase(client, s.latest.nonce)
+      await tx.submit(wallet.connection, () => say(travel.checking))
+      say('')
     } catch (error) {
       say(quoteNotice(l, error) ?? l.failed)
-      review(undefined)
     } finally {
       wait(false)
     }
   }
   const focus = selected.at(-1)
   const info = result.length ? result : ids
-  const canGather = focus && ids.length === 1 && ['public', 'mine'].includes(state(focus))
+  const canGather =
+    !via.length && focus && ids.length === 1 && ['public', 'mine'].includes(state(focus))
   const canPrepare =
+    !via.length &&
     focus &&
     ids.length === 1 &&
     state(focus) === 'mine' &&
@@ -341,10 +475,20 @@ function Board({
     focus.elevation > 0 &&
     focus.elevation <= 3
   const recipe = l.prepare + ' · 2 ' + l.wood + ' + 1 ' + l.ore
-  const active = !!(info.length || list || notice || quote || s.pending.length || expired || busy)
-  const home = s.person && map.get(s.person.tile)
+  const active = !!(
+    via.length ||
+    info.length ||
+    list ||
+    notice ||
+    quote ||
+    s.pending.length ||
+    expired ||
+    busy
+  )
+  const home = here !== undefined ? map.get(here) : undefined
   const destination =
     focus ?? (center !== undefined ? map.get(center) : undefined) ?? home ?? map.get(s.centers[0]!)
+  const climate = useClimate({ s, client }, visiting ? plot?.id : destination?.id)
   const suggested = useMemo(
     () => (!s.person ? birthCandidate(s.plots, destination) : undefined),
     [s.plots, destination, !!s.person],
@@ -360,8 +504,7 @@ function Board({
           ? g.start
           : g.play
   function walk() {
-    if (destination && destination.elevation > 0)
-      navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
+    if (destination) navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
   }
   const launchTile = plot && isBirthplace(plot) ? plot.id : undefined
   useImperativeHandle(create, () => () => {
@@ -414,23 +557,41 @@ function Board({
       }}
     />
   ) : null
+  const mapCanvas = showAtlas && (
+    <>
+      <canvas ref={canvas} aria-label={l.map} inert={!!visiting} />
+      <output className="atlas-scale" ref={scale} />
+    </>
+  )
   if (visiting) {
     const exit = () => navigate('/vara', true)
     return plot ? (
       <>
         {panel}
+        {mapCanvas}
         <LandVisit
           mapReturn={mapReturn}
+          byCoordinate={byCoordinate}
+          people={people}
+          climate={climate}
           launch={launch}
+          offline={offline}
+          commute={() => {
+            exit()
+            jump(plot.id)
+            void transact('move')
+          }}
           arrival={arriving}
-          key={[plot.id, s.person?.serial, arriving].join('-')}
+          key={[s.person?.serial, arrival].join('-')}
+          initialLoad={cold.current}
+          onReady={() => {
+            cold.current = false
+            keepAtlas(false)
+          }}
           {...{ locale, client, plot, s, wallet, login, exit, loadParcel }}
-          walk={!!route.walk && plot.elevation > 0}
+          walk={!!route.walk}
           visit={(p, walk) =>
-            navigate(
-              '/vara/land/' + p.x + '/' + p.z + (walk && p.elevation > 0 ? '/walk' : ''),
-              true,
-            )
+            navigate('/vara/land/' + p.x + '/' + p.z + (walk ? '/walk' : ''), true)
           }
         />
       </>
@@ -446,8 +607,7 @@ function Board({
   return (
     <>
       {panel}
-      <canvas ref={canvas} aria-label={l.map} />
-      <output className="atlas-scale" ref={scale} />
+      {mapCanvas}
       {detail && (
         <AtlasPreview
           plots={map}
@@ -473,7 +633,10 @@ function Board({
       <div className="wild-title journey-title">
         <small>
           VARA　/　{s.active === 65536 ? 'GENESIS' : l.matrix}{' '}
-          <span data-stage={stage}>{stage === 'newcomer' ? t.signedIn : g[stage]}</span>
+          <span data-stage={stage}>
+            {stage === 'newcomer' ? (direct ? t.walletReady : t.signedIn) : g[stage]}
+          </span>{' '}
+          {s.population > 0 && <span title={l.plot}>♟ {s.population}</span>}
         </small>
         {stage === 'newcomer' && !vacant ? (
           <div className="origin-heading">
@@ -493,16 +656,17 @@ function Board({
         ) : (
           <h1>{l.title}</h1>
         )}
+        {climate && <span className="world-clock">{weatherLabel(climate, locale)}</span>}
         {s.person && (
           <div className="journey-player">
             <button
-              title={g.home}
-              aria-label={g.home}
+              title={s.position ? travel.back : g.home}
+              aria-label={s.position ? travel.back : g.home}
               disabled={busy || !!quote}
-              onClick={() => jump(s.person!.tile)}
+              onClick={() => jump(here!)}
             >
               <MapPin />
-              {g.here} <b>{key(point(s.person.tile))}</b>
+              {s.position ? travel.here : g.here} <b>{key(point(here!))}</b>
             </button>
             <div className="journey-stock">
               <button
@@ -564,10 +728,32 @@ function Board({
             )}
             {s.latest && (
               <span>
-                {l.recent} · {[l.rejected, l.pending, l.confirmed, l.refund][s.latest.state]}
+                {l.recent} ·{' '}
+                {purchase
+                  ? purchaseSummary(purchase)
+                  : s.latest.action === 24 && s.latest.state === 0 && s.latest.paid !== '0'
+                    ? travel.partial
+                    : [l.rejected, l.pending, l.confirmed, l.refund][s.latest.state]}
                 {s.latest.paid !== '0' && ' −' + s.latest.paid + ' TVARA'}
                 {s.latest.refund !== '0' && ' · ' + l.refund + ' ' + s.latest.refund + ' TVARA'}
               </span>
+            )}
+            {s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1 && (
+              <button
+                disabled={busy || offline || !enabled || s.block < recoverAt}
+                onClick={resume}
+              >
+                {recoverAt ? l.refund + ' · #' + recoverAt : buyText.resume}
+              </button>
+            )}
+            <span>
+              {config?.environment.toUpperCase()} v{s.deployment} · schema {s.schema} · #{s.block}
+            </span>
+            {s.position && (
+              <TravelLog
+                key={s.owner + '/' + s.latest?.nonce + '/' + s.position.revision}
+                {...{ s, client, locale }}
+              />
             )}
             <span>{l.pan}</span>
           </div>
@@ -622,6 +808,7 @@ function Board({
                       g.unavailable
                     )}
                   </small>
+                  {climate?.surface && <small>{surfaceLabel(climate)}</small>}
                 </div>
                 <CloseButton aria-label={t.close} onClick={reset} />
               </div>
@@ -735,7 +922,7 @@ function Board({
                       }}
                     >
                       {labels[state(p)]}　{key(p)}{' '}
-                      {p.until > s.block && !p.owner ? ' · ' + (p.until - s.block) + ' blocks' : ''}
+                      {p.until > s.block && !p.owner ? ' · #' + p.until : ''}
                     </button>
                   ))}
                   {!rights.length && !mine.length && l.empty}
@@ -745,7 +932,9 @@ function Board({
               <>
                 {s.pending.length > 0 && (
                   <strong>
-                    {l.queued}　#{s.deadline} / #{s.block}
+                    {s.deployment === 28 && s.block >= s.deadline ? buyText.sampling : l.queued}　#
+                    {s.deadline}
+                    {s.deployment === 28 && ' → #' + (s.deadline + 2)} / #{s.block}
                   </strong>
                 )}
                 {notice && <strong role="status">{notice}</strong>}
@@ -753,6 +942,19 @@ function Board({
                   <strong>
                     {l.discovered} × {result.length}
                   </strong>
+                )}
+                {!!via.length && (
+                  <div className="wild-chips">
+                    {via.map((id, index) => (
+                      <button
+                        key={index}
+                        disabled={busy || !!quote}
+                        onClick={() => stops(via.filter((_, i) => i !== index))}
+                      >
+                        {index + 1} · {key(point(id))} ×
+                      </button>
+                    ))}
+                  </div>
                 )}
                 {info.length > 0 && (
                   <div className="wild-chips">
@@ -766,15 +968,17 @@ function Board({
                           onClick={() => {
                             if (result.length)
                               select((old) =>
-                                old.includes(id) ? old.filter((v) => v !== id) : [...old, id],
+                                old.includes(id)
+                                  ? old.filter((v) => v !== id)
+                                  : old.length < s.batch
+                                    ? [...old, id]
+                                    : old,
                               )
                             else choose(id, buying)
                           }}
                         >
                           {p ? labels[state(p)] : l.explore}　{key(point(id))}{' '}
-                          {p && !p.owner && p.until > s.block
-                            ? ' · ' + (p.until - s.block) + ' blocks'
-                            : ''}
+                          {p && !p.owner && p.until > s.block ? ' · #' + p.until : ''}
                         </button>
                       )
                     })}
@@ -782,9 +986,15 @@ function Board({
                 )}
                 {focus && (
                   <div>
+                    {s.position && focus.id !== here && (
+                      <>
+                        {travel.view} {key(focus)} ·{' '}
+                      </>
+                    )}
                     {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground} ·{' '}
                     {l.wood} {focus.wood}　{l.ore} {focus.ore}　
-                    {focus.owner && shortAddress(focus.owner)} {focus.prepared && l.prepared}
+                    {focus.owner && shortAddress(focus.owner)} {focus.prepared && l.prepared}{' '}
+                    {climate && surfaceLabel(climate)}
                     <button
                       className="wild-locate"
                       onClick={() => {
@@ -798,26 +1008,65 @@ function Board({
                 {!info.length && !notice && !s.pending.length && <div>{l.hint}</div>}
                 {quote && (
                   <div>
-                    {quote.action === 'prepare'
-                      ? recipe
-                      : harvest
-                        ? (quote.action === 'wood' ? l.gatherWood : l.gatherOre) + ' × 1'
-                        : quote.action === 'expire'
-                          ? ''
-                          : quote.action === 'buy'
-                            ? l.split
-                            : l.reserve}
+                    {quote.trip ? (
+                      <>
+                        <b>
+                          {key(point(quote.trip.origin.id))} → {key(point(quote.trip.path.at(-1)!))}
+                        </b>
+                        {quote.trip.path.length > 2 && (
+                          <Disclosure className="route-text">
+                            <summary>{travel.route}</summary>
+                            {quote.trip.path.map((id) => key(point(id))).join(' → ')}
+                          </Disclosure>
+                        )}
+                        {quote.trip.path.length <= 2 && <br />}
+                        {travel.steps} {quote.trip.path.length - 1} ·{' '}
+                        {(quote.trip.path.length - 1) * 16} m · {travel.fare} {quote.trip.fare}{' '}
+                        TVARA
+                        {!!quote.trip.targets.length && (
+                          <>
+                            <br />
+                            {quote.action === 'buy' ? buyText.deposit : travel.deposit}{' '}
+                            {quote.trip.deposit} TVARA
+                            {quote.trip.path.length > 1 && (
+                              <>
+                                <br />
+                                {quote.action === 'buy' ? buyText.risk : travel.risk}
+                              </>
+                            )}
+                          </>
+                        )}
+                        <br />
+                        {quote.action === 'buy' && (
+                          <>
+                            {l.split} · #{quote.trip.validBefore}
+                            <br />
+                          </>
+                        )}
+                        {travel.total} {quote.maximum} TVARA
+                      </>
+                    ) : quote.action === 'prepare' ? (
+                      recipe
+                    ) : harvest ? (
+                      (quote.action === 'wood' ? l.gatherWood : l.gatherOre) + ' × 1'
+                    ) : quote.action === 'expire' ? (
+                      ''
+                    ) : quote.action === 'buy' ? (
+                      l.split
+                    ) : (
+                      l.reserve
+                    )}
                     <br />
                     {l.gas} {quote.reserve} TVARA　{!quote.canPay && l.low}
                   </div>
                 )}
                 <div className="wild-actions">
-                  {(info.length > 0 || notice || quote) && (
+                  {(via.length > 0 || info.length > 0 || notice || quote) && (
                     <button disabled={busy} onClick={reset}>
                       {t.close}
                     </button>
                   )}
-                  {focus && ids.length === 1 && !quote && (
+                  {focus && !via.length && ids.length === 1 && !quote && (
                     <button
                       className="visit-enter"
                       disabled={busy}
@@ -826,7 +1075,33 @@ function Board({
                       {visitCopy[locale].enter}
                     </button>
                   )}
-                  {s.person && enabled && canPrepare && !quote && (
+                  {s.position &&
+                    focus &&
+                    focus.id !== (via.at(-1) ?? here) &&
+                    ids.length === 1 &&
+                    !quote &&
+                    via.length < 256 && (
+                      <button
+                        disabled={busy || offline}
+                        onClick={() => {
+                          stops([...via, focus.id])
+                          select([])
+                          inspect(undefined)
+                        }}
+                      >
+                        {travel.waypoint}
+                      </button>
+                    )}
+                  {s.position &&
+                    focus &&
+                    (focus.id !== here || via.length > 0) &&
+                    ids.length === 1 &&
+                    !quote && (
+                      <button disabled={busy || offline} onClick={() => void transact('move')}>
+                        {travel.move}
+                      </button>
+                    )}
+                  {s.person && !offline && enabled && canPrepare && !quote && (
                     <button
                       disabled={busy || s.wood < 2 || s.ore < 1}
                       onClick={() => void transact('prepare')}
@@ -836,6 +1111,7 @@ function Board({
                   )}
                   {s.person &&
                     enabled &&
+                    !offline &&
                     canGather &&
                     !quote &&
                     (['wood', 'ore'] as const).map(
@@ -857,13 +1133,17 @@ function Board({
                       className="wild-go"
                       disabled={
                         busy ||
+                        offline ||
                         (!!quote &&
-                          (!quote.canPay ||
-                            (quote.action === 'prepare'
-                              ? !canPrepare
-                              : harvest
-                                ? !canGather
-                                : !expired && !valid)))
+                          (offline ||
+                            !quote.canPay ||
+                            (quote.action === 'move'
+                              ? false
+                              : quote.action === 'prepare'
+                                ? !canPrepare
+                                : harvest
+                                  ? !canGather
+                                  : !expired && !valid)))
                       }
                       onClick={() => void transact()}
                     >
@@ -873,7 +1153,9 @@ function Board({
                           ? wallet.player
                             ? t.resumeWallet
                             : wallet.account
-                              ? t.signIn
+                              ? direct
+                                ? t.connect
+                                : t.signIn
                               : t.connect
                           : quote
                             ? l.confirm + ' · ' + quote.value + ' TVARA'
@@ -892,7 +1174,7 @@ function Board({
         <div className="wild-switch">
           <button
             className="wild-walk"
-            disabled={busy || !!quote || !destination || destination.elevation <= 0}
+            disabled={busy || !!quote || !destination}
             title={destination ? key(destination) : undefined}
             onClick={walk}
           >

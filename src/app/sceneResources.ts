@@ -1,15 +1,21 @@
+import { direct, staticBase } from './direct'
 const encode = (text: string) => new TextEncoder().encode(text)
 
 export class ResourceMissing extends Error {}
 
 export async function read(name: string, limit: number, signal: AbortSignal) {
-  const response = await fetch('/api/resources/' + name, {
-    signal,
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    cache: 'no-cache',
-  })
+  const response = await fetch(
+    direct
+      ? staticBase + 'resources/' + name + (/^[a-f0-9]{64}$/.test(name) ? '.json' : '')
+      : '/api/resources/' + name,
+    {
+      signal,
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-cache',
+    },
+  )
   const reader = response.body?.getReader()
   if (
     !reader ||

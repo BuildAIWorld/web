@@ -1,5 +1,7 @@
 import { key } from '@myaiworld/game-core'
 
+import type { Weather } from '@myaiworld/assets/models.js'
+
 export const SIDE = 16
 export type Resource = 'wood' | 'ore'
 export type Site = {
@@ -22,8 +24,12 @@ export const axes = [
 ] as const
 
 // Authority stays on chain. Joining only removes visual seams between shared titles.
-export function surroundings<T extends Site & { owner?: string }>(plots: T[], home: T) {
-  const byKey = new Map(plots.map((p) => [key(p), p]))
+export function surroundings<T extends Site & { owner?: string }>(
+  plots: T[] | ReadonlyMap<string, T>,
+  home: T,
+  radius = 1,
+) {
+  const byKey = Array.isArray(plots) ? new Map(plots.map((p) => [key(p), p])) : plots
   const estate = new Set([key(home)])
   if (home.owner) {
     const queue = [home]
@@ -38,25 +44,37 @@ export function surroundings<T extends Site & { owner?: string }>(plots: T[], ho
       }
   }
   const parcels: Parcel[] = []
-  for (const { x, z, id, elevation, wood, ore, initial, prepared } of plots) {
-    if (Math.max(Math.abs(x - home.x), Math.abs(z - home.z)) > 1) continue
-    parcels.push({
-      x,
-      z,
-      id,
-      elevation,
-      wood,
-      ore,
-      initial,
-      prepared,
-      joined: estate.has(key({ x, z })),
-      dx: (x - home.x) * SIDE,
-      dz: (z - home.z) * SIDE,
-    })
+  for (let x = home.x - radius; x <= home.x + radius; x++) {
+    for (let z = home.z - radius; z <= home.z + radius; z++) {
+      const plot = byKey.get(key({ x, z }))
+      if (!plot) continue
+      const { id, elevation, wood, ore, initial, prepared } = plot
+      parcels.push({
+        x,
+        z,
+        id,
+        elevation,
+        wood,
+        ore,
+        initial,
+        prepared,
+        joined: estate.has(key({ x, z })),
+        dx: (x - home.x) * SIDE,
+        dz: (z - home.z) * SIDE,
+      })
+    }
   }
+  parcels.sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz))
   return { parcels, area: estate.size * SIDE * SIDE }
 }
 
+export type NeighborFigure = {
+  serial: number
+  name: string
+  id: number
+  model: number
+  speech?: string
+}
 export type MountParcel = (
   canvas: HTMLCanvasElement,
   parcels: Parcel[],
@@ -65,7 +83,11 @@ export type MountParcel = (
   locked: () => boolean,
   model: number,
   arrival: boolean,
+  ready?: () => void,
+  streamFailure?: (failed: boolean) => void,
 ) => {
+  residents: (rows: NeighborFigure[]) => void
+  weather: (value?: Weather) => void
   refresh: (next: Parcel[]) => void
   act: (action: Resource | 'prepare' | 'buy') => void
   clear: () => void

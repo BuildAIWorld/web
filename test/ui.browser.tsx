@@ -13,7 +13,7 @@ import { WalletPanel } from '../src/features/auth/WalletPanel'
 import { messages, type Locale } from '../src/i18n'
 import '../src/ui/style.css'
 import '../src/features/auth/account.css'
-import { createRef, type ComponentProps } from 'react'
+import { createRef, useState, type ComponentProps } from 'react'
 import { WalletButton } from '../src/features/auth/WalletButton'
 import { WalletSheet } from '../src/features/auth/WalletSheet'
 import { OriginDialog } from '../src/features/genesis/OriginDialog'
@@ -698,6 +698,42 @@ const resident = {
   name: 'devil',
   model: 1,
 }
+// A straight, deterministic corridor for crossing revealed boundaries without RPC.
+const corridor = Array.from({ length: 9 }, (_, i) => ({
+  id: 32892 + i,
+  x: i - 4,
+  z: 0,
+  elevation: i === 5 ? 0 : i === 6 ? 4 : 1,
+  initial: [0, 0],
+  wood: 0,
+  ore: 0,
+  prepared: false,
+}))
+const loadWalk = async () => (await import('../src/engine/parcelScene')).mountParcel
+function WalkFixture() {
+  const [index, move] = useState(4)
+  const [walk, follow] = useState(true)
+  const props = {
+    arrival: false,
+    walk,
+    locale: 'zh-Hans',
+    plot: corridor[index],
+    people: [],
+    wallet: {},
+    client: {},
+    visit: (p: { x: number }, next: boolean) => {
+      move(p.x + 4)
+      follow(next)
+    },
+    s: { block: 47073, plots: corridor, transfers: {}, deployment: 28, buyTotals: [] },
+    loadParcel: loadWalk,
+  } as unknown as ComponentProps<typeof LandVisit>
+  return (
+    <div className="wild">
+      <LandVisit {...props} />
+    </div>
+  )
+}
 function previewArrival() {
   const owner = '0x' + 'a'.repeat(64)
   const plot = {
@@ -732,7 +768,7 @@ function previewArrival() {
       transfers: {},
       wood: 0,
       ore: 0,
-      deployment: 27,
+      deployment: 28,
     },
     loadParcel: async () => (await import('../src/engine/parcelScene')).mountParcel,
   } as unknown as ComponentProps<typeof LandVisit>
@@ -800,6 +836,7 @@ async function run() {
       drawConnection('zh-Hans', 'offline')
       return
     }
+    if (location.hash === '#walk') return root.render(<WalkFixture />)
     if (location.hash === '#arrival') return previewArrival()
     verifyArrival()
     verifyConnection()

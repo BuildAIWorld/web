@@ -652,6 +652,78 @@ dialog.wallet-dialog.resident-dialog {
   }
 }
 
+.service-sheet,
+.service-sheet section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.service-sheet {
+  padding: 0 0 16px;
+  color: #c1d5df;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.service-sheet section {
+  position: static;
+  padding: 12px;
+  background: #04243680;
+  border-radius: 10px;
+}
+.service-sheet b {
+  color: #fff;
+}
+.service-sheet strong,
+.service-sheet [role='status'] {
+  color: #8ff5de;
+}
+.service-sheet code {
+  background: #00192d6b;
+  color: #b9e9ed;
+  padding: 7px;
+  margin: 0;
+  font-size: 11px;
+  user-select: all;
+  white-space: normal;
+}
+.service-sheet p {
+  margin: 0;
+}
+.service-sheet form,
+.service-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.service-sheet input {
+  min-width: 74px;
+  width: 0;
+  flex: 1;
+  background: #09283a;
+  color: #eef9ff;
+  border: 1px solid #4a707b;
+  border-radius: 8px;
+  padding: 6px;
+}
+dialog.resident-dialog .service-sheet button {
+  color: #0c3442;
+  background: #9deedb;
+  font-size: 12px;
+  font-weight: 650;
+  height: auto;
+  padding: 9px;
+  min-height: 36px;
+  border-radius: 8px;
+}
+dialog.resident-dialog .service-sheet button:hover {
+  background: #fff;
+  color: #063948;
+}
+dialog.resident-dialog .service-sheet button:disabled {
+  opacity: 0.56;
+}
+
 dialog.ui-dialog.resident-dialog[data-sheet] article[data-dialog-body] {
   padding: 0 0 var(--ui-bottom);
 }

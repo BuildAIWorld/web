@@ -46,4 +46,8 @@ Missing fields use base visuals. An empty list removes all overrides. Duplicate 
 
 `WorldNavigation` carries the seasonal sky, orientation and view commands. The home view provides diameter(), firstFrame() and failed() for sizing, first draw and shader errors. These signals are independent of the climate request. Parcel controls receive a public weather snapshot or undefined for the default lighting. Environment validation also checks the independent frost flag. No control receives wallet or chain clients.
 
+[direct.ts](direct.ts) selects the direct build and parses its fragment routes. In that mode [network.ts](network.ts) disables server reads and presence. [sceneResources.ts](sceneResources.ts) resolves public catalogs and digest bodies relative to the static entry with the same size, type and digest checks. [sceneParcel.ts](sceneParcel.ts) passes public figures to the renderer without any wallet data.
+
 [sceneGlobe.ts](sceneGlobe.ts) shares the illustrated anchors, focus comparison and display-only clock projection between the globe and its controls. Angles in the catalog are degrees relative to Vara's 90° E meridian. The renderer receives radians. Only the Vara sample carries its Gear height through [scene.ts](scene.ts). Adding a coast also requires the matching asset, Region type, planar projection, translations and network icon.
+
+[sceneParcel](sceneParcel.ts) accepts an array or a coordinate index of revealed plots. The radius is in plots and defaults to one. The walk scene uses two. The mount callback reports the first ready frame and neighbor build failures separately. Refresh the same scene with the new origin after a crossing.
