@@ -24,6 +24,7 @@ import { shortAddress } from '../world/copy'
 import { surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
 import type { MountParcel } from '../../app/sceneParcel'
 import { genesisCopy, quoteNotice } from './copy'
+import { BirthArrival } from './Birth'
 import './visit.css'
 
 export const visitCopy = {
@@ -122,6 +123,12 @@ export function LandVisit({
   const [busy, wait] = useState(false)
   const [notice, say] = useState('')
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [arriving, setArriving] = useState(arrival)
+  useEffect(() => {
+    if (!arriving || scene !== 'ready') return
+    const timer = setTimeout(() => setArriving(false), 6200)
+    return () => clearTimeout(timer)
+  }, [arriving, scene])
   useEffect(() => review(undefined), [client, s.protocol?.rules.version])
   const locked = busy || !!quote
   const { parcels, area } = useMemo(() => surroundings(s.plots, plot), [s.plots, plot])
@@ -146,7 +153,7 @@ export function LandVisit({
           },
           () => live.current.locked,
           s.person?.model ?? 1,
-          arrival,
+          arriving,
         )
         controls.current.view(live.current.walk)
         setScene('ready')
@@ -200,7 +207,11 @@ export function LandVisit({
   }
   const terrain = plot.elevation <= 0 ? l.water : plot.elevation >= 3 ? l.ridge : l.ground
   return (
-    <section className="visit">
+    <section
+      className="visit"
+      onClickCapture={arriving ? () => setArriving(false) : undefined}
+      onWheel={arriving ? () => setArriving(false) : undefined}
+    >
       <canvas ref={canvas} aria-label={l.plot + ' ' + key(plot)} />
       {mapReturn &&
         createPortal(
@@ -217,6 +228,9 @@ export function LandVisit({
           mapReturn,
         )}
       {scene === 'loading' && <WorldStatus title={t.loadingTerrain} />}
+      {arriving && scene === 'ready' && s.person && walk && (
+        <BirthArrival person={s.person} x={plot.x} z={plot.z} locale={locale} />
+      )}
       <div className="visit-tag">
         <div className="plot-info">
           <div className="plot-heading">

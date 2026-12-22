@@ -53,6 +53,7 @@ export function mountParcel(
     until = 2.4
   const motes = arrival && motion ? arrivalLight(new Geometry()) : undefined
   const sparks = motes?.build(scene, 'birth light')
+  if (sparks?.material) sparks.material.alphaMode = Engine.ALPHA_ADD
   const shadow = contactShadow(new Geometry())
   const shade = shadow.build(scene, 'contact shadow')
   shade.visibility = 0.48
@@ -287,20 +288,21 @@ export function mountParcel(
       gesture = undefined
       dirty = true
     }
-    const landing = arrival && motion ? Math.max(0, 1 - t / 2.4) ** 3 : 0
     if (sparks && !sparks.isDisposed()) {
+      const spread = Math.max(0, 1 - t / 2.4) ** 1.4
+      const reveal = Math.min(1, Math.max(0, (t - 0.3) / 1.15))
+      for (const mesh of walker.root.getChildMeshes())
+        mesh.visibility = (mesh === shade ? 0.48 : 1) * reveal
       if (t >= 2.4) {
         sparks.dispose(false, true)
-        for (const mesh of walker.root.getChildMeshes()) mesh.visibility = mesh === shade ? 0.48 : 1
       } else {
-        sparks.rotation.y = t * 2.2
-        sparks.scaling.x = sparks.scaling.z = 0.56 + landing * 4 + t * 0.33
-        sparks.position.y = landing * 9
-        sparks.visibility = Math.min(1, (2.4 - t) * 1.25)
-        for (const mesh of walker.root.getChildMeshes())
-          mesh.visibility = Math.min(mesh === shade ? 0.48 : 1, Math.max(0, (t - 0.3) * 1.65))
-        dirty = true
+        sparks.position.copyFrom(pos)
+        sparks.position.y += 0.65 * (1 - spread)
+        sparks.rotation.y = 2.8 * (1 - spread)
+        sparks.scaling.set(0.28 + spread, 0.42 + 0.58 * spread, 0.28 + spread)
+        sparks.visibility = Math.min(0.85, t * 4, (2.4 - t) * 1.6)
       }
+      dirty = true
     }
     if (!afloat && (follow || dirty || gesture)) {
       walker.pose(motion ? t : 0, phase, motion ? gesture : undefined)
@@ -308,13 +310,12 @@ export function mountParcel(
     }
     if (!dirty) return
     const ratio = Math.max(0.2, canvas.clientWidth / Math.max(1, canvas.clientHeight))
-    const radius = distance * (follow ? 6.5 + landing * 32 : Math.max(32, 32 / ratio))
+    const radius = distance * (follow ? 6.5 : Math.max(32, 32 / ratio))
     const target = follow ? new Vector3(pos.x, 1.1, pos.z) : new Vector3(0, 0, 0)
-    const tilt = pitch + landing * 0.8
     camera.position.set(
-      target.x + radius * Math.cos(tilt) * Math.sin(angle),
-      target.y + radius * Math.sin(tilt),
-      target.z - radius * Math.cos(tilt) * Math.cos(angle),
+      target.x + radius * Math.cos(pitch) * Math.sin(angle),
+      target.y + radius * Math.sin(pitch),
+      target.z - radius * Math.cos(pitch) * Math.cos(angle),
     )
     camera.setTarget(target)
     // Fade trees between the traveler and the camera, including across parcel edges.

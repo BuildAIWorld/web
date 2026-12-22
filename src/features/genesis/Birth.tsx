@@ -551,3 +551,40 @@ export function Birth({
     </Dialog>
   )
 }
+
+export function BirthArrival({
+  person,
+  x,
+  z,
+  locale,
+}: {
+  person: Pick<NonNullable<GenesisSnapshot['person']>, 'name' | 'serial' | 'height' | 'time'>
+  x: number
+  z: number
+  locale: Locale
+}) {
+  const c = ceremony[locale]
+  const born = new Date(Number(person.time))
+  return (
+    <div className="birth-arrival" role="status">
+      <div className="arrival-identity">
+        <span>
+          <img src={import.meta.env.BASE_URL + 'networks/vara.svg'} width="18" height="18" alt="" />
+          {c.continent}
+        </span>
+        <bdi data-long={person.name.length > 12 || undefined}>{person.name}</bdi>
+        <strong>{serial(person.serial)}</strong>
+      </div>
+      <div className="arrival-record">
+        <span>
+          {c.birthBlock} #{person.height.toLocaleString(locale)}
+        </span>
+        <span>
+          {c.coordinates}　X {x}　Y {z}
+        </span>
+        <time dateTime={born.toISOString()}>{born.toLocaleString(locale)}</time>
+        <em>{c.story}</em>
+      </div>
+    </div>
+  )
+}

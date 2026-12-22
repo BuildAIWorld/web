@@ -248,11 +248,6 @@
   inset: 0 7%;
   opacity: 0.45;
 }
-.birth-arrival em {
-  font-style: normal;
-  font-size: 16px;
-  margin-top: 18px;
-}
 .birth-offline {
   position: fixed;
   z-index: 6;

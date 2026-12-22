@@ -163,43 +163,150 @@ dialog.birth::backdrop {
   font-size: 15px;
 }
 .birth-arrival {
+  display: contents;
   pointer-events: none;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
   text-align: center;
-  background: radial-gradient(ellipse, #fff9c9bb, transparent 72%);
-  animation: arrive 4s both;
-  z-index: 4;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
   text-shadow:
-    0 2px 16px #042537,
-    0 1px 3px #042537;
+    0 1px 2px #031c26,
+    0 0 4px #031c26,
+    0 2px 10px #03232e;
 }
-.birth-arrival b {
-  font-size: clamp(28px, 5vw, 60px);
+.arrival-identity,
+.arrival-record {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  width: min(340px, 94vw);
+  display: grid;
+  gap: 4px;
+  line-height: 1.3;
+}
+.arrival-identity {
+  bottom: 68%;
+}
+.arrival-identity span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.arrival-identity img {
+  filter: drop-shadow(0 1px 4px #032a35);
+}
+.arrival-identity bdi {
+  font-size: clamp(22px, 3.6vh, 34px);
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
-.birth-arrival span {
-  letter-spacing: 0.18em;
+.arrival-identity bdi[data-long] {
+  font-size: 1.28em;
 }
-@keyframes arrive {
-  0% {
-    opacity: 0;
-    transform: scale(0.85);
+.birth-arrival .arrival-identity strong {
+  font:
+    700 1.24em/1.25 ui-monospace,
+    monospace;
+  color: #aaffec;
+  letter-spacing: 0.04em;
+}
+.arrival-record {
+  top: 69%;
+}
+.arrival-record em {
+  margin-top: 4px;
+  font: inherit;
+  font-size: 1.13em;
+  color: #fff3bd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .birth-arrival > div {
+    animation: arrival-reveal 6.2s both;
   }
-  30%,
-  70% {
+  .arrival-record {
+    --arrival-offset: 6px;
+  }
+}
+@keyframes arrival-reveal {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translateY(var(--arrival-offset, -6px));
+  }
+  24%,
+  89% {
     opacity: 1;
+    transform: translateY(0);
   }
   100% {
     opacity: 0;
-    transform: scale(1.1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 950px) {
+  .visit:has(.birth-arrival) .plot-info {
+    display: none;
+  }
   .birth-arrival {
-    animation: none;
+    font-size: 13px;
+  }
+}
+@media (max-width: 599px) {
+  .arrival-identity {
+    width: min(340px, calc(100vw - 116px));
+    bottom: 65%;
+  }
+  .arrival-record {
+    top: 65%;
+  }
+}
+@media (max-height: 830px), (max-width: 700px) {
+  .visit:has(.birth-arrival) .visit-bottom > :is(small, .visit-bag) {
+    display: none;
+  }
+}
+@media (max-height: 680px) {
+  .birth-arrival {
+    font-size: 12px;
+  }
+  .birth-arrival > div {
+    gap: 1px;
+  }
+  .arrival-record em {
+    margin-top: 2px;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .visit:has(.birth-arrival) .visit-bottom[data-map-tray] {
+    width: 96%;
+    left: 50%;
+  }
+  .visit:has(.birth-arrival) .visit-bar {
+    flex-wrap: nowrap;
+    justify-content: start;
+    max-width: 96vw;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .visit:has(.birth-arrival) .visit-zoom {
+    grid-template-columns: repeat(3, var(--ui-touch));
+  }
+  .visit:has(.birth-arrival) .plot-info {
+    display: none;
+  }
+  .birth-arrival > div {
+    width: 36%;
+    top: 55%;
+    bottom: auto;
+    translate: -50% -50%;
+  }
+  .arrival-identity {
+    left: 20%;
+  }
+  .arrival-record {
+    left: 80%;
   }
 }
 @media (max-width: 700px) {

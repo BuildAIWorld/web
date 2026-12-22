@@ -18,6 +18,8 @@ import { WalletButton } from '../src/features/auth/WalletButton'
 import { WalletSheet } from '../src/features/auth/WalletSheet'
 import { OriginDialog } from '../src/features/genesis/OriginDialog'
 import { WorldStatus } from '../src/ui/WorldStatus'
+import { BirthArrival } from '../src/features/genesis/Birth'
+import { LandVisit } from '../src/features/genesis/LandVisit'
 import { Wilderness } from '../src/features/genesis/Wilderness'
 import { genesisCopy } from '../src/features/genesis/copy'
 import '../src/features/genesis/ceremony.css'
@@ -688,6 +690,109 @@ function verifyHud() {
   )
 }
 
+const resident = {
+  serial: 1,
+  tile: 54625,
+  height: 46718,
+  time: 1797958710000,
+  name: 'devil',
+  model: 1,
+}
+function previewArrival() {
+  const owner = '0x' + 'a'.repeat(64)
+  const plot = {
+    x: -31,
+    z: 85,
+    id: 54625,
+    elevation: 1,
+    initial: [7, 2],
+    wood: 7,
+    ore: 2,
+    prepared: false,
+    owner,
+  }
+  const props = {
+    climate: {
+      sky: { local: location.search === '?night' ? 0 : 43200000, season: 'spring' },
+      air: { code: 0, temperatureDeciC: 156, precipitation: 0, wind: 0 },
+    },
+    arrival: true,
+    walk: true,
+    locale: 'zh-Hans',
+    plot,
+    people: [],
+    wallet: { connection: {} },
+    visit: () => {},
+    client: {},
+    s: {
+      block: 47073,
+      owner,
+      person: resident,
+      plots: [plot],
+      transfers: {},
+      wood: 0,
+      ore: 0,
+      deployment: 27,
+    },
+    loadParcel: async () => (await import('../src/engine/parcelScene')).mountParcel,
+  } as unknown as ComponentProps<typeof LandVisit>
+  root.render(
+    <div className="wild">
+      <LandVisit {...props} />
+    </div>,
+  )
+}
+
+function verifyArrival() {
+  for (const locale of Object.keys(messages) as Locale[]) {
+    flushSync(() =>
+      root.render(
+        <section className="visit">
+          <BirthArrival locale={locale} person={resident} x={-31} z={85} />
+          <MapTray className="visit-bottom">
+            <div className="visit-bag">Inventory</div>
+            <small>WASD</small>
+            <ActionBar className="visit-bar">
+              <button disabled>
+                <span>Walk</span>
+              </button>
+            </ActionBar>
+          </MapTray>
+          <label>
+            Message
+            <input />
+          </label>
+          <p>
+            Text <code>Address</code>
+          </p>
+        </section>,
+      ),
+    )
+    const identity = get('.arrival-identity')
+    const record = get('.arrival-record')
+    verify(
+      identity.querySelector('strong')?.textContent === 'VARA-000000000001' &&
+        record.textContent?.includes('#' + resident.height.toLocaleString(locale)) === true &&
+        record.textContent.includes('X -31　Y 85'),
+      locale + ' birth record',
+    )
+    if (locale === 'zh-Hans')
+      verify(get('.arrival-record em').textContent === '你的故事，从这里开始～', 'welcome')
+    verify(
+      record.getBoundingClientRect().bottom <= get('.visit-bottom').getBoundingClientRect().top &&
+        identity.getBoundingClientRect().top >= 54,
+      locale + ' birth clearance',
+    )
+    verify(getComputedStyle(record).pointerEvents === 'none', 'map remains interactive')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+      verify(!record.getAnimations().length, 'static birth')
+  }
+  for (const selector of ['.visit-bag', '.visit-bottom small', 'button span', 'label'])
+    verify(getComputedStyle(get(selector)).userSelect === 'none', selector + ' gesture')
+  for (const selector of ['input', 'p', 'code'])
+    verify(getComputedStyle(get(selector)).userSelect !== 'none', selector + ' selection')
+}
+
 async function run() {
   try {
     if (location.hash === '#resident') return await verifyWalletSheet(true)
@@ -695,6 +800,8 @@ async function run() {
       drawConnection('zh-Hans', 'offline')
       return
     }
+    if (location.hash === '#arrival') return previewArrival()
+    verifyArrival()
     verifyConnection()
     await verifyControls()
     await verifyTransfer()

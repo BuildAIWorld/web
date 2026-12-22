@@ -55,3 +55,5 @@ See the [component checks](../../test/README.md#shared-ui).
 Apply `ui-ocean` to a Dialog or Sheet for the ocean surface, dark color scheme and mint primary actions. [Theme variables](tokens.css) are scoped to the dialog. Keep feature hover colors off primary buttons and retain the shared dismiss glyph alignment. In App, `network-wallet` paints the common background behind adjacent buttons. Its curve belongs to the wallet button. Keep the two hit targets separate and aligned with their labels.
 
 [WorldStatus](WorldStatus.tsx) presents a localized title over the sky with the Vara mark. Supply a problem type and optional hint and retry action for failure states. The caller owns loading and retries. Keep this view independent of the engine, wallet and chain clients so the entry can render it immediately.
+
+[Shared styles](style.css) prevent text selection on controls, map toolbars, inventory and movement hints. Keep editable elements, prose, message bodies and manual copy fields selectable. Use semantic buttons for new actions. Check selection and focus with the [browser fixture](../../test/README.md).

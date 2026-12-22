@@ -26,3 +26,5 @@ Each scene retains its camera, map selection and world state. Cottage and tree v
 In pages mode world.ts renders the built-in village without subscribing to world node updates.
 
 With navigation attached, [world.ts](world.ts) starts on the globe. Layout reads the horizon diameter in CSS pixels. The canvas mask expands as the camera approaches the planar map, keeping the sky outside the moving sphere stationary. Horizontal motion follows the anchor latitudes, vertical motion offsets the view, and pointer capture interrupts inertial motion or an arrow transition. A closed or absent focus blocks every transition to the planar map. The renderer reports focus changes through WorldNavigation.changed without driving React on every frame.
+
+[parcelScene](parcelScene.ts) uses the walking camera throughout birth. With motion enabled, the existing arrivalLight mesh follows the walker, contracts and fades over 2.4 seconds while the character appears. Reduced motion skips the mesh and wave. Use the [browser fixture](../../test/README.md) to check the camera and light in daylight and, when weather support is available, at night.

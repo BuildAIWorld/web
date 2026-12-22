@@ -746,3 +746,41 @@ header.game-hud {
 #root :is(input, textarea, select, [contenteditable]:not([contenteditable='false'])) {
   caret-color: auto;
 }
+
+/* Keep gestures on the map and controls out of the browser's text selection. */
+:is(
+  button,
+  select,
+  option,
+  summary,
+  label,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'],
+  [role='switch'],
+  [data-map-tools],
+  .game-hud,
+  .world-navigation,
+  .planet-info,
+  .solar-clock,
+  .network-label,
+  .atlas-scale,
+  .wild-title,
+  .visit-bag,
+  .visit-stock,
+  .visit-bottom > small,
+  .resident-label,
+  .journey-tip,
+  .journey-guide,
+  .world-start h1
+),
+[data-action-bar] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is(input, textarea, [contenteditable]:not([contenteditable='false'])),
+:where([data-action-bar], .wild-title) :is(p, code, pre, .route-text, .chosen-coords) {
+  -webkit-user-select: text;
+  user-select: text;
+}

@@ -10,7 +10,7 @@ import { birthCandidate, guide, mapStage } from './mapGuide'
 import { walletLabel } from '../auth/WalletStatus'
 import { Compass, MapPin, Wallet, ArrowRight, TreePine, Pickaxe, Navigation } from 'lucide-react'
 import './journey.css'
-import { Birth, serial, type Draft } from './Birth'
+import { Birth, type Draft } from './Birth'
 import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
@@ -125,13 +125,12 @@ function Board({
   useEffect(() => {
     if (s.owner) birthDraft.current = undefined
   }, [s.owner])
+  // Birth may finish inside an already mounted visit to the same plot.
   const [arrival, arrive] = useState<number>()
+  const arriving = arrival !== undefined && arrival === plot?.id && arrival === s.person?.tile
   useEffect(() => {
-    if (arrival !== undefined) {
-      const timer = setTimeout(() => arrive(undefined), 4200)
-      return () => clearTimeout(timer)
-    }
-  }, [arrival])
+    if (arrival !== undefined && !arriving) arrive(undefined)
+  }, [arrival, arriving])
   const [menu, openMenu] = useState<false | 'origins' | 'help'>(false)
   const [stats, openStats] = useState(false)
   const [ids, select] = useState<number[]>([])
@@ -420,22 +419,11 @@ function Board({
     return plot ? (
       <>
         {panel}
-        {arrival === plot.id && s.person && (
-          <div className="birth-arrival" role="status">
-            <span>{b.welcome}</span>
-            <b>{s.person.name}</b>
-            <code>
-              {serial(s.person.serial)} · X {plot.x}　Z {plot.z}
-            </code>
-            <time>{new Date(Number(s.person.time)).toLocaleString(locale)}</time>
-            <em>{ceremony[locale].story}</em>
-          </div>
-        )}
         <LandVisit
           mapReturn={mapReturn}
           launch={launch}
-          arrival={arrival === plot.id}
-          key={plot.id + '-' + (s.person?.serial ?? 0)}
+          arrival={arriving}
+          key={[plot.id, s.person?.serial, arriving].join('-')}
           {...{ locale, client, plot, s, wallet, login, exit, loadParcel }}
           walk={!!route.walk && plot.elevation > 0}
           visit={(p, walk) =>
