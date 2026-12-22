@@ -1,5 +1,7 @@
+import { Dialog, DialogHeader, DialogActions } from './ui/dialog'
+import { Button } from './ui/controls'
 import './ui/viewport'
-import { useCallback, useRef } from 'react'
+import { useCallback, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { WorldHome } from './ui/WorldHome'
 import { useLanguage } from './i18n/useLanguage'
@@ -34,8 +36,8 @@ const copy = {
 function Preview() {
   const language = useLanguage()
   const [title, description, back] = copy[language.locale]
-  const dialog = useRef<HTMLDialogElement>(null)
-  const explain = useCallback(() => dialog.current?.showModal(), [])
+  const [open, setOpen] = useState(false)
+  const explain = useCallback(() => setOpen(true), [])
   return (
     <>
       <WorldHome
@@ -45,11 +47,18 @@ function Preview() {
         language={language}
       />
       <div className="preview-tag">{title}</div>
-      <dialog ref={dialog} className="preview-notice" aria-labelledby="preview-title">
-        <h2 id="preview-title">{title}</h2>
+      <Dialog
+        open={open}
+        onRequestClose={() => setOpen(false)}
+        className="preview-notice"
+        aria-labelledby="preview-title"
+      >
+        <DialogHeader id="preview-title">{title}</DialogHeader>
         <p>{description}</p>
-        <button onClick={() => dialog.current?.close()}>{back}</button>
-      </dialog>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>{back}</Button>
+        </DialogActions>
+      </Dialog>
     </>
   )
 }

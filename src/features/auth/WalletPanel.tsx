@@ -1,6 +1,8 @@
+import { WalletList, AccountPicker, AccountAddress, SigningStatus } from './WalletChoices'
+import { InlineNotice, EmptyState, PendingAction } from '../../ui/feedback'
 import { OptionButton } from '../../ui/controls'
 import { walletName } from './session'
-import { ChevronRight, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { messages, type Locale } from '../../i18n'
 import { accountCopy } from './copy'
 import type { usePlayer } from './usePlayer'
@@ -25,22 +27,24 @@ export function WalletPanel({
       <h2 id="dialog-title">
         {account ? t.signIn : connection ? t.chooseWalletAccount : t.connect}
       </h2>
-      {state.phase === 'expired' && <p role="status">{t.expiredSession}</p>}
+      {state.phase === 'expired' && <InlineNotice>{t.expiredSession}</InlineNotice>}
       {connection && (
         <p role="status">
-          {t.walletReady} · {walletName(state.provider ?? '')} · {t.unsigned}
+          {t.walletReady} · {walletName(state.provider ?? '')}
+          {' · ' + t.unsigned}
         </p>
       )}
       {!account && !connection && <p>{u.visitor}</p>}
       {account ? (
         <>
-          <code>{account.address}</code>
+          <AccountAddress value={account.address} locale={locale} full className="wallet-address" />
           <p>{online ? t.proof + ' ' + t.loginDuration : t.retryWallet}</p>
-          <OptionButton className="dark" disabled={busy || !online} onClick={login}>
+          <PendingAction pending={busy} className="option dark" disabled={!online} onClick={login}>
             <ShieldCheck />
-            {busy ? t.signing : t.signIn}
-          </OptionButton>
-          <OptionButton className="ghost" disabled={busy} onClick={clear}>
+            {t.signIn}
+          </PendingAction>
+          {busy && <SigningStatus>{t.signing}</SigningStatus>}
+          <OptionButton type="button" className="ghost" disabled={busy} onClick={clear}>
             {t.changeAccount}
           </OptionButton>
         </>
@@ -48,35 +52,31 @@ export function WalletPanel({
         <p>{t.retryWallet}</p>
       ) : connection ? (
         <>
-          {connection.accounts.map((a) => (
-            <OptionButton key={a.address} onClick={() => select(a)}>
-              {a.name} {a.address.slice(0, 8)}…{a.address.slice(-6)}
-              <ChevronRight />
-            </OptionButton>
-          ))}
-          <OptionButton className="ghost" onClick={clear}>
+          <AccountPicker
+            accounts={connection.accounts}
+            select={select}
+            busy={busy}
+            locale={locale}
+          />
+          <OptionButton type="button" className="ghost" disabled={busy} onClick={clear}>
             {t.disconnect}
           </OptionButton>
         </>
       ) : names.length ? (
         <>
           <p>{t.privacy}</p>
-          {names.map((name) => (
-            <OptionButton key={walletName(name)} disabled={busy} onClick={() => choose(name)}>
-              {walletName(name)}
-              <ChevronRight />
-            </OptionButton>
-          ))}
+          {busy && <SigningStatus>{t.connecting}</SigningStatus>}
+          <WalletList {...{ names, busy, choose, locale }} />
         </>
       ) : (
-        <p>{t.noWallet}</p>
+        <EmptyState>{t.noWallet}</EmptyState>
       )}
       {!account && !connection && (
         <OptionButton className="ghost" onClick={close}>
           {u.explore}
         </OptionButton>
       )}
-      {error && <p role="alert">{t[error]}</p>}
+      {error && <SigningStatus tone="error">{t[error]}</SigningStatus>}
     </>
   )
 }

@@ -1,3 +1,5 @@
+import { MapToolbar } from '../../ui/layout'
+import { IconButton } from '../../ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -155,19 +157,19 @@ export function Atlas({
           )}
         </div>
       )}
-      <nav aria-label={t.controls}>
-        <button aria-label={t.reset} onClick={() => stage?.reset()}>
+      <MapToolbar aria-label={t.controls}>
+        <IconButton aria-label={t.reset} onClick={() => stage?.reset()}>
           <RotateCcw />
-        </button>
+        </IconButton>
         <div className="zoom">
-          <button aria-label={t.zoomIn} onClick={() => stage?.scale(1.12)}>
+          <IconButton aria-label={t.zoomIn} onClick={() => stage?.scale(1.12)}>
             <Plus />
-          </button>
-          <button aria-label={t.zoomOut} onClick={() => stage?.scale(1 / 1.12)}>
+          </IconButton>
+          <IconButton aria-label={t.zoomOut} onClick={() => stage?.scale(1 / 1.12)}>
             <Minus />
-          </button>
+          </IconButton>
         </div>
-      </nav>
+      </MapToolbar>
     </div>
   )
 }

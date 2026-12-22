@@ -140,8 +140,13 @@ export function usePlayer(chain: NetworkStatus | null | undefined) {
   }, [player, genesis])
 
   useEffect(() => {
-    if (!connection || !account) return
+    if (!connection) return
     return connection.subscribe?.((accounts) => {
+      if (!account) {
+        if (connection.accounts.some((a) => !accounts.some((row) => a.address === row.address)))
+          clear()
+        return
+      }
       if (!accounts.some((a) => a.address === account.address)) {
         clear()
         void auth('logout', {})
@@ -180,11 +185,16 @@ export function usePlayer(chain: NetworkStatus | null | undefined) {
           ])
         : await attempt
       if (generation.current !== id) return
+      const existing = player && wallet.accounts.find((a) => a.address === player.address)
+      if (player && !existing) {
+        warn('noAccounts')
+        return
+      }
       if (wallet.accounts.length) {
         setProvider(name)
         setConnection(wallet)
-        if (player) {
-          select(wallet.accounts[0])
+        if (player && existing) {
+          select(existing)
           remember(player, name)
         }
       } else warn('noAccounts')

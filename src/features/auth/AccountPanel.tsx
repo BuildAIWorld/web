@@ -1,3 +1,6 @@
+import { InlineNotice } from '../../ui/feedback'
+import { KeyValueList, StatusBadge } from '../../ui/display'
+import { AccountAddress } from './WalletChoices'
 import { OptionButton } from '../../ui/controls'
 import { Panorama } from '@myaiworld/assets/interface.js'
 import { WalletStatus } from './WalletStatus'
@@ -5,9 +8,7 @@ import { useState } from 'react'
 import {
   ArrowLeft,
   BookUser,
-  Check,
   ChevronRight,
-  Copy,
   Globe2,
   Info,
   LogOut,
@@ -22,7 +23,7 @@ import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { Portrait } from '../passport/Portrait'
 import { copy } from '../passport/copy'
-import { atlasCopy, serial, shortAddress } from '../world/copy'
+import { atlasCopy, serial } from '../world/copy'
 import { landCopy } from '../land/copy'
 import { accountCopy } from './copy'
 import { Balance } from './Balance'
@@ -39,7 +40,6 @@ type Props = {
 export function AccountPanel({ game, locale, player, close, apply, show }: Props) {
   const { wallet, chain, atlas, route, config, snapshot } = game
   const [details, expand] = useState(false)
-  const [copied, mark] = useState<'done' | 'failed'>()
   const t = messages[locale],
     a = atlasCopy[locale],
     p = copy[locale],
@@ -57,29 +57,7 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
       <span>{online ? t.readOnly : t.offline}</span>
     )
   const address = (
-    <button
-      className="compact address"
-      title={player.address}
-      aria-label={a.copy}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(player.address)
-          mark('done')
-        } catch {
-          mark('failed')
-        }
-      }}
-    >
-      {shortAddress(player.address)}{' '}
-      {copied === 'done' ? (
-        <>
-          <Check />
-          {a.copied}
-        </>
-      ) : (
-        <Copy />
-      )}
-    </button>
+    <AccountAddress className="compact address" value={player.address} locale={locale} />
   )
   const unsupported = config && config.environment !== 'dev'
   const unavailable = unsupported || atlas.failed || !atlas.countries.length
@@ -89,10 +67,10 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
         <h2 id="dialog-title">
           {details ? u.details : route.country ? (country?.name ?? p.title) : t.continent}
         </h2>
-        <span className={online ? 'connected' : 'disconnected'}>
+        <StatusBadge ready={online} className={online ? 'connected' : 'disconnected'}>
           {route.country ? 'Vara · ' : ''}
           {online ? config?.environment.toUpperCase() : t.offline}
-        </span>
+        </StatusBadge>
       </div>
       <WalletStatus {...{ wallet, locale }} />
       {details ? (
@@ -100,7 +78,7 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
           <small>{u.wallet}</small>
           <code>{player.address}</code>
           {address}
-          <dl>
+          <KeyValueList>
             <dt>{u.status}</dt>
             <dd>Vara · {online ? u.verified : t.offline}</dd>
             {online && (
@@ -109,7 +87,7 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
                 <dd>{chain.finalizedHeight.toLocaleString(locale)}</dd>
               </>
             )}
-          </dl>
+          </KeyValueList>
           <small>{u.genesis}</small>
           <code>{player.genesis}</code>
           {country?.passportContract && (
@@ -260,8 +238,9 @@ export function AccountPanel({ game, locale, player, close, apply, show }: Props
           </div>
         </>
       )}
-      {copied === 'failed' && <p role="alert">{u.copyError}</p>}
-      {wallet.connection && wallet.error && <p role="alert">{t[wallet.error]}</p>}
+      {wallet.connection && wallet.error && (
+        <InlineNotice tone="error">{t[wallet.error]}</InlineNotice>
+      )}
     </div>
   )
 }

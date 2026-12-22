@@ -9,3 +9,9 @@ Pass ground and ore styles only to revealed cells. Detailed maps use the [tile r
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
 
 [Shared controls](../../ui/README.md#shared-controls) — Birth uses shared fields and inline options. Transfer, services and neighborhood panels keep their own values and action handlers.
+
+[Shared components](../../ui/README.md#shared-components) handle the origin and birth dialogs, visit tray, map toolbars and inline feedback. Birth keeps its own dismissal guard and gallery navigation. Verify that Escape returns from the gallery before leaving the form and that rotation preserves edits. Transfer keeps the submitted outcome separate from the pending action.
+
+The [resident profile](ResidentPanel.tsx) supplies the contents of [WalletSheet](../auth/WalletSheet.tsx). [resident.css](resident.css) owns the dark surface and document layout. The wallet sheet owns placement and dismissal. Verify the surface and content during exit with the [browser checks](../../../test/README.md#shared-ui).
+
+The wilderness leaves space for the floating map controls. Origin, birth, map preview and selection views use the shared CloseButton. Keep positioning local and leave the glyph and target size to [controls](../../ui/README.md#shared-components).

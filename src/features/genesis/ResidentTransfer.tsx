@@ -1,3 +1,6 @@
+import { Disclosure } from '../../ui/display'
+import { SigningStatus } from '../auth/WalletChoices'
+import { PendingAction } from '../../ui/feedback'
 import { Button, Checkbox, Input } from '../../ui/controls'
 import { useEffect, useState } from 'react'
 import { ArrowRightLeft, ChevronDown } from 'lucide-react'
@@ -47,7 +50,10 @@ export function ResidentTransfer({
   )
   const [checked, confirm] = useState(false)
   const [busy, wait] = useState(false)
-  const [notice, notify] = useState('')
+  const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'info' | 'error' }>()
+  function notify(message: string, tone: 'success' | 'info' | 'error' = 'error') {
+    setNotice(message ? { message, tone } : undefined)
+  }
   useEffect(() => {
     if (outgoing || offers.length) expand(true)
   }, [outgoing?.ticket, offers[0]?.ticket])
@@ -57,11 +63,6 @@ export function ResidentTransfer({
     confirm(false)
     setTarget('')
   }, [client, s.person?.serial, s.protocol?.rules.version])
-  useEffect(() => {
-    if (!notice) return
-    const timer = window.setTimeout(() => notify(''), 6000)
-    return () => window.clearTimeout(timer)
-  }, [notice])
   const ready = wallet.connection && !offline && !busy
   const valid =
     quote &&
@@ -100,8 +101,9 @@ export function ResidentTransfer({
     try {
       const result = await quote.submit(wallet.connection)
       // The sender's receipt stays pending while the recipient can still decline.
-      if (quote.action === 'offer' && result.state === 1) notify(c.sent)
-      else if (result.state === 2) notify(quote.action === 'accept' ? c.accepted : l.confirmed)
+      if (quote.action === 'offer' && result.state === 1) notify(c.sent, 'info')
+      else if (result.state === 2)
+        notify(quote.action === 'accept' ? c.accepted : l.confirmed, 'success')
       else throw Error('REJECTED')
       setTarget('')
     } catch (error) {
@@ -111,9 +113,9 @@ export function ResidentTransfer({
       wait(false)
     }
   }
-  if (!s.person && !offers.length && !busy && (!notice || notice === c.sent)) return null
+  if (!s.person && !offers.length && !busy && !notice) return null
   return (
-    <details className="resident-transfer" open={expanded}>
+    <Disclosure className="resident-transfer" open={expanded}>
       <summary
         onClick={(event) => {
           event.preventDefault()
@@ -169,13 +171,14 @@ export function ResidentTransfer({
             <Button disabled={busy} onClick={() => review(undefined)}>
               {c.back}
             </Button>
-            <Button
+            <PendingAction
+              pending={busy}
               className="sign"
               disabled={!ready || !quote.canPay || (moving && !checked)}
               onClick={sign}
             >
               {c[quote.action]}
-            </Button>
+            </PendingAction>
           </div>
         </>
       ) : outgoing ? (
@@ -247,9 +250,11 @@ export function ResidentTransfer({
         ))
       )}
       {!wallet.connection && <p>{messages[locale].resumeWallet}</p>}
-      <div role="status" aria-live="polite">
-        {busy ? c.waiting : notice}
-      </div>
-    </details>
+      {(busy || notice) && (
+        <SigningStatus tone={busy ? 'pending' : notice?.tone}>
+          {busy ? c.waiting : notice?.message}
+        </SigningStatus>
+      )}
+    </Disclosure>
   )
 }

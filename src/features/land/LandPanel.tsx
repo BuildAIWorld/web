@@ -1,3 +1,7 @@
+import { ChoiceGroup } from '../../ui/fields'
+import { KeyValueList, Disclosure } from '../../ui/display'
+import { SigningStatus } from '../auth/WalletChoices'
+import { InlineNotice } from '../../ui/feedback'
 import { Button, OptionButton } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
@@ -42,13 +46,13 @@ export function LandPanel({
         <h2 id="dialog-title">{t.live}</h2>
         {land.error ? (
           <>
-            <p role="alert">{t.error}</p>
+            <InlineNotice tone="error">{t.error}</InlineNotice>
             <OptionButton className="dark" onClick={land.refresh}>
               {common.refresh}
             </OptionButton>
           </>
         ) : (
-          <p role="status">{t.loading}</p>
+          <InlineNotice tone="pending">{t.loading}</InlineNotice>
         )}
         <OptionButton
           className="ghost"
@@ -168,7 +172,7 @@ export function LandPanel({
                 <p>
                   {t.territory} {s.width} × {s.height} · {s.batch} {t.slots}
                 </p>
-                <div className="cells">
+                <ChoiceGroup className="cells" label={common.selected(selection.length)}>
                   {world.frontier.map((c) => (
                     <Button
                       key={key(c)}
@@ -181,12 +185,12 @@ export function LandPanel({
                       {key(c)}
                     </Button>
                   ))}
-                </div>
+                </ChoiceGroup>
               </>
             ) : (
               <p className="order">{cells}</p>
             )}
-            <dl>
+            <KeyValueList>
               <dt>{common.rates}</dt>
               <dd>
                 {privateCell} / {publicCell} {symbol}
@@ -205,11 +209,11 @@ export function LandPanel({
                   </dd>
                 </>
               )}
-            </dl>
+            </KeyValueList>
             <small>{t.note}</small>
             {phase === 'failed' ? (
               <>
-                <p role="alert">{t.error}</p>
+                <InlineNotice tone="error">{t.error}</InlineNotice>
                 <OptionButton
                   onClick={() => {
                     stage(undefined)
@@ -225,7 +229,7 @@ export function LandPanel({
                 {t.review}
               </OptionButton>
             ) : !offer.canPay ? (
-              <p role="alert">{t.low}</p>
+              <InlineNotice tone="error">{t.low}</InlineNotice>
             ) : wallet.connection ? (
               <OptionButton className="dark" disabled={busy} onClick={sign}>
                 <Wallet />
@@ -244,7 +248,7 @@ export function LandPanel({
         )
       )}
       {phase && phase !== 'failed' && (
-        <p role="status">{phase === 'signing' ? common.signing : t[phase]}</p>
+        <SigningStatus>{phase === 'signing' ? common.signing : t[phase]}</SigningStatus>
       )}
       {last && !offer && !pending && (
         <div className="receipt">
@@ -267,7 +271,7 @@ export function LandPanel({
         </div>
       )}
       {!offer && (
-        <details>
+        <Disclosure>
           <summary>
             {t.survey} · {s.plots.length}
           </summary>
@@ -290,7 +294,7 @@ export function LandPanel({
               </small>
             </div>
           ))}
-        </details>
+        </Disclosure>
       )}
       {!offer && (
         <OptionButton

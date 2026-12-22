@@ -35,3 +35,13 @@ Tree samples cover close, plot preview, distant and seasonal views. Terrain, mou
 [World controls](worldControls.test.ts) covers full rotation, interruption, reduced motion, closed-region gestures and map restoration. [Climate](climate.test.ts) also checks the overview height, sunrise, sunset, date rollover and seasonal inversion. Run both with npm test.
 
 Run `node --import tsx --test test/ripple.test.ts` from the web root for [ripple](ripple.test.ts) geometry, duration, cancellation and fallback cases. Check native submission and focus in a browser.
+
+## Shared UI
+
+Run `node --import tsx --test test/shared-ui.test.ts` from the web root for [markup, precision, actions and wallet choices](shared-ui.test.ts). For browser interaction run `npm run dev` and open [/test/ui.html](ui.html) on that server. Reload at 320×568, 390×844, 844×390 and 1280×800. The title shows the assertion count or first failure.
+
+[ui.browser.tsx](ui.browser.tsx) renders five locales using synthetic accounts and a failing clipboard writer. It temporarily activates reduced-motion and high-contrast styles in the test page and restores them. It checks focus, backdrop behavior, form submission, map access, wallet options and feedback. ResidentTransfer receives a local quote and simulated timeout, rejection and confirmation results to check duplicate suppression and visible receipts. The page is a development fixture. It does not request a signature, test a real extension or ship as a game entry.
+
+The wallet sheet check mounts ResidentPanel with a synthetic player and no network reader. It measures the header gap or bottom edge, samples the exit midpoint for unchanged content, background and height, and checks focus return, stale completions, long content and immediate dismissal with transitions disabled.
+
+The same browser page checks wallet status icons and settled colors, the responsive label and privacy, static versus editable caret styles, the unframed close target and the first closed frame of a cleared network Sheet.

@@ -1,3 +1,6 @@
+import { ChoiceGroup } from '../../ui/fields'
+import { KeyValueList } from '../../ui/display'
+import { InlineNotice, EmptyState } from '../../ui/feedback'
 import { Button, OptionButton } from '../../ui/controls'
 import { useState } from 'react'
 import { ArrowLeft, MapPin } from 'lucide-react'
@@ -55,7 +58,7 @@ export function Holdings({
         {t.mine} · {groups.flat().length}
       </h2>
       {!plot || !group ? (
-        <p>{t.emptyLand}</p>
+        <EmptyState>{t.emptyLand}</EmptyState>
       ) : (
         <>
           <div className="round">
@@ -65,14 +68,14 @@ export function Holdings({
             <span>{key(plot)}</span>
           </div>
           <Shape plots={group} active={key(plot)} />
-          <div className="cells">
+          <ChoiceGroup className="cells" label={t.mine}>
             {groups.flat().map((p) => (
               <Button key={key(p)} aria-pressed={key(p) === key(plot)} onClick={() => set(key(p))}>
                 {key(p)}
               </Button>
             ))}
-          </div>
-          <dl>
+          </ChoiceGroup>
+          <KeyValueList>
             <dt>
               {t.round} {plot.round}
             </dt>
@@ -91,7 +94,7 @@ export function Holdings({
                 <dd>{site.share === null ? t.closed : site.share + '%'}</dd>
               </>
             )}
-          </dl>
+          </KeyValueList>
           <small>{t.edges}</small>
           <OptionButton onClick={() => locate(key(plot))}>
             <MapPin />
@@ -102,7 +105,7 @@ export function Holdings({
               {t.gather}
             </OptionButton>
           ) : (
-            <p role="alert">{t.unavailable}</p>
+            <InlineNotice tone="error">{t.unavailable}</InlineNotice>
           )}
         </>
       )}

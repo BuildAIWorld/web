@@ -92,8 +92,8 @@
 }
 .visit-nav {
   top: 105px;
-  grid-template-columns: repeat(3, 34px);
-  grid-template-rows: repeat(3, 34px);
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
   align-items: center;
   gap: 1px;
 }
@@ -105,8 +105,8 @@
   filter: drop-shadow(0 1px 3px #002534);
 }
 .visit-nav button {
-  width: 33px;
-  height: 33px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
 }
@@ -196,12 +196,9 @@
 }
 @media (max-height: 560px) {
   .visit-zoom {
-    top: 66%;
-    gap: 3px;
-  }
-  .visit-zoom button {
-    height: 30px;
-    width: 30px;
+    top: 230px;
+    transform: none;
+    grid-template-columns: repeat(3, 44px);
   }
   .visit-bottom > small {
     display: none;
@@ -215,4 +212,47 @@
 }
 .visit-bottom > small {
   color: #e4fafc;
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  .visit-tag {
+    max-width: calc(94vw - 144px);
+    max-height: 54dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .visit-tag > div,
+  .visit-tag > button {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .visit-zoom {
+    top: 224px;
+    transform: none;
+  }
+  .visit-tag > div {
+    padding: 8px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .visit-tag,
+  .visit-nav {
+    top: 86px;
+  }
+  .visit-tag {
+    max-width: 34vw;
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+  }
+  .visit-bottom[data-map-tray] {
+    width: 40vw;
+    left: 58%;
+    max-height: 46dvh;
+    overflow: auto;
+  }
+  .visit-zoom {
+    right: 3%;
+  }
 }

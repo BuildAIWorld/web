@@ -5,3 +5,5 @@ Lay out documents, select styles, handle interaction and display issuance detail
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)
 
 [Shared controls](../../ui/README.md#shared-controls) — PassportPanel uses native-backed fields, checkboxes and buttons. The panel owns validation and submission.
+
+Use [shared choices and data lists](../../ui/README.md#shared-components) for selection and proof details. Keep page turns, paper, seals and document gestures in this feature.

@@ -1,3 +1,6 @@
+import { PendingAction } from '../../ui/feedback'
+import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
+import { IconButton } from '../../ui/controls'
 import { useRef, useState, useEffect, useMemo } from 'react'
 import {
   ArrowLeft,
@@ -204,10 +207,10 @@ export function LandVisit({
     <section className="visit">
       <canvas ref={canvas} aria-label={l.plot + ' ' + key(plot)} />
       <div className="visit-tag">
-        <button onClick={exit} disabled={busy}>
+        <IconButton aria-label={l.map} onClick={exit} disabled={busy}>
           <ArrowLeft />
           {l.map}
-        </button>
+        </IconButton>
         <div>
           <small>VARA　/　16 × 16 m</small>
           <h1>
@@ -227,31 +230,32 @@ export function LandVisit({
           </div>
         </div>
       </div>
-      <div className="visit-nav" aria-label={v.neighbors}>
+      <MapToolbar floating className="visit-nav" aria-label={v.neighbors}>
         <Compass />
         {axes.map(([dx, dz], i) => {
           const p = parcels.find((q) => q.x === plot.x + dx && q.z === plot.z + dz)
           const Icon = [ChevronUp, ChevronRight, ChevronDown, ChevronLeft][i]!
           return (
-            <button
+            <IconButton
+              aria-label={p ? l.plot + ' ' + key(p) : v.unknown}
               key={i}
               disabled={!p || locked}
               title={p ? l.plot + ' ' + key(p) : v.unknown}
               onClick={() => p && visit(p, walk)}
             >
               <Icon />
-            </button>
+            </IconButton>
           )
         })}
-      </div>
-      <div className="visit-zoom">
-        <button aria-label="Zoom in" onClick={() => controls.current?.zoom(0.8)}>
+      </MapToolbar>
+      <MapToolbar floating aria-label={t.controls} className="visit-zoom">
+        <IconButton aria-label={t.zoomIn} onClick={() => controls.current?.zoom(0.8)}>
           <Plus />
-        </button>
-        <button aria-label="Zoom out" onClick={() => controls.current?.zoom(1.25)}>
+        </IconButton>
+        <IconButton aria-label={t.zoomOut} onClick={() => controls.current?.zoom(1.25)}>
           <Minus />
-        </button>
-        <button
+        </IconButton>
+        <IconButton
           title={l.fit}
           aria-label={l.fit}
           onClick={() => {
@@ -260,10 +264,10 @@ export function LandVisit({
           }}
         >
           <Scan />
-        </button>
-      </div>
+        </IconButton>
+      </MapToolbar>
       {failed && <div className="wild-error">{l.sceneError}</div>}
-      <div className="visit-bottom">
+      <MapTray className="visit-bottom">
         {s.owner && (
           <div className="visit-bag">
             <Backpack />
@@ -290,13 +294,14 @@ export function LandVisit({
               <button disabled={busy} onClick={cancel}>
                 {t.close}
               </button>
-              <button
+              <PendingAction
+                pending={busy}
                 className="wild-go"
-                disabled={busy || !quote.canPay}
+                disabled={!quote.canPay}
                 onClick={() => void order(quote.action)}
               >
                 {busy ? '…' : l.confirm + ' · ' + quote.value + ' TVARA'}
-              </button>
+              </PendingAction>
             </div>
           </div>
         ) : (
@@ -309,7 +314,7 @@ export function LandVisit({
             ) : (
               <small>{plot.elevation <= 0 ? l.orbit : walk ? v.move : v.help}</small>
             )}
-            <div className="visit-bar">
+            <ActionBar className="visit-bar">
               {plot.elevation > 0 && (
                 <button
                   onClick={() => {
@@ -357,10 +362,10 @@ export function LandVisit({
                   {l.prepare} · {recipe}
                 </button>
               )}
-            </div>
+            </ActionBar>
           </>
         )}
-      </div>
+      </MapTray>
     </section>
   )
 }

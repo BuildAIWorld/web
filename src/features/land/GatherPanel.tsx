@@ -1,4 +1,8 @@
-import { Input, OptionButton, Select } from '../../ui/controls'
+import { Field, AmountField, SegmentedControl } from '../../ui/fields'
+import { KeyValueList } from '../../ui/display'
+import { SigningStatus } from '../auth/WalletChoices'
+import { InlineNotice, EmptyState } from '../../ui/feedback'
+import { OptionButton, Select } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useState } from 'react'
 import { ArrowLeft, Wallet } from 'lucide-react'
@@ -74,7 +78,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
     <div className="land gather">
       <h2 id="dialog-title">{t.gather}</h2>
       {!stock ? (
-        <p role="alert">{t.unavailable}</p>
+        <InlineNotice tone="error">{t.unavailable}</InlineNotice>
       ) : (
         <>
           <div className="round">
@@ -84,11 +88,10 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
             </span>
           </div>
           {!sites.length ? (
-            <p>{t.noSites}</p>
+            <EmptyState>{t.noSites}</EmptyState>
           ) : (
             <>
-              <label>
-                {t.survey}
+              <Field label={t.survey}>
                 <Select
                   value={selected}
                   disabled={busy || !!offer}
@@ -109,10 +112,10 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                     </option>
                   ))}
                 </Select>
-              </label>
+              </Field>
               {site && (
                 <>
-                  <dl>
+                  <KeyValueList>
                     <dt>{t.left}</dt>
                     <dd>
                       {t.wood} {site.wood} · {t.ore} {site.ore}
@@ -123,10 +126,10 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                         <dd>{site.share === null ? t.closed : site.share + '%'}</dd>
                       </>
                     )}
-                  </dl>
+                  </KeyValueList>
                   {!offer && allowed && (
                     <>
-                      <div className="actions">
+                      <SegmentedControl className="actions" label={t.gather}>
                         {(['wood', 'ore', 'open', 'close'] as const).map((a) => {
                           const resource = a === 'wood' || a === 'ore'
                           if (!resource && (!mine || (a === 'close' && site.share === null)))
@@ -143,16 +146,17 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                             </OptionButton>
                           )
                         })}
-                      </div>
+                      </SegmentedControl>
                       {collecting && max === 0 && (
                         <p role="status">
                           {label(action)} · {t.left} 0
                         </p>
                       )}
                       {action !== 'close' && max > 0 && (
-                        <label>
-                          {collecting ? t.amount + ' (1–' + max + ')' : t.share + ' (0–99%)'}
-                          <Input
+                        <Field
+                          label={collecting ? t.amount + ' (1–' + max + ')' : t.share + ' (0–99%)'}
+                        >
+                          <AmountField
                             type="number"
                             min={collecting ? 1 : 0}
                             max={max}
@@ -164,7 +168,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                               stage(undefined)
                             }}
                           />
-                        </label>
+                        </Field>
                       )}
                       {max > 0 && (
                         <OptionButton
@@ -182,7 +186,7 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                       <div className="order">
                         {label(action)} {action === 'close' ? '' : collecting ? n : n + '%'}
                       </div>
-                      <dl>
+                      <KeyValueList>
                         {collecting && (
                           <>
                             <dt>{t.collector}</dt>
@@ -195,12 +199,12 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
                         <dd>
                           ≈ {offer.quote.networkReserve} {state.fees.symbol}
                         </dd>
-                      </dl>
+                      </KeyValueList>
                       {!busy &&
                         (offer.site.version !== site.version ? (
-                          <p role="alert">{t.error}</p>
+                          <InlineNotice tone="error">{t.error}</InlineNotice>
                         ) : !offer.quote.canPay ? (
-                          <p role="alert">{t.low}</p>
+                          <InlineNotice tone="error">{t.low}</InlineNotice>
                         ) : wallet.connection ? (
                           <OptionButton className="dark" onClick={submit}>
                             <Wallet />
@@ -218,9 +222,11 @@ export function GatherPanel({ initial, live, wallet, locale, back }: Props) {
         </>
       )}
       {phase && (
-        <p role={phase === 'failed' ? 'alert' : 'status'}>
+        <SigningStatus
+          tone={phase === 'failed' ? 'error' : phase === 'confirmed' ? 'success' : 'pending'}
+        >
           {phase === 'failed' ? t.error : phase === 'signing' ? common.signing : t[phase]}
-        </p>
+        </SigningStatus>
       )}
       <OptionButton
         className="ghost"

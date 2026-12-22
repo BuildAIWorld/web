@@ -13,3 +13,5 @@ The initial globe uses the original network SVGs. Arrows cycle through configure
 The globe starts with a CSS horizon and a stable header, clock and selection row. WorldMap keeps the language selector active while loading. The first globe draw starts one 700 ms rise, interruptible by pointer, wheel or keyboard. Reduced motion skips the rise. A failed module or shader leaves a reload action. To verify, delay the world chunk separately from the sky reader, then check the first draw, late values and planar return. The hidden horizon remains measurable after the transition.
 
 [Shared controls](../../ui/README.md#shared-controls) — The primary Button starts the map transition immediately. The departing controls become inert while fading out. Map navigation appears separately to avoid overlap on phones.
+
+[Atlas](Atlas.tsx) labels the [shared MapToolbar](../../ui/README.md#shared-components) in the selected language. Keep camera commands and compass interaction in the map. Check narrow layouts with both the public preview tag and the game header.

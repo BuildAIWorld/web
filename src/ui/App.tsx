@@ -1,13 +1,15 @@
+import { KeyValueList } from './display'
 import { OptionButton } from './controls'
 import { useEffect, useRef, useState } from 'react'
-import { Wallet, X, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { LandPanel } from '../features/land/LandPanel'
 import { landCopy } from '../features/land/copy'
-import { Portrait } from '../features/passport/Portrait'
 import { PassportPanel } from '../features/passport/PassportPanel'
 import { AccountPanel } from '../features/auth/AccountPanel'
 import { accountCopy } from '../features/auth/copy'
-import { walletLabel } from '../features/auth/WalletStatus'
+import { WalletSheet } from '../features/auth/WalletSheet'
+import { WalletButton } from '../features/auth/WalletButton'
+import { Sheet, DialogHeader, DialogBody, DialogActions } from './dialog'
 import { WalletPanel } from '../features/auth/WalletPanel'
 import type { Game } from '../app/useGame'
 import { Language } from './Language'
@@ -15,23 +17,27 @@ import { useLanguage } from '../i18n/useLanguage'
 import { Country, type Action } from './Country'
 import { Wilderness } from '../features/genesis/Wilderness'
 import { useGenesis } from '../features/genesis/useGenesis'
-import { ResidentAvatar } from '../features/genesis/Birth'
 import { ResidentPanel } from '../features/genesis/ResidentPanel'
-import { atlasCopy, serial, shortAddress } from '../features/world/copy'
+import { atlasCopy } from '../features/world/copy'
 
 export function App({ game }: { game: Game }) {
   const language = useLanguage()
   const { t, locale } = language
-  const { chain, config, account, wallet, land, atlas, route, navigate, reconnect } = game
+  const { chain, config, wallet, land, atlas, route, navigate, reconnect } = game
   const a = atlasCopy[locale],
     labels = landCopy[locale]
   const [panel, show] = useState<Action | 'wallet' | 'passport' | 'network' | null>(null)
+  const walletTrigger = useRef<HTMLButtonElement>(null)
+  const walletOpen = panel === 'wallet' || (panel === 'passport' && !wallet.player)
   const [initial, choose] = useState<string>()
   const birthDraft = useRef<import('../features/genesis/Birth').Draft | undefined>(undefined)
   const create = useRef<(() => void) | null>(null)
   const world = useGenesis(game)
-  const person = world.live?.s.person
-  const dialog = useRef<HTMLDialogElement>(null)
+  const height = chain
+    ? '#' + chain.finalizedHeight.toLocaleString(locale)
+    : chain === null
+      ? t.offline
+      : t.connecting
   const close = () => show(null)
   useEffect(() => {
     if (wallet.player && route.page === 'continent') close()
@@ -42,18 +48,11 @@ export function App({ game }: { game: Game }) {
   const tools = panel === 'site' || panel === 'mine' || panel === 'gather' || panel === 'review'
   useEffect(() => {
     if (tools && !land.active) close()
-    else if (panel) dialog.current?.showModal()
-    else dialog.current?.close()
   }, [panel, land.active, tools])
   const apply = (id?: string) => {
     choose(id)
     show('passport')
   }
-  const book = route.country ? atlas.country?.passport : undefined
-  const code = book && serial(book.serial)
-  const status = walletLabel({ wallet, locale })
-  const address = account && shortAddress(account.address)
-
   return (
     <main>
       {route.page === 'country' ? (
@@ -69,120 +68,93 @@ export function App({ game }: { game: Game }) {
           login={() => show('wallet')}
         />
       )}
-      <header>
-        <div className="trail">
-          <button
-            className="brand"
-            onClick={() => navigate('/')}
-            aria-label={'My AI World · ' + a.world}
-          >
-            <img src="/logo.svg" width="36" alt="" />
-            <span>My AI World</span>
-          </button>
-          {route.page !== 'world' && (
-            <>
-              <ChevronRight />
-              <button className="crumb" onClick={() => navigate('/vara')}>
-                Vara
-              </button>
-            </>
-          )}
-          {route.country && (
-            <>
-              <ChevronRight />
-              <span className="place">{atlas.country?.name ?? '…'}</span>
-            </>
-          )}
-        </div>
+      <header className="game-hud">
+        <button className="home-mark" onClick={() => navigate('/')} aria-label={a.world}>
+          <img src="/logo.svg" width="44" height="44" alt="" />
+        </button>
         <Language {...language} />
         <button
           className="network"
-          aria-label={t.network + (config ? ' · ' + config.environment.toUpperCase() : '')}
+          aria-label={[t.network, config?.environment.toUpperCase(), height]
+            .filter(Boolean)
+            .join(' · ')}
           onClick={() => show('network')}
         >
           <i className={chain ? 'live' : ''} />
-          Vara {config?.environment.toUpperCase()}{' '}
-          <span>
-            {chain
-              ? '#' + chain.finalizedHeight.toLocaleString(locale)
-              : chain === null
-                ? t.offline
-                : t.connecting}
-          </span>
+          <b>Vara {config?.environment.toUpperCase()}</b>
+          <span>{height}</span>
         </button>
 
-        <button
-          className={'dark wallet' + (book ? ' resident' : person ? ' has-resident' : '')}
-          aria-label={[person?.name, status, address].filter(Boolean).join(' · ')}
-          aria-haspopup="dialog"
-          aria-expanded={panel === 'wallet'}
-          data-phase={wallet.phase}
-          title={[person?.name, status, account?.address].filter(Boolean).join(' · ')}
-          onClick={() => show('wallet')}
-        >
-          {book ? (
-            <Portrait code={book.avatar} />
-          ) : person ? (
-            <ResidentAvatar model={person.model} />
-          ) : (
-            <Wallet />
-          )}
-          {book && wallet.player ? (
-            <span className="identity">
-              <b>
-                <em>{book.name}</em> {code}
-              </b>
-              <small className="wallet-long">{status}</small>
-              <small className="wallet-short">{wallet.connection ? t.signedIn : t.viewOnly}</small>
-            </span>
-          ) : wallet.player ? (
-            <span className="wallet-main">
-              <b dir="auto">{person?.name ?? address}</b>
-              <small className="wallet-long">{status}</small>
-              <small className="wallet-short">{wallet.connection ? t.signedIn : t.viewOnly}</small>
-            </span>
-          ) : (
-            <span>{status}</span>
-          )}
-          {person && <ChevronDown aria-hidden="true" />}
-        </button>
+        <WalletButton
+          ref={walletTrigger}
+          wallet={wallet}
+          locale={locale}
+          expanded={walletOpen}
+          onOpen={() => show('wallet')}
+        />
       </header>
-      <dialog
-        className={
-          panel === 'wallet' && wallet.player && !route.country
-            ? 'wallet-dialog resident-dialog'
-            : panel === 'wallet' || (panel === 'passport' && !wallet.player)
-              ? 'wallet-dialog'
-              : undefined
-        }
-        ref={dialog}
+      {walletOpen && (
+        <WalletSheet
+          trigger={walletTrigger}
+          resident={!!wallet.player && !route.country}
+          closeLabel={t.close}
+          close={close}
+        >
+          {(dismiss) =>
+            !wallet.player ? (
+              <WalletPanel state={wallet} locale={locale} online={!!chain} close={dismiss} />
+            ) : route.country ? (
+              <AccountPanel
+                key={wallet.player.genesis + wallet.player.address}
+                player={wallet.player}
+                game={game}
+                locale={locale}
+                apply={apply}
+                show={show}
+                close={close}
+              />
+            ) : (
+              <ResidentPanel
+                key={wallet.player.genesis + wallet.player.address}
+                player={wallet.player}
+                game={game}
+                world={world}
+                locale={locale}
+                close={close}
+                create={() => {
+                  close()
+                  create.current?.()
+                }}
+              />
+            )
+          }
+        </WalletSheet>
+      )}
+      <Sheet
+        open={!!panel && !walletOpen}
+        dismissOutside
+        onRequestClose={close}
+        closeLabel={t.close}
         aria-labelledby="dialog-title"
-        onCancel={close}
-        onClick={(e) => {
-          if (e.target === dialog.current) close()
-        }}
       >
-        <article>
-          <button aria-label={t.close} className="close ghost" onClick={close}>
-            <X />
-          </button>
+        <DialogBody>
           {panel === 'network' && (
             <>
-              <h2 id="dialog-title">{t.network}</h2>
+              <DialogHeader id="dialog-title">{t.network}</DialogHeader>
               {chain ? (
                 <>
                   <p>
                     {config?.environment !== 'dev' && t.readOnly + ' · '}
                     {config?.environment.toUpperCase()} · {chain.name}
                   </p>
-                  <dl>
+                  <KeyValueList>
                     <dt>{t.height}</dt>
                     <dd>{chain.finalizedHeight.toLocaleString(locale)}</dd>
                     <dt>{t.currency}</dt>
                     <dd>{chain.symbol}</dd>
                     <dt>{t.checked}</dt>
                     <dd>{new Date(chain.checkedAt).toLocaleTimeString(locale)}</dd>
-                  </dl>
+                  </KeyValueList>
                   <small>{accountCopy[locale].genesis}</small>
                   <code>{chain.genesisHash}</code>
                   <small>{t.hash}</small>
@@ -191,16 +163,18 @@ export function App({ game }: { game: Game }) {
               ) : (
                 <p>{chain === null ? a.offline : t.connecting}</p>
               )}
-              <button onClick={reconnect}>
-                <RefreshCw />
-                {t.refresh}
-              </button>
+              <DialogActions>
+                <button onClick={reconnect}>
+                  <RefreshCw />
+                  {t.refresh}
+                </button>
+              </DialogActions>
             </>
           )}
 
           {panel === 'guide' && (
             <>
-              <h2 id="dialog-title">{t.guide}</h2>
+              <DialogHeader id="dialog-title">{t.guide}</DialogHeader>
               <p>{land.active ? t.instructions : a.tip}</p>
               <p>{labels.inspect}</p>
               {land.active && <p>{labels.note}</p>}
@@ -211,34 +185,6 @@ export function App({ game }: { game: Game }) {
                 {land.active ? t.select : a.apply}
               </OptionButton>
             </>
-          )}
-          {panel === 'wallet' && wallet.player && !route.country && (
-            <ResidentPanel
-              key={wallet.player.genesis + wallet.player.address}
-              player={wallet.player}
-              game={game}
-              world={world}
-              locale={locale}
-              close={close}
-              create={() => {
-                close()
-                create.current?.()
-              }}
-            />
-          )}
-          {panel === 'wallet' && wallet.player && route.country && (
-            <AccountPanel
-              key={wallet.player.genesis + wallet.player.address}
-              player={wallet.player}
-              game={game}
-              locale={locale}
-              apply={apply}
-              show={show}
-              close={close}
-            />
-          )}
-          {(panel === 'wallet' || panel === 'passport') && !wallet.player && (
-            <WalletPanel state={wallet} locale={locale} online={!!chain} close={close} />
           )}
           {panel === 'passport' && wallet.player && (
             <PassportPanel
@@ -261,8 +207,8 @@ export function App({ game }: { game: Game }) {
               section={panel === 'mine' || panel === 'gather' ? panel : undefined}
             />
           )}
-        </article>
-      </dialog>
+        </DialogBody>
+      </Sheet>
     </main>
   )
 }

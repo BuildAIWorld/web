@@ -1,4 +1,6 @@
-import { MapPin, X } from 'lucide-react'
+import { MapTray } from '../../ui/layout'
+import { CloseButton } from '../../ui/controls'
+import { MapPin } from 'lucide-react'
 import type { Plot, ResourceSite } from '@myaiworld/protocol'
 import { key } from '@myaiworld/game-core'
 import { messages, type Locale } from '../../i18n'
@@ -27,7 +29,18 @@ export function PlotTray({
   const empty = site?.wood === 0 && site.ore === 0
   const canOpen = site && (mine || (!closed && !empty))
   return (
-    <section className="tray plot-tray" aria-label={title + ' ' + key(plot)}>
+    <MapTray
+      key={key(plot)}
+      detail={
+        site && (
+          <small>
+            {t.initial} · {t.wood} {plot.wood} / {t.ore} {plot.ore}
+          </small>
+        )
+      }
+      className="tray plot-tray"
+      aria-label={title + ' ' + key(plot)}
+    >
       <div className="marker">
         <MapPin />
       </div>
@@ -44,16 +57,8 @@ export function PlotTray({
             t.unavailable
           )}
         </small>
-        {site && (
-          <small>
-            {empty
-              ? t.depleted
-              : closed
-                ? t.closed
-                : site.owner && site.share !== null
-                  ? t.share + ' ' + site.share + '%'
-                  : null}
-          </small>
+        {site && (empty || closed || (site.owner && site.share !== null)) && (
+          <small>{empty ? t.depleted : closed ? t.closed : t.share + ' ' + site.share + '%'}</small>
         )}
       </div>
       {canOpen && gather && (
@@ -61,9 +66,7 @@ export function PlotTray({
           {t.gather}
         </button>
       )}
-      <button className="ghost" aria-label={messages[locale].back} onClick={reset}>
-        <X />
-      </button>
-    </section>
+      <CloseButton className="ghost" aria-label={messages[locale].back} onClick={reset} />
+    </MapTray>
   )
 }

@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react'
+import { InlineNotice } from '../../ui/feedback'
+import { Disclosure, StatusBadge } from '../../ui/display'
+import { useState } from 'react'
 import {
   BadgeCheck,
   BookUser,
-  Check,
   ChevronDown,
-  Copy,
   FileBadge,
   LocateFixed,
   LogOut,
@@ -19,7 +19,7 @@ import { messages, type Locale } from '../../i18n'
 import { Balance } from '../auth/Balance'
 import { Reconnect } from '../auth/WalletStatus'
 import { walletName } from '../auth/session'
-import { atlasCopy, shortAddress } from '../world/copy'
+import { AccountAddress } from '../auth/WalletChoices'
 import { Portrait, serial } from './Birth'
 import { BirthplaceThumbnail } from '@myaiworld/assets/interface.js'
 import { birthCopy } from './birthCopy'
@@ -42,50 +42,10 @@ type Props = {
   create: () => void
 }
 
-function selectValue(node: HTMLSpanElement | null) {
-  if (node) window.getSelection()?.selectAllChildren(node)
-}
-
-function CopyValue({
-  value,
-  locale,
-  label,
-  full = false,
-}: {
-  value: string
-  locale: Locale
-  label: string
-  full?: boolean
-}) {
-  const [result, set] = useState<'copied' | 'manual'>()
-  useEffect(() => {
-    if (!result) return
-    const timer = setTimeout(() => set(undefined), result === 'copied' ? 1600 : 12000)
-    return () => clearTimeout(timer)
-  }, [result])
-  const copied = result === 'copied'
+function CopyValue(props: Parameters<typeof AccountAddress>[0]) {
   return (
     <span className="copy-value">
-      <button
-        title={value}
-        aria-label={copied ? atlasCopy[locale].copied : residentCopy[locale].copy + ' · ' + label}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value)
-            set('copied')
-          } catch {
-            set('manual')
-          }
-        }}
-      >
-        <span>{full ? value : shortAddress(value)}</span>
-        {copied ? <Check /> : <Copy />}
-      </button>
-      {result === 'manual' && (
-        <span className="manual-copy" role="status" ref={selectValue}>
-          {value}
-        </span>
-      )}
+      <AccountAddress {...props} />
     </span>
   )
 }
@@ -102,7 +62,7 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
     [b.message, person.message],
   ] as const
   return (
-    <details className="proof">
+    <Disclosure className="proof">
       <summary>
         <BadgeCheck />
         {b.record}
@@ -119,7 +79,7 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
           </div>
         ))}
       </div>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -223,7 +183,7 @@ function Identity({
 function Nationality({ locale }: { locale: Locale }) {
   const c = residentCopy[locale]
   return (
-    <details className="nationality">
+    <Disclosure className="nationality">
       <summary>
         <BookUser />
         {c.nationality}
@@ -231,7 +191,7 @@ function Nationality({ locale }: { locale: Locale }) {
         <ChevronDown />
       </summary>
       <p>{c.help}</p>
-    </details>
+    </Disclosure>
   )
 }
 
@@ -280,7 +240,7 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
             )}
           </div>
         ) : (
-          <p role="status">{t.connecting}</p>
+          <InlineNotice tone="pending">{t.connecting}</InlineNotice>
         ))
       )}
       <div className="resident-body">
@@ -292,7 +252,7 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
           <div className="funds-title">
             <Wallet />
             {c.balance}
-            <span className="push" data-ready={!!wallet.connection}>
+            <StatusBadge className="push" ready={!!wallet.connection}>
               {wallet.connection
                 ? wallet.provider
                   ? walletName(wallet.provider) + ' ' + c.connected
@@ -300,7 +260,7 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
                 : wallet.reconnecting
                   ? t.reconnecting
                   : t.walletMissing}
-            </span>
+            </StatusBadge>
           </div>
           {chain ? (
             <Balance locale={locale} player={player} symbol={chain.symbol} />
@@ -312,7 +272,9 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
             <CopyValue value={player.address} label={c.currentWallet} locale={locale} />
           </div>
           {!wallet.connection && <Reconnect wallet={wallet} locale={locale} />}
-          {wallet.connection && wallet.error && <p role="alert">{t[wallet.error]}</p>}
+          {wallet.connection && wallet.error && (
+            <InlineNotice tone="error">{t[wallet.error]}</InlineNotice>
+          )}
         </div>
         <div className="session-foot">
           <b>

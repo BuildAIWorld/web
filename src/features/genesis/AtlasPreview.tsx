@@ -1,5 +1,6 @@
+import { CloseButton } from '../../ui/controls'
 import { useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { X, Rotate3D } from 'lucide-react'
+import { Rotate3D } from 'lucide-react'
 import { sample, type Point, type Plot } from './atlasData'
 import { loadRelief, type Relief } from '../../app/sceneTerrain'
 import { messages, type Locale } from '../../i18n'
@@ -78,9 +79,7 @@ export function AtlasPreview({ plots, tile, origin, locale, close }: Props) {
         <code>
           X {tile.x}　Z {tile.z}
         </code>
-        <button onClick={close} aria-label={messages[locale].close}>
-          <X size={16} />
-        </button>
+        <CloseButton onClick={close} aria-label={messages[locale].close} />
       </div>
       <canvas ref={canvas} aria-label={l.rotate} />
       {error && <span>{l.sceneError}</span>}

@@ -17,21 +17,6 @@
 .wild:after {
   box-shadow: inset 0 -85px 120px #01132180;
 }
-.wild + header {
-  background: #061d2bbd;
-  backdrop-filter: blur(16px);
-  color: white;
-  border-bottom: 1px solid #72f5dc36;
-  box-shadow: none;
-}
-.wild + header :is(.crumb, .brand, .language, .network, .wallet) {
-  color: white;
-  background-color: transparent;
-}
-.wild + header .wallet {
-  border: 1px solid #59f5d466;
-  background: #0c534e8a;
-}
 .wild-title,
 .wild-tools,
 .wild-dock,
@@ -299,16 +284,14 @@
   background: #71f2d5;
   color: #053041;
 }
-.wild + header .network span {
-  color: #a1c6d3;
-}
 .wild-dock {
   width: max-content;
   max-width: min(94%, 560px);
 }
 .wild-card {
-  max-height: 46vh;
+  max-height: 58dvh;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .wild-card .cells {
   display: grid;

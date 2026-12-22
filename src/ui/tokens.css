@@ -1,0 +1,19 @@
+:root {
+  --ui-sea: #0d2e42;
+  --ui-ink: #102f3b;
+  --ui-mint: #76efd0;
+  --ui-deep: #006856;
+  --ui-surface: #fffef9;
+  --ui-tint: #e8f6f2;
+  --ui-error: #962f23;
+  --ui-line: #bddad8;
+  --ui-space: 4px;
+  --ui-gap: 8px;
+  --ui-radius: 16px;
+  --ui-touch: 44px;
+  --ui-label: 14px;
+  --ui-icon: 20px;
+  --ui-quick: 160ms;
+  --ui-layer: 2;
+  --ui-bottom: env(safe-area-inset-bottom, 0px);
+}

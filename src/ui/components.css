@@ -1,0 +1,292 @@
+body:has(dialog.ui-dialog[open]) {
+  overflow: hidden;
+}
+dialog.ui-dialog[open] {
+  scroll-padding-block: 16px;
+  animation: ui-in 180ms ease-out;
+}
+dialog.ui-dialog[open]::backdrop {
+  animation: ui-in 180ms ease-out;
+}
+@keyframes ui-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    translate: 0 32px;
+  }
+}
+dialog.ui-dialog[data-sheet] {
+  margin: auto;
+  inset: 0;
+  max-height: calc(min(100dvh, var(--available-height, 100dvh)) - 24px);
+  background: var(--ui-surface);
+}
+dialog.ui-dialog [data-dialog-body] {
+  overflow-wrap: anywhere;
+}
+dialog.ui-dialog .ui-icon.close {
+  top: 8px;
+  right: 8px;
+  z-index: var(--ui-layer);
+}
+[data-dialog-actions] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-gap);
+  justify-content: flex-end;
+}
+.ui-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ui-manual {
+  display: block;
+  grid-column: 1/-1;
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.ui-manual code {
+  display: block;
+  user-select: all;
+  white-space: normal;
+  -webkit-user-select: all;
+}
+button.ui-icon {
+  padding-inline: 8px;
+  min-width: var(--ui-touch);
+  min-height: var(--ui-touch);
+  height: auto;
+}
+.ui-icon svg,
+[data-notice] svg {
+  width: var(--ui-icon);
+  height: var(--ui-icon);
+  flex: none;
+}
+p[data-notice] {
+  display: flex;
+  gap: var(--ui-gap);
+  align-items: flex-start;
+  font-size: var(--ui-label);
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+p[data-notice='error'] {
+  color: var(--ui-error);
+  background: #fff0e9;
+  border-radius: 12px;
+  padding: 10px;
+}
+.ui-empty {
+  padding: 12px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-tint);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-notice='pending'] > svg,
+  .ui-busy {
+    animation: spin 1.2s linear infinite;
+  }
+}
+@media (max-width: 680px), (max-height: 480px) and (pointer: coarse) {
+  dialog.ui-dialog[data-sheet][open] {
+    inset: auto 0 var(--keyboard-inset, 0px);
+    margin: 0 auto;
+    width: 100%;
+    max-width: 100vw;
+    max-height: calc(
+      min(100dvh, var(--available-height, 100dvh)) - max(8px, env(safe-area-inset-top))
+    );
+    border-radius: 24px 24px 0 0;
+    animation: ui-rise 240ms ease-out;
+  }
+  dialog.ui-dialog[data-sheet] [data-dialog-body] {
+    padding: 20px max(16px, env(safe-area-inset-right)) calc(20px + var(--ui-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+  dialog.ui-dialog[data-sheet] h2 {
+    padding-right: 40px;
+  }
+  button.ui-button {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.ui-dialog[open],
+  dialog.ui-dialog[data-sheet][open],
+  dialog.ui-dialog[open]::backdrop {
+    animation: none;
+  }
+}
+[data-map-tray],
+[data-action-bar],
+[data-map-tools] {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+[data-map-tray].tray {
+  flex-wrap: wrap;
+  max-height: 60dvh;
+  overflow-y: auto;
+  max-width: 94vw;
+  margin-bottom: var(--ui-bottom);
+  gap: var(--ui-gap);
+}
+[data-map-tray].tray .summary {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.tray-detail {
+  flex-basis: 100%;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--ui-tint);
+}
+.tray-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+[data-map-tools] button.ui-icon {
+  padding: 0;
+}
+@media (max-width: 740px), (max-height: 560px), (pointer: coarse) {
+  [data-action-bar] button,
+  .visit .visit-tag button,
+  [data-map-tray].tray button,
+  [data-map-tools] button.ui-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-action-bar].actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 48dvh;
+    overflow: auto;
+    margin-bottom: var(--ui-bottom);
+  }
+  [data-map-tray].visit-bottom {
+    max-height: 55dvh;
+    overflow: auto;
+  }
+}
+[data-disclosure] > summary {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-disclosure] > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+[data-disclosure][open] > summary {
+  font-weight: 650;
+}
+dl[data-values] dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+[data-badge] {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+[data-badge]::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+[data-badge][data-ready='false']::before {
+  background: none;
+  border: 1px solid currentColor;
+}
+[data-field] {
+  min-width: 0;
+}
+[data-field] [role='alert'] {
+  color: var(--ui-error);
+  background: #fff0e9;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+[data-amount] {
+  font-variant-numeric: tabular-nums;
+}
+[data-choice-group] {
+  min-width: 0;
+}
+[data-segments] .ui-option {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+[data-segments] .ui-option[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+@media (pointer: coarse) {
+  [data-disclosure] > summary {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  button.ui-button:focus-visible,
+  .ui-field:focus-visible,
+  .ui-check:focus-visible,
+  .language:has(.ui-overlay:focus-visible),
+  [data-disclosure] > summary:focus-visible {
+    outline-color: Highlight;
+  }
+  [data-badge]::before {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Keep a full hit target while only the glyph is visible. */
+button.ui-button.ui-icon.ui-dismiss {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ui-touch);
+  height: var(--ui-touch);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 9px;
+  color: inherit;
+}
+button.ui-button.ui-icon.ui-dismiss svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.65;
+  opacity: 0.82;
+}
+button.ui-button.ui-icon.ui-dismiss:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.ui-dismiss svg {
+    transition:
+      opacity 140ms,
+      stroke-width 140ms;
+  }
+}

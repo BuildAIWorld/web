@@ -1,5 +1,6 @@
+import { KeyValueList } from '../../ui/display'
 import { useState, useEffect } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { CopyButton } from '../../ui/feedback'
 import type { Country, PassportClient, PassportReceipt, PlayerSession } from '@myaiworld/protocol'
 import type { Locale } from '../../i18n'
 import { accountCopy } from '../auth/copy'
@@ -8,36 +9,19 @@ import { copy } from './copy'
 import './proof.css'
 
 function Identifier({ label, value, locale }: { label: string; value: string; locale: Locale }) {
-  const [copied, report] = useState<boolean>()
-  useEffect(() => {
-    if (copied === undefined) return
-    const timer = window.setTimeout(() => report(undefined), 2400)
-    return () => window.clearTimeout(timer)
-  }, [copied])
   const t = copy[locale]
-  const action = copied ? atlasCopy[locale].copied : t.copyValue.replace('{field}', label)
   return (
     <div className="identifier">
       <div>
         {label}
         <code dir="ltr">{value}</code>
       </div>
-      <button
-        type="button"
-        aria-label={action}
-        title={action}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(value)
-            report(true)
-          } catch {
-            report(false)
-          }
-        }}
-      >
-        {copied ? <Check /> : <Copy />}
-      </button>
-      {copied === false && <span role="alert">{t.copyFailed}</span>}
+      <CopyButton
+        value={value}
+        label={t.copyValue.replace('{field}', label)}
+        copied={atlasCopy[locale].copied}
+        failed={t.copyFailed}
+      />
     </div>
   )
 }
@@ -91,7 +75,7 @@ export function PassportProof({
       )}
       <Identifier locale={locale} label={t.holder} value={player.address} />
       <h4>{t.issuance}</h4>
-      <dl>
+      <KeyValueList>
         <dt>{t.birthBlock}</dt>
         <dd>
           {birth?.name} {height(first)}
@@ -100,18 +84,18 @@ export function PassportProof({
         <dd>{height(receipt)}</dd>
         <dt>{t.timestamp}</dt>
         <dd>{issued}</dd>
-      </dl>
+      </KeyValueList>
       {receipt && <Identifier locale={locale} label={t.blockHash} value={receipt.blockHash} />}
       {receipt?.transaction ? (
         <Identifier locale={locale} label={t.transaction} value={receipt.transaction} />
       ) : (
-        <dl>
+        <KeyValueList>
           <dt>{t.transaction}</dt>
           <dd>{receipt ? t.unverifiedTx : height(receipt)}</dd>
-        </dl>
+        </KeyValueList>
       )}
       <h4>{t.properties}</h4>
-      <dl>
+      <KeyValueList>
         <dt>{t.countryCode}</dt>
         <dd>{country.issuerCode}</dd>
         <dt>{t.avatarCode}</dt>
@@ -120,7 +104,7 @@ export function PassportProof({
         <dd>{t.fixed}</dd>
         <dt>{t.validity}</dt>
         <dd>{t.lifetime}</dd>
-      </dl>
+      </KeyValueList>
     </div>
   )
 }

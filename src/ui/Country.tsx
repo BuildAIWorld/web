@@ -1,3 +1,5 @@
+import { MapToolbar, MapTray, ActionBar } from './layout'
+import { CloseButton, IconButton } from './controls'
 import {
   UsersRound,
   Layers,
@@ -9,7 +11,6 @@ import {
   LoaderCircle,
   RefreshCw,
   BookUser,
-  X,
 } from 'lucide-react'
 import { previewFees } from '@myaiworld/game-core'
 import { PlotTray } from '../features/land/PlotTray'
@@ -91,27 +92,27 @@ export function Country({
       )}
       {ready && !error && snapshot && (
         <>
-          <nav aria-label={t.controls}>
-            <button
+          <MapToolbar aria-label={t.controls}>
+            <IconButton
               aria-label={t.grid}
               aria-pressed={grid}
               title={t.grid}
               onClick={() => setGrid(!grid)}
             >
               <Layers />
-            </button>
-            <button aria-label={t.reset} title={t.reset} onClick={reset}>
+            </IconButton>
+            <IconButton aria-label={t.reset} title={t.reset} onClick={reset}>
               <RotateCcw />
-            </button>
+            </IconButton>
             <div className="zoom">
-              <button aria-label={t.zoomIn} onClick={() => scale(1.15)}>
+              <IconButton aria-label={t.zoomIn} onClick={() => scale(1.15)}>
                 <Plus />
-              </button>
-              <button aria-label={t.zoomOut} onClick={() => scale(1 / 1.15)}>
+              </IconButton>
+              <IconButton aria-label={t.zoomOut} onClick={() => scale(1 / 1.15)}>
                 <Minus />
-              </button>
+              </IconButton>
             </div>
-          </nav>
+          </MapToolbar>
           {game.plot ? (
             <PlotTray
               locale={locale}
@@ -122,14 +123,12 @@ export function Country({
               gather={live ? () => show('site') : undefined}
             />
           ) : game.route.plot ? (
-            <section className="tray">
+            <MapTray className="tray">
               {a.missing}
-              <button className="ghost" onClick={reset} aria-label={t.back}>
-                <X />
-              </button>
-            </section>
+              <CloseButton className="ghost" onClick={reset} aria-label={t.back} />
+            </MapTray>
           ) : !live ? (
-            <section className="tray">
+            <MapTray className="tray">
               <div className="marker">
                 <BookUser />
               </div>
@@ -143,9 +142,9 @@ export function Country({
                 {a.apply}
                 <ChevronRight />
               </button>
-            </section>
+            </MapTray>
           ) : (
-            <section className="tray actions-bar">
+            <ActionBar className="tray actions-bar">
               {pending || count ? (
                 <>
                   <div className="summary">
@@ -178,7 +177,7 @@ export function Country({
                 {pending ? labels.pending : labels.live}
                 <ChevronRight />
               </button>
-            </section>
+            </ActionBar>
           )}
         </>
       )}

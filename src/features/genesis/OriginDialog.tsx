@@ -1,3 +1,5 @@
+import { Dialog } from '../../ui/dialog'
+import { CloseButton } from '../../ui/controls'
 import { useRef, useLayoutEffect } from 'react'
 import {
   ArrowRight,
@@ -9,7 +11,6 @@ import {
   MountainSnow,
   Sprout,
   Trees,
-  X,
 } from 'lucide-react'
 import { isBirthplace, worldPoint } from '@myaiworld/vara/wallet'
 import { messages, type Locale } from '../../i18n'
@@ -47,36 +48,32 @@ export function OriginDialog({
     l = genesisCopy[locale]
   useLayoutEffect(() => {
     const element = dialog.current!
-    element.showModal()
-    return () => element.close()
-  }, [])
-  useLayoutEffect(() => {
-    const element = dialog.current!
     const selected = element.querySelector<HTMLButtonElement>('[aria-pressed=true]')
     const target = selected ?? element.querySelector<HTMLButtonElement>('.origin-dismiss')
     target?.focus({ preventScroll: true })
     selected?.scrollIntoView({ block: 'nearest' })
   }, [help])
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
+      open
+      dismissOutside
+      onRequestClose={close}
+      dialogRef={dialog}
       className="origin-dialog"
       data-help={help}
       aria-labelledby="origin-title"
       aria-describedby="origin-description"
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close()
-      }}
     >
       <div className="origin-content">
         <div className="origin-top">
           {help ? <MapPin /> : <Compass />}
           <h2 id="origin-title">{help ? g.help : g.origins}</h2>
           {!help && <b>{centers.length}</b>}
-          <button className="origin-dismiss" aria-label={messages[locale].close} onClick={close}>
-            <X size={18} />
-          </button>
+          <CloseButton
+            className="origin-dismiss"
+            aria-label={messages[locale].close}
+            onClick={close}
+          />
         </div>
         <p id="origin-description">{help ? g.intro : c.info}</p>
         {help ? (
@@ -148,6 +145,6 @@ export function OriginDialog({
           </div>
         )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }

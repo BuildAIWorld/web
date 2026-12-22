@@ -78,3 +78,29 @@ export function Select({
 }: ComponentProps<'select'> & { overlay?: boolean }) {
   return <select {...props} className={classes(overlay ? 'ui-overlay' : 'ui-field', className)} />
 }
+
+export function IconButton({
+  className,
+  ...props
+}: ComponentProps<'button'> & { 'aria-label': string }) {
+  return <Button type="button" {...props} className={classes('ui-icon', className)} />
+}
+
+export function CloseButton({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof IconButton>, 'children'>) {
+  return (
+    <IconButton {...props} className={classes('ui-dismiss', className)}>
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+      >
+        <path d="M3 3l10 10M13 3L3 13" />
+      </svg>
+    </IconButton>
+  )
+}

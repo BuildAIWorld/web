@@ -81,8 +81,7 @@ dialog.birth::backdrop {
   font-weight: 400;
   font-size: 12px;
 }
-.wild .birth-rotate button,
-.wild .birth-close {
+.wild .birth-rotate button {
   display: grid;
   place-items: center;
   width: 36px;
@@ -144,7 +143,7 @@ dialog.birth::backdrop {
 }
 .birth-gender {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1.55fr 1fr 1.1fr;
   gap: 5px;
 }
 .wild .birth-gender button {
@@ -249,4 +248,16 @@ dialog.birth::backdrop {
 }
 .birth-info fieldset {
   width: 100%;
+}
+
+.birth-info [data-field] [role='alert'] {
+  background: #4d2823;
+  color: #ffe3c8;
+}
+@media (max-width: 400px) {
+  .wild .birth-gender[data-segments] button {
+    font-size: 12px;
+    gap: 3px;
+    padding-inline: 2px;
+  }
 }

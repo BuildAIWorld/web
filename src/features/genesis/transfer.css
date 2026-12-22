@@ -89,7 +89,7 @@ dialog.wallet-dialog.resident-dialog .resident-transfer {
     gap: 9px;
     align-items: center;
     cursor: pointer;
-    min-height: 40px;
+    min-height: var(--ui-touch);
     margin-bottom: 6px;
     font-size: 13px;
   }
@@ -104,7 +104,7 @@ dialog.wallet-dialog.resident-dialog .resident-transfer {
     gap: 10px;
   }
   button {
-    min-height: 42px;
+    min-height: var(--ui-touch);
     padding: 6px 14px;
     background: #234657;
     color: white;

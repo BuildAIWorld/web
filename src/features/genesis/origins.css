@@ -80,13 +80,7 @@ dialog.origin-dialog {
   flex-shrink: 0;
 }
 .origin-top .origin-dismiss {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  padding: 0;
-  flex-shrink: 0;
   margin-left: auto;
-  background: #b2e8fd0d;
 }
 .origin-dialog p {
   color: #b3cedb;

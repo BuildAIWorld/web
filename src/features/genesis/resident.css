@@ -17,81 +17,25 @@
   transform: scale(1.5);
   transform-origin: 50% 19%;
 }
-.wild + header .wallet.has-resident {
-  height: 49px;
-  margin-block: -4px;
-  padding: 5px 10px 5px 6px;
-  gap: 9px;
-  text-align: left;
-}
-header .has-resident .wallet-main b {
-  max-width: 16vw;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-header .has-resident svg {
-  color: #8cf7dc;
-  width: 15px;
-}
-header .has-resident[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-@media (max-width: 740px) {
-  .wild + header .wallet.has-resident {
-    height: 39px;
-    padding: 4px 6px 4px 4px;
-    gap: 5px;
-  }
-  .wild + header .has-resident .resident-avatar {
-    width: 28px;
-  }
-  .wild + header .has-resident .resident-avatar > span {
-    display: block;
-  }
-  .wild + header .has-resident[data-phase] .wallet-main b {
-    display: block;
-    font-size: 12px;
-  }
-  .wild + header .has-resident[data-phase] .wallet-short {
-    font-size: 10px;
-  }
-}
-@keyframes resident-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-}
 dialog.wallet-dialog.resident-dialog {
   --green: #7cf3d4;
   --muted: #b1ccd8;
   --hair: 1px solid #90c9d634;
-  inset: 87px 3.1vw auto auto;
   width: min(414px, 94vw);
-  max-height: calc(100dvh - 102px);
   max-width: 100vw;
   border-radius: 22px;
-  margin: 0;
   scrollbar-width: thin;
   scrollbar-color: #537785 transparent;
   font-size: 14px;
   line-height: 1.45;
   color: #effbff;
-  background: linear-gradient(156deg, #0c2c3c, #092535 53%, #091f2e);
+  &[data-sheet] {
+    background: linear-gradient(156deg, #0c2c3c, #092535 53%, #091f2e);
+  }
   border: 1px solid #77e5d893;
   box-shadow:
     inset 0 1px #d4ffed55,
     0 22px 50px #03203066;
-  transform-origin: 94% top;
-  @media (prefers-reduced-motion: no-preference) {
-    animation: resident-in 0.2s ease-out;
-  }
-  @media (max-width: 740px) {
-    inset: 70px 10px auto auto;
-    width: min(414px, 100vw - 20px);
-    max-height: calc(100dvh - 80px);
-  }
   &::backdrop {
     background: #051c2c2e;
     backdrop-filter: blur(2px);
@@ -144,17 +88,6 @@ dialog.wallet-dialog.resident-dialog {
   .certhead > svg:last-child {
     transform: rotate(180deg);
   }
-  .close {
-    width: 32px;
-    height: 32px;
-    top: 12px;
-    right: 18px;
-    justify-content: center;
-    border: var(--hair);
-    border-radius: 50%;
-    background: #08253644;
-    border-color: #c4fff538;
-  }
   .push {
     margin-left: auto;
   }
@@ -178,7 +111,7 @@ dialog.wallet-dialog.resident-dialog {
     width: 14px;
     height: 14px;
   }
-  .copy-value .manual-copy {
+  .copy-value .ui-manual code {
     white-space: normal;
     overflow-wrap: anywhere;
     user-select: all;
@@ -544,16 +477,6 @@ dialog.wallet-dialog.resident-dialog {
   .funds-title [data-ready='true'] {
     color: var(--green);
   }
-  .funds-title .push:before {
-    content: '';
-    display: inline-block;
-    background: currentColor;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    margin-right: 6px;
-    vertical-align: middle;
-  }
   .native-balance {
     display: flex;
     align-items: center;
@@ -713,4 +636,8 @@ dialog.wallet-dialog.resident-dialog {
       top: -5px;
     }
   }
+}
+
+dialog.ui-dialog.resident-dialog[data-sheet] article[data-dialog-body] {
+  padding: 0 0 var(--ui-bottom);
 }

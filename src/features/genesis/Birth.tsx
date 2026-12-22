@@ -1,11 +1,12 @@
-import { Button, Checkbox, Input, OptionButton, Select } from '../../ui/controls'
+import { Field, ChoiceGroup, SegmentedControl } from '../../ui/fields'
+import { Dialog } from '../../ui/dialog'
+import { CloseButton, Button, Checkbox, Input, OptionButton, Select } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useEffect, useRef, useState } from 'react'
 import {
   UserRound,
   ChevronLeft,
   ChevronRight,
-  X,
   Sparkles,
   LayoutGrid,
   Check,
@@ -142,7 +143,7 @@ function Gallery({
       {error ? (
         <p>{c.galleryError}</p>
       ) : (
-        <div className="model-grid" aria-busy={!sheet}>
+        <ChoiceGroup label={c.gallery} className="model-grid" aria-busy={!sheet}>
           {Array.from({ length: 24 }, (_, i) => (
             <Button
               key={i}
@@ -155,7 +156,7 @@ function Gallery({
               {model === i + 1 && <Check size={14} />}
             </Button>
           ))}
-        </div>
+        </ChoiceGroup>
       )}
     </div>
   )
@@ -188,7 +189,6 @@ export function Birth({
   const b = birthCopy[locale],
     t = messages[locale],
     l = genesisCopy[locale]
-  const dialog = useRef<HTMLDialogElement>(null)
   const [draft, set] = useState(initial)
   const c = ceremony[locale]
   const [gallery, book] = useState(false)
@@ -249,11 +249,6 @@ export function Birth({
     offer(undefined)
     say('')
   }
-  useEffect(() => {
-    const d = dialog.current!
-    d.showModal()
-    return () => d.close()
-  }, [])
   useEffect(() => {
     if (!confirmed || !person) return
     const timer = setTimeout(
@@ -350,26 +345,21 @@ export function Birth({
     </div>
   )
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
+      open
+      onRequestClose={dismiss}
       className="birth"
       data-stage={stage}
       data-gallery={gallery}
       aria-labelledby="birth-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        dismiss()
-      }}
     >
-      <Button
+      <CloseButton
         className="birth-close"
         type="button"
         onClick={dismiss}
         disabled={pending && !slow && phase !== 'delayed'}
         aria-label={t.close}
-      >
-        <X size={18} />
-      </Button>
+      />
       {gallery && (
         <Gallery
           model={model}
@@ -389,7 +379,7 @@ export function Birth({
             {!person && !pending && !reviewing && (
               <Button
                 disabled={pending}
-                aria-label="Previous"
+                aria-label={b.model + ' ' + (((model + 22) % 24) + 1)}
                 onClick={() => update({ model: ((model + 22) % 24) + 1 })}
               >
                 <ChevronLeft />
@@ -401,7 +391,7 @@ export function Birth({
             {!person && !pending && !reviewing && (
               <Button
                 disabled={pending}
-                aria-label="Next"
+                aria-label={b.model + ' ' + ((model % 24) + 1)}
                 onClick={() => update({ model: (model % 24) + 1 })}
               >
                 <ChevronRight />
@@ -492,8 +482,7 @@ export function Birth({
             </div>
           ) : (
             <fieldset disabled={pending}>
-              <label>
-                {b.place}
+              <Field label={b.place}>
                 <Select
                   value={allowed ? tile : ''}
                   onChange={(e) => update({ tile: Number(e.target.value) })}
@@ -509,9 +498,8 @@ export function Birth({
                     </option>
                   ))}
                 </Select>
-              </label>
-              <label>
-                {b.name}
+              </Field>
+              <Field label={b.name} error={name && !validBirth(draft) ? c.invalidName : undefined}>
                 <Input
                   autoComplete="off"
                   placeholder={b.hint}
@@ -519,8 +507,8 @@ export function Birth({
                   onChange={(e) => update({ name: e.target.value })}
                   aria-invalid={!!name && !validBirth(draft)}
                 />
-              </label>
-              <div className="birth-gender" role="group" aria-label={b.gender}>
+              </Field>
+              <SegmentedControl className="birth-gender" label={b.gender}>
                 {b.options.map((v, i) => (
                   <OptionButton
                     inline
@@ -531,8 +519,7 @@ export function Birth({
                     {v}
                   </OptionButton>
                 ))}
-              </div>
-              {name && !validBirth(draft) && <small role="alert">{c.invalidName}</small>}
+              </SegmentedControl>
               <small>
                 {b.note}
                 <br />
@@ -561,6 +548,6 @@ export function Birth({
           )}
         </section>
       </div>
-    </dialog>
+    </Dialog>
   )
 }

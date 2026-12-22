@@ -1,3 +1,5 @@
+import { MapToolbar, ActionBar } from '../../ui/layout'
+import { CloseButton, IconButton } from '../../ui/controls'
 import type { Live, useGenesis } from './useGenesis'
 import { transferCopy } from './transferCopy'
 import { ceremony } from './ceremonyCopy'
@@ -23,7 +25,6 @@ import {
   Plus,
   LocateFixed,
   Layers,
-  X,
 } from 'lucide-react'
 import {
   isBirthplace,
@@ -571,8 +572,8 @@ function Board({
           </div>
         )}
       </div>
-      <div className="wild-tools atlas-tools">
-        <button
+      <MapToolbar floating aria-label={t.controls} className="wild-tools atlas-tools">
+        <IconButton
           aria-label={l.explored}
           title={l.explored}
           onClick={() => {
@@ -581,18 +582,18 @@ function Board({
           }}
         >
           <Info />
-        </button>
-        <button aria-label="Zoom in" onClick={() => controls.current?.scale(1.35)}>
+        </IconButton>
+        <IconButton aria-label={t.zoomIn} onClick={() => controls.current?.scale(1.35)}>
           <Plus />
-        </button>
-        <button aria-label="Zoom out" onClick={() => controls.current?.scale(0.74)}>
+        </IconButton>
+        <IconButton aria-label={t.zoomOut} onClick={() => controls.current?.scale(0.74)}>
           <Minus />
-        </button>
-        <button aria-label={l.fit} title={l.fit} onClick={overview}>
+        </IconButton>
+        <IconButton aria-label={l.fit} title={l.fit} onClick={overview}>
           <Scan />
-        </button>
-      </div>
-      <div className="wild-dock journey-dock">
+        </IconButton>
+      </MapToolbar>
+      <ActionBar className="wild-dock journey-dock">
         {locked || vacant ? (
           <div className="journey-tip">{transferButton}</div>
         ) : !s.person ? (
@@ -621,9 +622,7 @@ function Board({
                     )}
                   </small>
                 </div>
-                <button aria-label={t.close} onClick={reset}>
-                  <X />
-                </button>
+                <CloseButton aria-label={t.close} onClick={reset} />
               </div>
             ) : (
               <p>
@@ -718,9 +717,7 @@ function Board({
           <div className="wild-card">
             {list ? (
               <>
-                <button onClick={() => show(false)}>
-                  <X />
-                </button>
+                <CloseButton aria-label={t.close} onClick={() => show(false)} />
                 {s.owner && (
                   <span>
                     {l.wood} {s.wood} · {l.ore} {s.ore}
@@ -902,7 +899,7 @@ function Board({
             {stage === 'guest' ? g.try : '3D ' + visitCopy[locale].walk}
           </button>
         </div>
-      </div>
+      </ActionBar>
     </>
   )
 }

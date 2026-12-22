@@ -19,3 +19,35 @@ import { Button, OptionButton, Input, Checkbox, Select } from '../../ui/controls
 Use `<Button type="button" variant="primary" onClick={open}>View</Button>` for a main action. The default secondary button has no ripple. Native props, refs and form submission rules apply. Set `type="button"` for non-submit actions inside forms. The primary ripple starts at the pointer or the center for keyboard activation, lasts 650 ms and respects reduced motion.
 
 OptionButton fills the row by default. Use `inline` for compact groups and supply `aria-pressed` for a persistent check mark. Input and Checkbox retain native validation and change events. Select uses native options. Use `overlay` only with a visible labelled trigger as in [Language.tsx](Language.tsx). Pages own labels, layout and business state.
+
+## Shared components
+
+[style.css](style.css) imports [tokens.css](tokens.css), [controls.css](controls.css) and [components.css](components.css) once. Import the small modules directly from a feature. Keep translations, requests, selection, receipts and permission checks in the caller. [Wallet components](../features/auth/README.md#components) live with authentication.
+
+```tsx
+import { Sheet, DialogHeader, DialogBody, DialogActions } from '../../ui/dialog'
+import { PendingAction } from '../../ui/feedback'
+
+<Sheet open={open} aria-labelledby="review-title" closeLabel={t.close}
+  onRequestClose={requestClose} dismissOutside>
+  <DialogBody>
+    <DialogHeader id="review-title">{title}</DialogHeader>
+    {summary}
+    <DialogActions>
+      <PendingAction type="button" pending={busy} onClick={submit}>{action}</PendingAction>
+    </DialogActions>
+  </DialogBody>
+</Sheet>
+```
+
+- [Dialog and Sheet](dialog.tsx) use native modal focus and restore the trigger on close. Pass stable refs for optional `dialogRef` and `initialFocus`. The page sets `open` and can decline `onRequestClose` for `button`, `escape` or the opt-in `backdrop`. The responsive Sheet keeps one form mounted across orientation changes. There is no swipe dismissal. Birth owns its gallery, pending and delayed exit rules.
+- [IconButton](controls.tsx) needs an accessible label. [CopyButton](feedback.tsx) takes the complete `value` and translated `label` and `copied` strings. Failed copies expose selectable text. InlineNotice and EmptyState render in place. PendingAction disables activation while pending. Keep transaction outcomes visible independently of button state.
+- [Field](fields.tsx) wraps one labelable child that forwards ARIA props. Pass `hint` and `error` for linked descriptions. AmountField takes a string to retain exact digits. ChoiceGroup and SegmentedControl label groups of native controls. Supply the selected state on each option.
+- [Disclosure, KeyValueList and StatusBadge](display.tsx) wrap native details, description lists and labelled status text. Use a summary, dt/dd pairs and explicit status wording respectively. Passport artwork and layout stay local.
+- [MapTray](layout.tsx) is non-modal. Children remain visible, with an optional `detail` panel toggled by a button named by `aria-label`. Use ActionBar for grouped actions and MapToolbar with a localized label for navigation. Its `floating` variant uses a section to avoid fixed nav styling. Map gestures, canvas placement and zoom remain with the view.
+
+See the [component checks](../../test/README.md#shared-ui).
+
+[App](App.tsx) mounts the [wallet sheet](../features/auth/WalletSheet.tsx) separately from the general Sheet. Keep the header trigger mounted to preserve alignment and focus return. The network, guide and authenticated passport views retain the general panel.
+
+[App](App.tsx) uses the transparent game-hud header. Only the home mark, language, block height and wallet accept pointer input. [style.css](style.css) hides the caret on static game text and restores it for editable fields. Use [CloseButton](controls.tsx) with a localized aria-label and the caller’s existing close guard. It keeps a 44 px target around a 16 px unframed glyph. Generic dialogs hide immediately when closed so cleared content cannot paint. WalletSheet owns its exit while mounted.

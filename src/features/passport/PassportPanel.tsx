@@ -1,3 +1,7 @@
+import { Field, ChoiceGroup } from '../../ui/fields'
+import { KeyValueList } from '../../ui/display'
+import { SigningStatus } from '../auth/WalletChoices'
+import { InlineNotice } from '../../ui/feedback'
 import { Button, Checkbox, Input, OptionButton } from '../../ui/controls'
 import { Reconnect } from '../auth/WalletStatus'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -70,7 +74,7 @@ export function PassportPanel({
         <p>{t.dev}</p>
       ) : error ? (
         <>
-          <p role="alert">{t[error]}</p>
+          <InlineNotice tone="error">{t[error]}</InlineNotice>
           <OptionButton onClick={refresh}>{t.retry}</OptionButton>
         </>
       ) : !country ? (
@@ -124,7 +128,7 @@ export function PassportPanel({
             >
               <fieldset disabled={!!progress}>
                 <legend>{t.avatar}</legend>
-                <div className="avatars">
+                <ChoiceGroup label={t.avatar} className="avatars">
                   {portraits.map(({ code, species }) => (
                     <Button
                       type="button"
@@ -136,24 +140,30 @@ export function PassportPanel({
                       <Portrait code={code} />
                     </Button>
                   ))}
-                </div>
-                <label>
-                  {t.name}
+                </ChoiceGroup>
+                <Field label={t.name}>
                   <Input
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     autoComplete="off"
                   />
-                </label>
-                <label>
-                  {t.bio}{' '}
-                  <small>
-                    {count} / {messageLimit}
-                  </small>
+                </Field>
+                <Field
+                  label={t.bio}
+                  hint={
+                    <>
+                      {count} / {messageLimit}
+                    </>
+                  }
+                >
                   <Input value={bio} onChange={(e) => setBio(e.target.value)} autoComplete="off" />
-                </label>
-                {!valid && <p role="alert">{t.invalid.replace('{limit}', String(messageLimit))}</p>}
+                </Field>
+                {!valid && (
+                  <InlineNotice tone="error">
+                    {t.invalid.replace('{limit}', String(messageLimit))}
+                  </InlineNotice>
+                )}
                 {!previous && <p className="issuance-hint">{t.identityHint}</p>}
                 <label className="consent">
                   <Checkbox required checked={consent} onChange={(e) => agree(e.target.checked)} />
@@ -164,7 +174,7 @@ export function PassportPanel({
           )}
           {!book && (
             <>
-              <dl>
+              <KeyValueList>
                 <dt>{t.title}</dt>
                 <dd>{money(country.price)}</dd>
                 <dt>
@@ -179,7 +189,7 @@ export function PassportPanel({
                     <dd>≈ {money(quote.estimatedFee)}</dd>
                   </>
                 )}
-              </dl>
+              </KeyValueList>
               {!quote ? (
                 <OptionButton
                   form="profile"
@@ -190,7 +200,7 @@ export function PassportPanel({
                   <ChevronRight />
                 </OptionButton>
               ) : !quote.canPay ? (
-                <p role="alert">{t.low}</p>
+                <InlineNotice tone="error">{t.low}</InlineNotice>
               ) : !connection ? (
                 <Reconnect {...{ wallet, locale }} />
               ) : (
@@ -213,7 +223,9 @@ export function PassportPanel({
           )}
         </>
       )}
-      {progress && <p role="status">{progress === 'signing' ? common.signing : t[progress]}</p>}
+      {progress && (
+        <SigningStatus>{progress === 'signing' ? common.signing : t[progress]}</SigningStatus>
+      )}
     </div>
   )
 }
