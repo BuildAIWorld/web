@@ -1,5 +1,17 @@
 export const transferCopy = {
   'zh-Hans': {
+    guidance: [
+      '填写接收方的完整钱包地址。',
+      '请核对双方地址、角色编号、资产和费用。',
+      '确认风险后，在当前钱包中签名。',
+      '请接收方打开钱包签收。',
+    ],
+    wallet: '我的钱包',
+    settings: '钱包设置',
+    security: '账户安全',
+    review: '核对内容',
+    sign: '发起签名',
+    next: '继续',
     fee: '转移费 · 发起方暂付',
     escrow: '签收后分账。撤销、拒收或到期全额退回发起钱包，网络费另计。',
     sponsored: '发起方已暂付转移费，你只需支付网络费。',
@@ -34,6 +46,18 @@ export const transferCopy = {
     check: '我已核对地址、居民编号和资产范围',
   },
   'zh-Hant': {
+    guidance: [
+      '填寫接收方的完整錢包地址。',
+      '請核對雙方地址、角色編號、資產與費用。',
+      '確認風險後，在目前錢包中簽名。',
+      '請接收方開啟錢包簽收。',
+    ],
+    wallet: '我的錢包',
+    settings: '錢包設定',
+    security: '帳戶安全',
+    review: '核對內容',
+    sign: '發起簽名',
+    next: '繼續',
     fee: '轉移費 · 發起方暫付',
     escrow: '簽收後分帳。撤銷、拒收或到期全額退回發起錢包，網路費另計。',
     sponsored: '發起方已暫付轉移費，你只需支付網路費。',
@@ -68,6 +92,18 @@ export const transferCopy = {
     check: '我已核對地址、居民編號和資產範圍',
   },
   en: {
+    guidance: [
+      'Enter the full address of the receiving wallet.',
+      'Review both addresses, the character ID, assets and fees.',
+      'Acknowledge the risks and sign with your current wallet.',
+      'Ask the recipient to open their wallet and accept.',
+    ],
+    wallet: 'My wallet',
+    settings: 'Wallet settings',
+    security: 'Account security',
+    review: 'Review',
+    sign: 'Sign',
+    next: 'Continue',
     fee: 'Transfer fee · held from sender',
     escrow:
       'Split on acceptance. Cancellation, refusal or expiry refunds the full fee to the sender. Network fees are separate.',
@@ -104,6 +140,18 @@ export const transferCopy = {
     check: 'I checked the addresses, serial and assets',
   },
   ja: {
+    guidance: [
+      '受取先のウォレットアドレスをすべて入力してください。',
+      '双方のアドレス、キャラクター番号、資産と手数料を確認してください。',
+      'リスクを確認して現在のウォレットで署名してください。',
+      '受取人にウォレットでの承認を依頼してください。',
+    ],
+    wallet: 'マイウォレット',
+    settings: 'ウォレット設定',
+    security: 'アカウント保護',
+    review: '内容確認',
+    sign: '署名',
+    next: '次へ',
     fee: '移転料 · 送信者が預託',
     escrow:
       '承認時に分配。取消・辞退・期限切れの場合は送信者に全額返金されます。ネットワーク手数料は別途必要です。',
@@ -140,6 +188,18 @@ export const transferCopy = {
     check: 'アドレス、番号、資産を確認しました',
   },
   ko: {
+    guidance: [
+      '받는 지갑의 전체 주소를 입력하세요.',
+      '두 주소, 캐릭터 번호, 자산과 수수료를 확인하세요.',
+      '위험을 확인하고 현재 지갑으로 서명하세요.',
+      '받는 분에게 지갑에서 수락하도록 요청하세요.',
+    ],
+    wallet: '내 지갑',
+    settings: '지갑 설정',
+    security: '계정 보안',
+    review: '내용 확인',
+    sign: '서명',
+    next: '계속',
     fee: '이전 비용 · 발신자 예치',
     escrow:
       '수락 시 분배합니다. 취소, 거절 또는 만료 시 발신자에게 전액 반환되며 네트워크 수수료는 별도입니다.',

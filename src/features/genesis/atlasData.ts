@@ -40,15 +40,17 @@ export function residentMarkers(points: ResidentPoint[], zoom: number) {
   if (zoom >= 36) return rows
   const bins = new Map<string, Marker[]>()
   const result: Marker[] = []
-  const span = (m: Marker) => m.count === 1 ? 10 : 15 + String(m.count).length * 4
+  const span = (m: Marker) => (m.count === 1 ? 10 : 15 + String(m.count).length * 4)
   function add(row: Marker) {
     const x = Math.floor(row.x / 64)
     const z = Math.floor(row.z / 24)
     for (let i = x - 1; i <= x + 1; i++)
       for (let j = z - 1; j <= z + 1; j++) {
-        const near = bins.get(i + ':' + j)?.find(
-          (m) => Math.abs(m.z - row.z) < 23 && Math.abs(m.x - row.x) < span(m) + span(row) + 2,
-        )
+        const near = bins
+          .get(i + ':' + j)
+          ?.find(
+            (m) => Math.abs(m.z - row.z) < 23 && Math.abs(m.x - row.x) < span(m) + span(row) + 2,
+          )
         if (near) {
           near.count += row.count
           near.grouped = true
@@ -64,4 +66,55 @@ export function residentMarkers(points: ResidentPoint[], zoom: number) {
   for (const row of rows) if (row.self) add(row)
   for (const row of rows) if (!row.self) add(row)
   return result
+}
+
+// Deleting B from A → B → A must not leave a zero-length leg.
+export function removeVisit(start: number | undefined, visits: number[], index: number) {
+  const next: number[] = []
+  visits.forEach((id, i) => {
+    if (i !== index && id !== (next.at(-1) ?? start)) next.push(id)
+  })
+  return next
+}
+
+export function pendingCells(ids: readonly number[], revealed: ReadonlyMap<number, unknown>) {
+  return new Set(ids.filter((id) => !revealed.has(id)))
+}
+
+export function surveyView(ids: ReadonlySet<number>, width: number, height: number) {
+  if (!ids.size) return
+  const points = Array.from(ids, worldPoint)
+  const xs = points.map((p) => p.x),
+    zs = points.map((p) => p.z)
+  const left = Math.min(...xs),
+    right = Math.max(...xs) + 1
+  const top = Math.min(...zs),
+    bottom = Math.max(...zs) + 1
+  const spanX = width < 740 ? width * 0.64 : width * 0.55
+  const spanZ = height < 550 ? height * 0.32 : height * 0.42
+  return {
+    center: { x: (left + right) / 2, z: (top + bottom) / 2 },
+    zoom: Math.min(96, spanX / (right - left), spanZ / (bottom - top)),
+  }
+}
+
+// Only receives a verified journey from arrivals(). The last waypoint is the settled position.
+export function atlasStride(path: readonly number[], elapsed: number) {
+  const legs = path.length - 1
+  if (legs < 1 || elapsed < 0) return
+  const duration = Math.min(8500, legs * 970)
+  if (elapsed >= duration) return
+  const progress = (elapsed / duration) * legs
+  const index = Math.floor(progress)
+  const from = worldPoint(path[index]!),
+    to = worldPoint(path[index + 1]!)
+  const dx = to.x - from.x,
+    dz = to.z - from.z
+  const fraction = progress - index
+  return {
+    x: from.x + dx * fraction,
+    z: from.z + dz * fraction,
+    yaw: Math.atan2(dx, -dz),
+    phase: Math.PI * 2 * progress * Math.min(1.5, (2 * duration) / (1000 * legs)),
+  }
 }

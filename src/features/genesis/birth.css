@@ -263,7 +263,7 @@ dialog.birth::backdrop {
   }
 }
 @media (max-height: 830px), (max-width: 700px) {
-  .visit:has(.birth-arrival) .visit-bottom > :is(small, .visit-bag) {
+  .visit:has(.birth-arrival) .visit-bottom > small {
     display: none;
   }
 }

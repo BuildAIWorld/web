@@ -1,11 +1,13 @@
+import { progressLabel, type Operation } from './transaction'
+import { PurchaseReceipt } from './PurchaseQuote'
 import { createPortal } from 'react-dom'
 import { WorldStatus } from '../../ui/WorldStatus'
 import { guide } from './mapGuide'
 import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
-import { IconButton } from '../../ui/controls'
+import { Button, IconButton, Panel, Text } from '../../ui/controls'
 import { surfaceLabel, weatherLabel, type Conditions } from './climate'
-import { travelCopy, purchaseCopy, preparePurchase, purchaseOf } from './travel'
+import { travelCopy, purchaseCopy, preparePurchase, purchaseSummary } from './travel'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import {
   ArrowLeft,
@@ -16,7 +18,11 @@ import {
   Pickaxe,
   Plus,
   Minus,
-  Backpack,
+  ChevronDown,
+  Tag,
+  Navigation,
+  LocateFixed,
+  CircleHelp,
 } from 'lucide-react'
 import { worldPoint, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/wallet'
 import { key, titleState } from '@myaiworld/game-core'
@@ -26,6 +32,7 @@ import { shortAddress } from '../world/copy'
 import { surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
 import type { MountParcel } from '../../app/sceneParcel'
 import { genesisCopy, quoteNotice } from './copy'
+import { useOrderNotice } from './useGenesis'
 import type { Walker } from './neighbors'
 import { useNeighborhood } from './Neighborhood'
 import { BirthArrival } from './Birth'
@@ -139,10 +146,15 @@ export function LandVisit({
     t = messages[locale]
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<ReturnType<MountParcel> | undefined>(undefined)
+  const [expanded, expand] = useState(
+    () => !window.matchMedia('(max-width: 650px), (max-height: 560px)').matches,
+  )
+  const [tips, showTips] = useState(false)
   const [target, pick] = useState<Node>()
   const [quote, review] = useState<Offer>()
-  const [busy, wait] = useState(false)
-  const [notice, say] = useState('')
+  const [operation, wait] = useState<Operation>()
+  const busy = !!operation
+  const { notice, say, pending, result: orderResult } = useOrderNotice(s, locale)
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
   const currentPlot = useRef(plot.id)
   const [attempt, retry] = useState(0)
@@ -159,7 +171,16 @@ export function LandVisit({
     const timer = setTimeout(() => setArriving(false), 6200)
     return () => clearTimeout(timer)
   }, [arriving, scene])
-  useEffect(() => review(undefined), [client, s.protocol?.rules.version])
+  useEffect(
+    () => review(undefined),
+    [
+      client,
+      s.protocol?.rules.version,
+      s.person?.serial,
+      s.person?.controllerVersion,
+      s.position?.revision,
+    ],
+  )
   const { figures, button, panel, open, bubble } = useNeighborhood(
     { client, s },
     people,
@@ -225,12 +246,14 @@ export function LandVisit({
   const travel = travelCopy(locale),
     buyText = purchaseCopy(locale)
   const here = s.plots.find((p) => p.id === s.position?.id)
+  const hasClimate = [22, 23, 28].includes(s.deployment)
   const ready = !offline && !!wallet.connection && !!s.person && !s.transfers.outgoing
   useEffect(() => {
     if (s.transfers.outgoing) review(undefined)
   }, [s.transfers.outgoing?.ticket])
   const gather = state === 'mine' || state === 'public'
   const buy = state === 'available' || state === 'priority'
+  const buyingPending = s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1
   const prepare = state === 'mine' && !plot.prepared && plot.elevation > 0 && plot.elevation <= 3
   const recipe = '2 ' + l.wood + ' · 1 ' + l.ore
   const names = { wood: l.gatherWood, ore: l.gatherOre, buy: l.buy, prepare: l.prepare }
@@ -242,7 +265,12 @@ export function LandVisit({
   }
   async function order(action: Order) {
     if (!wallet.connection || !wallet.player) return login()
-    wait(true)
+    if (action === 'buy' && buyingPending) {
+      review(undefined)
+      pending(s.latest?.nonce)
+      return
+    }
+    wait({ kind: action, phase: quote ? 'sign' : 'quote' })
     say('')
     try {
       if (!quote) {
@@ -254,19 +282,14 @@ export function LandVisit({
         if (currentPlot.current === plot.id) review({ ...offer, action, trip })
         return
       }
-      const receipt = await quote.submit(wallet.connection)
+      const receipt = await quote.submit(wallet.connection, (phase) =>
+        wait({ kind: action, phase }),
+      )
       if (currentPlot.current !== plot.id) return
-      const purchase = purchaseOf(receipt)
-      if (purchase) {
+      if (action === 'buy' && s.deployment === 28) {
         if (receipt.ids.includes(plot.id)) controls.current?.act(action)
         review(undefined)
-        say(
-          [
-            buyText.reasons[purchase.cells[0]!.reason],
-            travel.fare + ' ' + purchase.fare + ' TVARA',
-            l.refund + ' ' + receipt.refund + ' TVARA',
-          ].join(' · '),
-        )
+        say(purchaseSummary(locale, receipt) ?? l.pendingReceipt, receipt)
         return
       }
       controls.current?.act(action)
@@ -274,14 +297,19 @@ export function LandVisit({
       say(action === 'buy' ? l.bought : action === 'prepare' ? l.prepared : l[action] + ' +1')
     } catch (error) {
       if (currentPlot.current !== plot.id) return
+      if (error instanceof Error && error.message === 'RECEIPT_PENDING') {
+        review(undefined)
+        pending(quote?.nonce)
+        return
+      }
       say(
-        error instanceof Error && ['UNREACHABLE', 'UNKNOWN_STEP'].includes(error.message)
+        error instanceof Error && ['UNREACHABLE', 'UNKNOWN_STEP', 'TOO_FAR'].includes(error.message)
           ? travel.unreachable
           : (quoteNotice(l, error) ?? l.failed),
       )
       review(undefined)
     } finally {
-      wait(false)
+      wait(undefined)
     }
   }
   const terrain = plot.elevation <= 0 ? l.water : plot.elevation >= 3 ? l.ridge : l.ground
@@ -318,39 +346,92 @@ export function LandVisit({
       {arriving && scene === 'ready' && s.person && walk && (
         <BirthArrival person={s.person} x={plot.x} z={plot.z} locale={locale} />
       )}
-      <div className="visit-tag">
-        <div className="plot-info">
+      <div className="visit-tag" lang={locale}>
+        <Panel className="plot-info" tone={state === 'mine' ? 'owned' : 'primary'}>
+          <Button
+            className="plot-toggle"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <Text className="plot-badge">
+              {state === 'mine' ? (
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none">
+                  <path
+                    fillRule="evenodd"
+                    d="M12 1 22 5v7q-1 7-10 11Q3 19 2 12V5ZM5 10l7-5 7 5-1.4 1.4V16H14v-4h-4v4H6.4v-4.6Z"
+                  />
+                </svg>
+              ) : (
+                <Tag />
+              )}
+              {l[state]}
+            </Text>
+            <ChevronDown />
+          </Button>
           <div className="plot-heading">
             <h1>
               {l.plot} <bdi>#{plot.id}</bdi>
             </h1>
-            <small>16 × 16 m</small>
+            {expanded && <small>16 × 16 m</small>}
           </div>
-          <span>
-            {terrain} · {l[state]} {plot.owner && shortAddress(plot.owner)}{' '}
-            {plot.prepared && ' · ' + l.prepared}
-          </span>
-          {area > 256 && (
-            <span>
-              {v.estate} · {area} m²
-            </span>
+          {expanded && (
+            <>
+              <span className="plot-terrain">
+                {terrain}
+                {plot.owner && state !== 'mine' && ' · ' + shortAddress(plot.owner)}
+                {plot.prepared && ' · ' + l.prepared}
+                {area > 256 && (
+                  <span>
+                    {v.estate} · {area} m²
+                  </span>
+                )}
+              </span>
+              {hasClimate && (
+                <span className="world-clock">{climate ? weatherLabel(climate, locale) : '—'}</span>
+              )}
+              <div className="plot-measurements">
+                {hasClimate && <span>{climate?.surface ? surfaceLabel(climate) : '—'}</span>}
+                <span>
+                  {guide[locale].coords}
+                  {locale.startsWith('zh') || locale === 'ja' ? '：' : ': '}
+                  <bdi>
+                    {plot.x}, {plot.z}
+                  </bdi>
+                </span>
+              </div>
+              <div className="visit-stock">
+                <TreePine aria-label={l.wood} /> {plot.wood} <Pickaxe aria-label={l.ore} />{' '}
+                {plot.ore}
+                {[23, 28].includes(s.deployment) && button}
+              </div>
+            </>
           )}
-          {climate && <span className="world-clock">{weatherLabel(climate, locale)}</span>}
-          <div className="plot-measurements">
-            {climate?.surface && <span>{surfaceLabel(climate)}</span>}
-            <span>
-              {guide[locale].coords}
-              {locale.startsWith('zh') || locale === 'ja' ? '：' : ': '}
-              <bdi>
-                {plot.x}, {plot.z}
-              </bdi>
-            </span>
-          </div>
-          <div className="visit-stock">
-            <TreePine aria-label={l.wood} /> {plot.wood} <Pickaxe aria-label={l.ore} /> {plot.ore}
-          </div>
-        </div>
-        {[23, 28].includes(s.deployment) && button}
+          {here &&
+            (here.id === plot.id ? (
+              <Text className={expanded && ready ? 'plot-here plot-here-expanded' : 'plot-here'}>
+                <Navigation /> {travel.here} {key(here)}
+              </Text>
+            ) : (
+              <>
+                {(expanded || !ready) && (
+                  <Button
+                    className="plot-return"
+                    disabled={locked}
+                    onClick={() => visit(here, walk)}
+                    aria-label={travel.back + ' · ' + key(here)}
+                    title={travel.back}
+                  >
+                    <LocateFixed /> {travel.here} {key(here)}
+                  </Button>
+                )}
+                {ready && (
+                  <Button variant="primary" disabled={locked} onClick={commute}>
+                    <Navigation /> {travel.move}
+                  </Button>
+                )}
+              </>
+            ))}
+        </Panel>
       </div>
       {panel}
       {bubble && <span className="resident-label speaking self">{bubble}</span>}
@@ -391,29 +472,12 @@ export function LandVisit({
             {l.sceneError} · {l.retry}
           </button>
         )}
-        {s.owner && (
-          <div className="visit-bag">
-            <Backpack />
-            {l.inventory}　{l.wood} {s.wood} · {l.ore} {s.ore}
-          </div>
-        )}
-        {here && here.id !== plot.id && (
-          <ActionBar className="visit-bar">
-            <span>
-              {travel.view} {key(plot)} · {travel.here} {key(here)}
-            </span>
-            <button disabled={locked} onClick={() => visit(here, walk)}>
-              {travel.back}
-            </button>
-            {ready && (
-              <button disabled={locked} onClick={commute}>
-                {travel.move}
-              </button>
-            )}
-          </ActionBar>
-        )}
-        {notice && <strong role="status">{notice}</strong>}
-        {quote && ready ? (
+        {notice && <PurchaseReceipt locale={locale} receipt={orderResult} fallback={notice} />}
+        {operation && !quote ? (
+          <PendingAction pending className="wild-go">
+            <span role="status">{progressLabel(locale, operation)}</span>
+          </PendingAction>
+        ) : quote && ready ? (
           <div className="visit-offer">
             <b>
               {names[quote.action]} · {key(plot)}
@@ -456,7 +520,9 @@ export function LandVisit({
                 disabled={!quote.canPay}
                 onClick={() => void order(quote.action)}
               >
-                {busy ? '…' : l.confirm + ' · ' + quote.value + ' TVARA'}
+                {operation
+                  ? progressLabel(locale, operation)
+                  : l.confirm + ' · ' + quote.value + ' TVARA'}
               </PendingAction>
             </div>
           </div>
@@ -468,9 +534,16 @@ export function LandVisit({
                 {plot.initial[target.kind === 'wood' ? 0 : 1]}　×
               </button>
             ) : (
-              <small>{walk ? v.move : v.help}</small>
+              tips && <small>{walk ? v.move : v.help}</small>
             )}
             <ActionBar className="visit-bar">
+              <IconButton
+                aria-label={t.controls}
+                aria-expanded={tips}
+                onClick={() => showTips(!tips)}
+              >
+                <CircleHelp />
+              </IconButton>
               <button
                 onClick={() => {
                   visit(plot, !walk)
@@ -487,7 +560,7 @@ export function LandVisit({
               )}
               {ready && buy && (
                 <button className="wild-go" disabled={busy} onClick={() => void order('buy')}>
-                  {l.buy} · {s.buyTotals[1]} TVARA
+                  {buyingPending ? l.pending : l.buy + ' · ' + s.buyTotals[1] + ' TVARA'}
                 </button>
               )}
               {ready &&

@@ -1,4 +1,5 @@
-import { Disclosure } from '../../ui/display'
+import { progressLabel, type Operation } from './transaction'
+import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, ActionBar } from '../../ui/layout'
 import { WorldStatus } from '../../ui/WorldStatus'
 import { CloseButton, IconButton } from '../../ui/controls'
@@ -6,15 +7,15 @@ import { useNeighbors } from './neighbors'
 import { direct } from '../../app/direct'
 import { useClimate } from './useClimate'
 import { surfaceLabel, weatherLabel } from './climate'
+import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
 import { TravelLog } from './TravelLog'
 import {
   prepareTravel,
   travelCopy,
   preparePurchase,
-  purchaseOf,
-  purchaseCopy,
+  purchaseSummary,
+  discoveries,
   resumePurchase,
-  releaseAt,
 } from './travel'
 import type { Live, useGenesis } from './useGenesis'
 import { transferCopy } from './transferCopy'
@@ -30,6 +31,7 @@ import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
 import { genesisCopy, quoteNotice } from './copy'
+import { useOrderNotice } from './useGenesis'
 import { useState, useRef, useEffect, useMemo, useImperativeHandle, useLayoutEffect } from 'react'
 import {
   Footprints,
@@ -40,6 +42,11 @@ import {
   Minus,
   Plus,
   LocateFixed,
+  LogIn,
+  MapPinPlus,
+  Mountain,
+  Sprout,
+  UserRound,
   Layers,
 } from 'lucide-react'
 import {
@@ -52,8 +59,9 @@ import {
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
 import { mountAtlas, type Atlas } from './atlasMap'
-import { AtlasPreview } from './AtlasPreview'
-import type { Point } from './atlasData'
+import { AtlasLegend, AtlasPreview } from './AtlasPreview'
+import { SurveyStatus } from './SurveyStatus'
+import { pendingCells, removeVisit, type Point } from './atlasData'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
 
@@ -67,10 +75,10 @@ type Props = {
 }
 type Quote = Awaited<ReturnType<GenesisClient['quote']>>
 type Trip = Awaited<ReturnType<typeof prepareTravel>>
-type Request = GenesisAction | 'move'
+type Request = Exclude<Operation['kind'], 'resume'>
 type Plot = GenesisSnapshot['plots'][number]
 export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis> }) {
-  const { live, failed, retry } = props.world
+  const { live, failed, retry, delivery } = props.world
   const { game, locale } = props
   const initialized = useRef(false)
   const checking = !initialized.current && game.wallet.phase === 'checking' && !game.route.plot
@@ -82,7 +90,7 @@ export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis>
       <div className="wild">
         {failed && (
           <span className="birth-offline" role="alert">
-            {ceremony[locale].offline}
+            {delivery ? genesisCopy[locale].delivery : ceremony[locale].offline}
           </span>
         )}
         <Board
@@ -109,6 +117,7 @@ export function Wilderness(props: Props & { world: ReturnType<typeof useGenesis>
     return (
       <WorldStatus problem="network" title={l.networkDown} hint={l.resumeWorld} retry={retryLoad} />
     )
+  if (!live && delivery) return <WorldStatus title={l.delivery} />
   if (!live && game.chain && failed)
     return (
       <WorldStatus
@@ -144,6 +153,7 @@ function Board({
   login,
   client,
   s,
+  history,
 }: Props & Live & { offline: boolean; initial: boolean }) {
   const l = genesisCopy[locale],
     t = messages[locale]
@@ -191,13 +201,17 @@ function Board({
   const [stats, openStats] = useState(false)
   const [ids, select] = useState<number[]>([])
   const [via, stops] = useState<number[]>([])
-  const buyText = purchaseCopy(locale)
-  const purchase = purchaseOf(s.latest)
-  const recoverAt = releaseAt(s.latest) ?? 0
+  const purchase = s.latest && purchaseSummary(locale, s.latest)
+  const buyingPending = s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1
   const [buying, mode] = useState(false)
   const [quote, review] = useState<Quote & { action: Request; round: number; trip?: Trip }>()
-  const [busy, wait] = useState(false)
-  const [notice, say] = useState('')
+  const [operation, wait] = useState<Operation>()
+  const busy = !!operation
+  const actions = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (busy && operation?.kind !== 'resume') actions.current?.scrollIntoView({ block: 'nearest' })
+  }, [busy, operation?.kind])
+  const { notice, say, pending, moveEnd, result: orderResult } = useOrderNotice(s, locale)
   const [result, reveal] = useState<number[]>([])
   const [list, show] = useState(false)
   const last = useRef(s.last?.[0] ?? 0)
@@ -221,9 +235,16 @@ function Board({
   )
   const map = useMemo(() => new Map(s.plots.map((p) => [p.id, p])), [s.plots])
 
+  const expired = !!s.person && !!s.deadline && s.block >= s.deadline + s.window
+  const waiting = useMemo(() => pendingCells(s.pending, map), [s.pending, map])
+  const [inspectedSurvey, inspectSurvey] = useState<number>()
   const state = (p: Plot) => titleState(p, s.block, s.owner)
   const rights = s.plots.filter((p) => state(p) === 'priority')
   const mine = s.plots.filter((p) => state(p) === 'mine')
+  function removeWaypoint(index: number) {
+    stops(removeVisit(here, via, index))
+    say('')
+  }
   const selected = ids.map((id) => map.get(id)).filter((p): p is Plot => !!p)
   const labels = l
   const point = worldPoint
@@ -240,6 +261,7 @@ function Board({
     openMenu(false)
   }
   function reset() {
+    inspectSurvey(undefined)
     inspect(undefined)
     if (!s.owner) birthDraft.current = undefined
     select([])
@@ -267,7 +289,11 @@ function Board({
     openStats(false)
     show(false)
     reveal([])
-    inspect(buy ? { id, origin } : undefined)
+    const remaining = ids.filter((v) => v !== id).at(-1)
+    if (!buy) inspect(undefined)
+    else if (playing && buying && !via.length && ids.includes(id))
+      inspect(remaining === undefined ? undefined : { id: remaining })
+    else if (via.length || ids.length < s.batch || !buying || !playing) inspect({ id, origin })
     mode(buy)
     move(id)
     if (!playing) {
@@ -280,6 +306,7 @@ function Board({
       !ids.includes(id) &&
       (!available(map.get(id)!) || selected.some((p) => !available(p)))
     ) {
+      inspect({ id, origin })
       select([id])
       return
     }
@@ -304,7 +331,24 @@ function Board({
   const onPick = useRef<Parameters<typeof mountAtlas>[4]>(() => {})
   onPick.current = (id, known, origin, anchor) => {
     if (busy || quote) return
+    if (id !== undefined && waiting.has(id)) {
+      inspectSurvey(id)
+      inspect(undefined)
+      openMenu(false)
+      openStats(false)
+      show(false)
+      select([])
+      reveal([])
+      return
+    }
+    inspectSurvey(undefined)
     if (id === undefined) {
+      if (via.length) {
+        select([])
+        inspect(undefined)
+        say('')
+        return
+      }
       reset()
       openMenu(false)
       openStats(false)
@@ -331,8 +375,13 @@ function Board({
   }, [s.at, client, visiting])
   useEffect(() => {
     controls.current?.refresh(s, playing)
-  }, [s.plots, playing, s.person?.serial])
+  }, [s.plots, playing, s.person?.serial, s.owner, s.block, showAtlas])
   useEffect(() => {
+    controls.current?.surveys(waiting, offline || expired)
+    if (inspectedSurvey !== undefined && !waiting.has(inspectedSurvey)) inspectSurvey(undefined)
+  }, [waiting, offline, expired, inspectedSurvey, showAtlas, s.owner, s.person?.serial])
+  useEffect(() => {
+    inspectSurvey(undefined)
     review(undefined)
     stops([])
     if (locked || vacant) reset()
@@ -340,6 +389,7 @@ function Board({
     client,
     s.person?.serial,
     s.person?.controllerVersion,
+    s.owner,
     s.position?.revision,
     locked,
     vacant,
@@ -352,15 +402,21 @@ function Board({
     controls.current?.focus(
       ids.length ? ids : center !== undefined && center === here ? [center] : [],
       quote?.trip?.path,
+      via,
+      here,
+      ids.at(-1),
     )
-  }, [ids, center, here, visiting, quote, s.plots, playing])
+  }, [ids, center, here, visiting, quote, s.plots, playing, via, showAtlas])
   useEffect(() => {
     if (visiting || !s.last || last.current === s.last[0]) return
     last.current = s.last[0]
-    const won = s.plots.filter((p) => p.round === last.current && p.discoverer === s.owner)
+    const won =
+      s.deployment === 28
+        ? discoveries(s)
+        : s.plots.filter((p) => p.round === last.current && p.discoverer === s.owner)
     reset()
     if (!won.length) {
-      say(l.refunded)
+      say(s.latest?.round === last.current && s.latest.state === 3 ? l.roundExpired : l.noDiscovery)
       return
     }
     locate(won[0]!.id)
@@ -374,7 +430,6 @@ function Board({
     )
     reveal(won.map((p) => p.id))
   }, [s.last?.[0], visiting])
-  const expired = !!s.person && !!s.deadline && s.block >= s.deadline + s.window
   const valid =
     ids.length > 0 &&
     (buying
@@ -383,19 +438,31 @@ function Board({
         selected.length === ids.length &&
         selected.every((p) => ['priority', 'available'].includes(state(p)))
       : !s.pending.length && !selected.length && (!s.deadline || s.block < s.deadline))
-  const action: GenesisAction = expired ? 'expire' : buying ? 'buy' : 'explore'
+  const action = expired ? 'expire' : buying ? 'buy' : 'explore'
   async function transact(request: Request = quote?.action ?? action) {
     if (offline || busy) return
+    if (request === 'buy' && buyingPending) {
+      review(undefined)
+      openStats(true)
+      return
+    }
+    const destination = request === 'move' ? quote?.trip?.path.at(-1) : undefined
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
     if (!s.person && request !== 'expire') return
-    wait(true)
+    wait({ kind: request, phase: quote ? 'sign' : 'quote' })
     say('')
     try {
       if (!quote) {
         const trip =
           request === 'move'
-            ? await prepareTravel(client, s, [], ids[0]!, via)
+            ? await prepareTravel(
+                client,
+                s,
+                [],
+                ids[0]!,
+                via.at(-1) === ids[0] ? via.slice(0, -1) : via,
+              )
             : request === 'buy' && s.deployment === 28
               ? await preparePurchase(client, s, ids)
               : request === 'explore' && s.position
@@ -419,17 +486,28 @@ function Board({
         (quote.action !== action || (action !== 'buy' && quote.round !== s.round))
       )
         throw Error('STALE')
-      const receipt = await quote.submit(wallet.connection!, () => say(travel.checking))
+      const receipt = await quote.submit(wallet.connection!, (phase) =>
+        wait({ kind: request, phase }),
+      )
       reset()
       if (receipt.action === 24 && receipt.state === 0 && receipt.paid !== '0') say(travel.partial)
-      else if (request === 'move') say(l.confirmed)
+      else if (request === 'move')
+        say(receipt.state === 2 ? l.confirmed : l.rejected, receipt, destination)
       else if (request === 'prepare') say(l.prepared)
       else if (resource) say((resource === 'wood' ? l.wood : l.ore) + ' +1')
       else if (action === 'buy') {
-        const paid = purchaseOf(receipt)
-        say(paid ? purchaseSummary(paid) : l.bought)
+        say(
+          purchaseSummary(locale, receipt) ?? (s.deployment === 28 ? l.pendingReceipt : l.bought),
+          receipt,
+        )
       }
     } catch (error) {
+      if (error instanceof Error && error.message === 'RECEIPT_PENDING') {
+        review(undefined)
+        pending(quote?.nonce, destination)
+        openStats(true)
+        return
+      }
       say(
         error instanceof Error &&
           ['UNREACHABLE', 'TOO_FAR', 'SPLIT_BATCH', 'INVALID_TARGETS'].includes(error.message)
@@ -438,32 +516,28 @@ function Board({
       )
       review(undefined)
     } finally {
-      wait(false)
+      wait(undefined)
     }
   }
-  function purchaseSummary(paid: NonNullable<typeof purchase>) {
-    return [
-      paid.arrived ? buyText.arrived + ' ' + key(point(paid.end)) : l.rejected,
-      travel.fare + ' ' + paid.fare + ' TVARA',
-      ...paid.cells.map((cell) => key(point(cell.id)) + ' ' + buyText.reasons[cell.reason]),
-    ].join(' · ')
-  }
-  async function resume() {
-    if (busy || !wallet.connection || !s.latest || s.latest.state !== 1 || s.latest.action !== 2)
-      return
-    wait(true)
+  async function resume(nonce: string) {
+    if (busy || offline || !wallet.connection) return
+    wait({ kind: 'resume', phase: 'quote' })
     try {
-      const tx = await resumePurchase(client, s.latest.nonce)
-      await tx.submit(wallet.connection, () => say(travel.checking))
+      const tx = await resumePurchase(client, nonce)
+      wait({ kind: 'resume', phase: 'sign' })
+      await tx.submit(wallet.connection, () => wait({ kind: 'resume', phase: 'submitted' }))
       say('')
     } catch (error) {
       say(quoteNotice(l, error) ?? l.failed)
     } finally {
-      wait(false)
+      wait(undefined)
     }
   }
   const focus = selected.at(-1)
   const info = result.length ? result : ids
+  const single = ids.length === 1 && !result.length ? focus : undefined
+  const dismissible = via.length > 0 || info.length > 0 || notice || quote
+  const added = via.length > 0 && notice === travel.added + ' ' + via.length
   const canGather =
     !via.length && focus && ids.length === 1 && ['public', 'mine'].includes(state(focus))
   const canPrepare =
@@ -603,20 +677,32 @@ function Board({
     )
   }
   const detail = preview && map.get(preview.id)
+  const title = single && (
+    <>
+      <b data-tenure={state(single)}>{labels[state(single)]}</b>
+      <span>{key(single)}</span>
+      {!single.owner && single.until > s.block && <small>#{single.until}</small>}
+    </>
+  )
   const harvest = quote?.action === 'wood' || quote?.action === 'ore'
   return (
     <>
       {panel}
       {mapCanvas}
-      {detail && (
-        <AtlasPreview
-          plots={map}
-          tile={detail}
-          origin={preview?.origin}
-          locale={locale}
-          close={() => inspect(undefined)}
-        />
-      )}
+      <div className="atlas-corner">
+        {detail && (
+          <AtlasPreview
+            plots={map}
+            tile={detail}
+            viewer={s.owner}
+            block={s.block}
+            origin={preview?.origin}
+            locale={locale}
+            close={() => inspect(undefined)}
+          />
+        )}
+        <AtlasLegend locale={locale} />
+      </div>
       {menu && (
         <OriginDialog
           locale={locale}
@@ -730,29 +816,33 @@ function Board({
               <span>
                 {l.recent} ·{' '}
                 {purchase
-                  ? purchaseSummary(purchase)
+                  ? purchase
                   : s.latest.action === 24 && s.latest.state === 0 && s.latest.paid !== '0'
                     ? travel.partial
                     : [l.rejected, l.pending, l.confirmed, l.refund][s.latest.state]}
-                {s.latest.paid !== '0' && ' −' + s.latest.paid + ' TVARA'}
-                {s.latest.refund !== '0' && ' · ' + l.refund + ' ' + s.latest.refund + ' TVARA'}
+                {!purchase && s.latest.paid !== '0' && ' −' + s.latest.paid + ' TVARA'}
+                {!purchase &&
+                  s.latest.refund !== '0' &&
+                  ' · ' + l.dueRefund + ' ' + s.latest.refund + ' TVARA'}
               </span>
-            )}
-            {s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1 && (
-              <button
-                disabled={busy || offline || !enabled || s.block < recoverAt}
-                onClick={resume}
-              >
-                {recoverAt ? l.refund + ' · #' + recoverAt : buyText.resume}
-              </button>
             )}
             <span>
               {config?.environment.toUpperCase()} v{s.deployment} · schema {s.schema} · #{s.block}
             </span>
-            {s.position && (
+            {(s.position || s.latest || history?.buy || history?.survey) && (
               <TravelLog
-                key={s.owner + '/' + s.latest?.nonce + '/' + s.position.revision}
-                {...{ s, client, locale }}
+                progress={
+                  operation?.kind === 'resume' ? progressLabel(locale, operation) : undefined
+                }
+                key={[
+                  s.owner,
+                  s.latest?.nonce,
+                  s.position?.revision,
+                  history?.survey,
+                  history?.buy,
+                ].join('/')}
+                disabled={busy || offline || !enabled}
+                {...{ s, client, locale, history, resume }}
               />
             )}
             <span>{l.pan}</span>
@@ -903,9 +993,15 @@ function Board({
         ) : null}
         {s.person && !locked && active && (
           <div className="wild-card">
+            {(list || dismissible) && (
+              <CloseButton
+                aria-label={t.close}
+                disabled={!list && busy}
+                onClick={list ? () => show(false) : reset}
+              />
+            )}
             {list ? (
               <>
-                <CloseButton aria-label={t.close} onClick={() => show(false)} />
                 {s.owner && (
                   <span>
                     {l.wood} {s.wood} · {l.ore} {s.ore}
@@ -930,33 +1026,121 @@ function Board({
               </>
             ) : (
               <>
-                {s.pending.length > 0 && (
-                  <strong>
-                    {s.deployment === 28 && s.block >= s.deadline ? buyText.sampling : l.queued}　#
-                    {s.deadline}
-                    {s.deployment === 28 && ' → #' + (s.deadline + 2)} / #{s.block}
-                  </strong>
+                {single && (
+                  <div className="plot-head">
+                    {via.length ? (
+                      <div className="plot-title">{title}</div>
+                    ) : (
+                      <button
+                        className="plot-title"
+                        aria-pressed
+                        disabled={busy || !!quote}
+                        onClick={() => choose(single.id, buying)}
+                      >
+                        {title}
+                      </button>
+                    )}
+                    <IconButton
+                      className="wild-locate"
+                      aria-label={g.view}
+                      title={g.view}
+                      onClick={() => locate(single.id)}
+                    >
+                      <LocateFixed />
+                    </IconButton>
+                    {single.owner && (
+                      <span className="plot-owner">
+                        <UserRound aria-hidden="true" />
+                        <span>{l.landowner}</span>
+                        <code>{shortAddress(single.owner)}</code>
+                      </span>
+                    )}
+                  </div>
                 )}
-                {notice && <strong role="status">{notice}</strong>}
+                {s.pending.length > 0 && (
+                  <SurveyStatus
+                    {...{ s, locale, offline, expired }}
+                    count={waiting.size}
+                    selected={inspectedSurvey}
+                    locate={() => {
+                      inspect(undefined)
+                      inspectSurvey(undefined)
+                      controls.current?.locateSurveys()
+                    }}
+                  />
+                )}
+                {notice && !added && (
+                  <PurchaseReceipt
+                    moveEnd={moveEnd}
+                    locale={locale}
+                    receipt={orderResult}
+                    fallback={notice}
+                  />
+                )}
                 {result.length > 0 && (
                   <strong>
                     {l.discovered} × {result.length}
                   </strong>
                 )}
                 {!!via.length && (
-                  <div className="wild-chips">
-                    {via.map((id, index) => (
-                      <button
-                        key={index}
-                        disabled={busy || !!quote}
-                        onClick={() => stops(via.filter((_, i) => i !== index))}
-                      >
-                        {index + 1} · {key(point(id))} ×
-                      </button>
-                    ))}
+                  <div className="atlas-plan">
+                    <div>
+                      {added && <strong role="status">{notice}</strong>}
+                      <b>
+                        {quote?.trip ? travel.route : travel.order} · {via.length}
+                      </b>
+                      {quote ? (
+                        <button disabled={busy} onClick={() => review(undefined)}>
+                          {travel.edit}
+                        </button>
+                      ) : (
+                        <button
+                          disabled={busy}
+                          onClick={() => {
+                            stops([])
+                            say(travel.cleared)
+                          }}
+                        >
+                          {travel.clear}
+                        </button>
+                      )}
+                    </div>
+                    <details
+                      className={via.length <= 3 ? 'atlas-short' : undefined}
+                      key={via.length > 3 ? 'long' : 'short'}
+                      open={via.length <= 3}
+                    >
+                      <summary>
+                        {travel.route} · {via.length}
+                      </summary>
+                      <div className="wild-chips">
+                        {via.map((id, index) => (
+                          <span key={index} className="atlas-stop">
+                            <button
+                              disabled={busy}
+                              onClick={() => {
+                                if (!quote) choose(id, true)
+                                locate(id)
+                              }}
+                            >
+                              {index + 1} · {key(point(id))}
+                            </button>
+                            <button
+                              aria-label={
+                                travel.remove + ' ' + (index + 1) + ' · ' + key(point(id))
+                              }
+                              disabled={busy || !!quote}
+                              onClick={() => removeWaypoint(index)}
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </details>
                   </div>
                 )}
-                {info.length > 0 && (
+                {info.length > 0 && !single && (
                   <div className="wild-chips">
                     {info.map((id) => {
                       const p = map.get(id)
@@ -985,188 +1169,194 @@ function Board({
                   </div>
                 )}
                 {focus && (
-                  <div>
-                    {s.position && focus.id !== here && (
-                      <>
-                        {travel.view} {key(focus)} ·{' '}
-                      </>
+                  <div className="plot-facts">
+                    {!single && (
+                      <button
+                        className="wild-locate"
+                        title={g.view}
+                        onClick={() => locate(focus.id)}
+                      >
+                        <LocateFixed />
+                        {travel.view} {key(focus)}
+                      </button>
                     )}
-                    {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground} ·{' '}
-                    {l.wood} {focus.wood}　{l.ore} {focus.ore}　
-                    {focus.owner && shortAddress(focus.owner)} {focus.prepared && l.prepared}{' '}
-                    {climate && surfaceLabel(climate)}
-                    <button
-                      className="wild-locate"
-                      onClick={() => {
-                        locate(focus.id)
-                      }}
-                    >
-                      <LocateFixed />
-                    </button>
+                    <span>
+                      <Mountain aria-hidden="true" />
+                      {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground}
+                      {climate?.surface && <small>{surfaceLabel(climate)}</small>}
+                    </span>
+                    <span>
+                      <TreePine aria-hidden="true" />
+                      {l.wood} <b>{focus.wood}</b>
+                    </span>
+                    <span>
+                      <Pickaxe aria-hidden="true" />
+                      {l.ore} <b>{focus.ore}</b>
+                    </span>
+                    {focus.prepared && (
+                      <span>
+                        <Sprout aria-hidden="true" />
+                        {l.prepared}
+                      </span>
+                    )}
+                    {!single && focus.owner && (
+                      <span>
+                        {l.landowner} <code>{shortAddress(focus.owner)}</code>
+                      </span>
+                    )}
                   </div>
                 )}
                 {!info.length && !notice && !s.pending.length && <div>{l.hint}</div>}
-                {quote && (
-                  <div>
-                    {quote.trip ? (
-                      <>
-                        <b>
-                          {key(point(quote.trip.origin.id))} → {key(point(quote.trip.path.at(-1)!))}
-                        </b>
-                        {quote.trip.path.length > 2 && (
-                          <Disclosure className="route-text">
-                            <summary>{travel.route}</summary>
-                            {quote.trip.path.map((id) => key(point(id))).join(' → ')}
-                          </Disclosure>
-                        )}
-                        {quote.trip.path.length <= 2 && <br />}
-                        {travel.steps} {quote.trip.path.length - 1} ·{' '}
-                        {(quote.trip.path.length - 1) * 16} m · {travel.fare} {quote.trip.fare}{' '}
-                        TVARA
-                        {!!quote.trip.targets.length && (
-                          <>
-                            <br />
-                            {quote.action === 'buy' ? buyText.deposit : travel.deposit}{' '}
-                            {quote.trip.deposit} TVARA
-                            {quote.trip.path.length > 1 && (
-                              <>
-                                <br />
-                                {quote.action === 'buy' ? buyText.risk : travel.risk}
-                              </>
-                            )}
-                          </>
-                        )}
-                        <br />
-                        {quote.action === 'buy' && (
-                          <>
-                            {l.split} · #{quote.trip.validBefore}
-                            <br />
-                          </>
-                        )}
-                        {travel.total} {quote.maximum} TVARA
-                      </>
-                    ) : quote.action === 'prepare' ? (
-                      recipe
-                    ) : harvest ? (
-                      (quote.action === 'wood' ? l.gatherWood : l.gatherOre) + ' × 1'
-                    ) : quote.action === 'expire' ? (
-                      ''
-                    ) : quote.action === 'buy' ? (
-                      l.split
-                    ) : (
-                      l.reserve
-                    )}
-                    <br />
-                    {l.gas} {quote.reserve} TVARA　{!quote.canPay && l.low}
-                  </div>
+                {quote?.trip &&
+                (quote.action === 'buy' ||
+                  quote.action === 'explore' ||
+                  quote.action === 'move') ? (
+                  <PurchaseQuote trip={quote.trip} locale={locale} action={quote.action} />
+                ) : (
+                  quote && (
+                    <div>
+                      {quote.action === 'prepare'
+                        ? recipe
+                        : harvest
+                          ? (quote.action === 'wood' ? l.gatherWood : l.gatherOre) + ' × 1'
+                          : quote.action === 'expire'
+                            ? ''
+                            : quote.action === 'buy'
+                              ? l.split
+                              : l.reserve}
+                      <br />
+                      {l.gas} {quote.reserve} TVARA　{!quote.canPay && l.low}
+                    </div>
+                  )
                 )}
-                <div className="wild-actions">
-                  {(via.length > 0 || info.length > 0 || notice || quote) && (
-                    <button disabled={busy} onClick={reset}>
-                      {t.close}
-                    </button>
-                  )}
-                  {focus && !via.length && ids.length === 1 && !quote && (
-                    <button
-                      className="visit-enter"
-                      disabled={busy}
-                      onClick={() => navigate('/vara/land/' + focus.x + '/' + focus.z)}
-                    >
-                      {visitCopy[locale].enter}
-                    </button>
-                  )}
-                  {s.position &&
-                    focus &&
-                    focus.id !== (via.at(-1) ?? here) &&
-                    ids.length === 1 &&
-                    !quote &&
-                    via.length < 256 && (
-                      <button
-                        disabled={busy || offline}
-                        onClick={() => {
-                          stops([...via, focus.id])
-                          select([])
-                          inspect(undefined)
-                        }}
-                      >
-                        {travel.waypoint}
-                      </button>
-                    )}
-                  {s.position &&
-                    focus &&
-                    (focus.id !== here || via.length > 0) &&
-                    ids.length === 1 &&
-                    !quote && (
-                      <button disabled={busy || offline} onClick={() => void transact('move')}>
-                        {travel.move}
-                      </button>
-                    )}
-                  {s.person && !offline && enabled && canPrepare && !quote && (
-                    <button
-                      disabled={busy || s.wood < 2 || s.ore < 1}
-                      onClick={() => void transact('prepare')}
-                    >
-                      {recipe}
-                    </button>
-                  )}
-                  {s.person &&
-                    enabled &&
-                    !offline &&
-                    canGather &&
-                    !quote &&
-                    (['wood', 'ore'] as const).map(
-                      (kind) =>
-                        focus[kind] > 0 && (
-                          <button key={kind} disabled={busy} onClick={() => void transact(kind)}>
-                            {kind === 'wood' ? l.gatherWood : l.gatherOre} +1
+                <div className="wild-actions" ref={actions}>
+                  {operation && operation.kind !== 'resume' ? (
+                    <PendingAction pending className="wild-go">
+                      <span role="status">{progressLabel(locale, operation)}</span>
+                    </PendingAction>
+                  ) : (
+                    <>
+                      {focus && !via.length && ids.length === 1 && !quote && (
+                        <button
+                          className="visit-enter"
+                          disabled={busy}
+                          onClick={() => navigate('/vara/land/' + focus.x + '/' + focus.z)}
+                        >
+                          <LogIn aria-hidden="true" />
+                          {visitCopy[locale].enter}
+                        </button>
+                      )}
+                      {s.position &&
+                        focus &&
+                        ids.length === 1 &&
+                        !quote &&
+                        (via.at(-1) === focus.id ? (
+                          <button disabled={busy} onClick={() => removeWaypoint(via.length - 1)}>
+                            {travel.remove} {via.length}
                           </button>
-                        ),
-                    )}
-
-                  {s.person && !enabled && (canGather || canPrepare) && !valid && !expired && (
-                    <button className="wild-go" onClick={login}>
-                      {t.resumeWallet}
-                    </button>
-                  )}
-                  {(expired || (s.person && (valid || quote))) && (
-                    <button
-                      className="wild-go"
-                      disabled={
-                        busy ||
-                        offline ||
-                        (!!quote &&
-                          (offline ||
-                            !quote.canPay ||
-                            (quote.action === 'move'
-                              ? false
-                              : quote.action === 'prepare'
-                                ? !canPrepare
-                                : harvest
-                                  ? !canGather
-                                  : !expired && !valid)))
-                      }
-                      onClick={() => void transact()}
-                    >
-                      {busy
-                        ? '…'
-                        : !enabled
-                          ? wallet.player
-                            ? t.resumeWallet
-                            : wallet.account
-                              ? direct
-                                ? t.connect
-                                : t.signIn
-                              : t.connect
-                          : quote
-                            ? l.confirm + ' · ' + quote.value + ' TVARA'
-                            : expired
-                              ? l.expire
-                              : buying
-                                ? l.buy + ' · ' + s.buyTotals[ids.length] + ' TVARA'
-                                : l.explore + ' · ' + s.exploreTotals[ids.length] + ' TVARA'}
-                    </button>
+                        ) : (
+                          focus.id !== (via.at(-1) ?? here) &&
+                          via.length < 256 && (
+                            <button
+                              disabled={busy || offline}
+                              onClick={() => {
+                                stops([...via, focus.id])
+                                say(travel.added + ' ' + (via.length + 1))
+                              }}
+                            >
+                              <MapPinPlus aria-hidden="true" />
+                              {travel.waypoint}
+                            </button>
+                          )
+                        ))}
+                      {s.position &&
+                        focus &&
+                        (focus.id !== here || via.length > 0) &&
+                        ids.length === 1 &&
+                        !quote && (
+                          <button disabled={busy || offline} onClick={() => void transact('move')}>
+                            <Navigation aria-hidden="true" />
+                            {travel.move}
+                          </button>
+                        )}
+                      {s.person && !enabled && (canGather || canPrepare) && !valid && !expired && (
+                        <button className="wild-go" onClick={login}>
+                          {t.resumeWallet}
+                        </button>
+                      )}
+                      {(expired || (s.person && (valid || quote))) && (
+                        <button
+                          className="wild-go"
+                          disabled={
+                            busy ||
+                            offline ||
+                            (!!quote &&
+                              (offline ||
+                                !quote.canPay ||
+                                (quote.action === 'move'
+                                  ? false
+                                  : quote.action === 'prepare'
+                                    ? !canPrepare
+                                    : harvest
+                                      ? !canGather
+                                      : !expired && !valid)))
+                          }
+                          onClick={() => void transact()}
+                        >
+                          {!enabled
+                            ? wallet.player
+                              ? t.resumeWallet
+                              : wallet.account
+                                ? direct
+                                  ? t.connect
+                                  : t.signIn
+                                : t.connect
+                            : quote
+                              ? l.confirm + ' · ' + quote.value + ' TVARA'
+                              : buying && buyingPending && !expired
+                                ? l.pending
+                                : expired
+                                  ? l.expire
+                                  : buying
+                                    ? l.buy + ' · ' + s.buyTotals[ids.length] + ' TVARA'
+                                    : l.explore + ' · ' + s.exploreTotals[ids.length] + ' TVARA'}
+                        </button>
+                      )}
+                    </>
                   )}
                 </div>
+                {!busy &&
+                  s.person &&
+                  enabled &&
+                  !offline &&
+                  !quote &&
+                  (canGather || canPrepare) && (
+                    <div className="plot-work">
+                      {canGather &&
+                        (['wood', 'ore'] as const).map(
+                          (kind) =>
+                            focus[kind] > 0 && (
+                              <button
+                                key={kind}
+                                disabled={busy}
+                                onClick={() => void transact(kind)}
+                              >
+                                {kind === 'wood' ? l.gatherWood : l.gatherOre}
+                                <b>+1</b>
+                              </button>
+                            ),
+                        )}
+                      {canPrepare && (
+                        <button
+                          disabled={busy || s.wood < 2 || s.ore < 1}
+                          onClick={() => void transact('prepare')}
+                        >
+                          <Sprout aria-hidden="true" />
+                          {recipe}
+                        </button>
+                      )}
+                    </div>
+                  )}
               </>
             )}
           </div>

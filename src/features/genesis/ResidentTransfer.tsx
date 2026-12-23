@@ -1,9 +1,8 @@
-import { Disclosure } from '../../ui/display'
 import { SigningStatus } from '../auth/WalletChoices'
 import { PendingAction } from '../../ui/feedback'
 import { Button, Checkbox, Input } from '../../ui/controls'
-import { useEffect, useState } from 'react'
-import { ArrowRightLeft, ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import type { GenesisClient, Handover } from '@myaiworld/vara/wallet'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
@@ -21,18 +20,22 @@ export function ResidentTransfer({
   wallet,
   locale,
   offline,
+  onBusy,
 }: {
   live: Live
   wallet: Game['wallet']
   locale: Locale
   offline: boolean
+  onBusy?: (busy: boolean) => void
 }) {
   const { s, client } = live
   const { outgoing, incoming, ttl } = s.transfers
   const offers = s.person ? [] : incoming
   const c = transferCopy[locale],
     l = genesisCopy[locale]
-  const [expanded, expand] = useState(!!outgoing || !!offers.length)
+  const [signing, setSigning] = useState(false)
+  const revision = useRef(0)
+  const panel = useRef<HTMLDivElement>(null)
   const [target, setTarget] = useState('')
   const [quote, review] = useState<Quote>()
   const feeCopy = ceremony[locale]
@@ -49,18 +52,26 @@ export function ResidentTransfer({
     </div>
   )
   const [checked, confirm] = useState(false)
-  const [busy, wait] = useState(false)
+  const [busy, setBusy] = useState(false)
+  function wait(value: boolean) {
+    setBusy(value)
+    onBusy?.(value)
+  }
   const [notice, setNotice] = useState<{ message: string; tone: 'success' | 'info' | 'error' }>()
   function notify(message: string, tone: 'success' | 'info' | 'error' = 'error') {
     setNotice(message ? { message, tone } : undefined)
   }
+  // Bridge the gap between the offer receipt and the first finalized transfer snapshot.
+  const sent = notice?.tone === 'info'
   useEffect(() => {
-    if (outgoing || offers.length) expand(true)
-  }, [outgoing?.ticket, offers[0]?.ticket])
+    if (sent && (outgoing || !s.person)) setNotice(undefined)
+  }, [outgoing, s.person, sent])
   useEffect(() => {
     // A quote references its original chain connection and controller.
+    revision.current++
     review(undefined)
     confirm(false)
+    setSigning(false)
     setTarget('')
   }, [client, s.person?.serial, s.protocol?.rules.version])
   const ready = wallet.connection && !offline && !busy
@@ -74,12 +85,16 @@ export function ResidentTransfer({
   const moving = quote?.action === 'offer' || quote?.action === 'accept'
   async function preview(request: Handover) {
     if (!ready) return
+    const current = revision.current
     wait(true)
+    setSigning(false)
     notify('')
     confirm(false)
     try {
-      review(await client.quoteHandover(request, s.protocol?.rules.version))
+      const result = await client.quoteHandover(request, s.protocol?.rules.version)
+      if (current === revision.current) review(result)
     } catch (e) {
+      if (current !== revision.current) return
       const code = e instanceof Error ? e.message : ''
       notify(
         code === 'ORDER_HELD'
@@ -103,8 +118,9 @@ export function ResidentTransfer({
     try {
       const result = await quote.submit(wallet.connection)
       // The sender's receipt stays pending while the recipient can still decline.
-      if (quote.action === 'offer' && result.state === 1) notify(c.sent, 'info')
-      else if (result.state === 2)
+      if (quote.action === 'offer' && result.state === 1) {
+        notify(c.sent, 'info')
+      } else if (result.state === 2)
         notify(quote.action === 'accept' ? c.accepted : l.confirmed, 'success')
       else throw Error('REJECTED')
       setTarget('')
@@ -119,20 +135,37 @@ export function ResidentTransfer({
       wait(false)
     }
   }
-  if (!s.person && !offers.length && !busy && !notice) return null
+  const offering = valid && quote?.action === 'offer'
+  const step = outgoing || sent ? 4 : offering ? (signing ? 3 : 2) : 1
+  const stage = valid ? quote.action + step : String(step)
+  const previous = useRef(stage)
+  useEffect(() => {
+    if (previous.current === stage) return
+    previous.current = stage
+    panel.current?.closest('dialog')?.scrollTo(0, 0)
+    panel.current?.focus({ preventScroll: true })
+  }, [stage])
   return (
-    <Disclosure className="resident-transfer" open={expanded}>
-      <summary
-        onClick={(event) => {
-          event.preventDefault()
-          expand(!expanded)
-        }}
-      >
-        <ArrowRightLeft />
-        {s.person ? c.title : c.receive}
-        <span className="push">{outgoing ? c.outgoing : offers.length ? offers.length : ''}</span>
-        <ChevronDown />
-      </summary>
+    <div className="resident-transfer" ref={panel} tabIndex={-1}>
+      {s.person && (!valid || offering) && (
+        <>
+          <ol className="transfer-steps">
+            {[c.target, c.review, c.sign, c.outgoing].map((label, i) => (
+              <li
+                key={label}
+                aria-current={i + 1 === step ? 'step' : undefined}
+                data-done={i + 1 < step}
+              >
+                <b>{i + 1 < step ? <Check /> : i + 1}</b>
+                {label}
+              </li>
+            ))}
+          </ol>
+          <p className="transfer-guide" role="status">
+            {c.guidance[step - 1]}
+          </p>
+        </>
+      )}
       {quote && valid ? (
         <>
           <div className="handover-info">
@@ -159,14 +192,16 @@ export function ResidentTransfer({
                   : c.expires + ' #' + offers.find((o) => o.ticket === quote.ticket)?.expires}
               </p>
               {feeInfo}
-              <label>
-                <Checkbox
-                  checked={checked}
-                  disabled={busy}
-                  onChange={(e) => confirm(e.target.checked)}
-                />
-                {c.check}
-              </label>
+              {(!offering || signing) && (
+                <label>
+                  <Checkbox
+                    checked={checked}
+                    disabled={busy}
+                    onChange={(e) => confirm(e.target.checked)}
+                  />
+                  {c.check}
+                </label>
+              )}
             </>
           )}
           {!moving && <p>{c.refund}</p>}
@@ -174,17 +209,34 @@ export function ResidentTransfer({
             {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
           </p>
           <div className="actions">
-            <Button disabled={busy} onClick={() => review(undefined)}>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                confirm(false)
+                if (offering && signing) setSigning(false)
+                else review(undefined)
+              }}
+            >
               {c.back}
             </Button>
-            <PendingAction
-              pending={busy}
-              className="sign"
-              disabled={!ready || !quote.canPay || (moving && !checked)}
-              onClick={sign}
-            >
-              {c[quote.action]}
-            </PendingAction>
+            {offering && !signing ? (
+              <Button
+                className="sign"
+                disabled={!ready || !quote.canPay}
+                onClick={() => setSigning(true)}
+              >
+                {c.next}
+              </Button>
+            ) : (
+              <PendingAction
+                pending={busy}
+                className="sign"
+                disabled={!ready || !quote.canPay || (moving && !checked)}
+                onClick={sign}
+              >
+                {c[quote.action]}
+              </PendingAction>
+            )}
           </div>
         </>
       ) : outgoing ? (
@@ -200,7 +252,7 @@ export function ResidentTransfer({
             {c.cancel}
           </Button>
         </>
-      ) : s.person ? (
+      ) : sent ? null : s.person ? (
         <>
           <p>{c.scope}</p>
           <p>{c.lock}</p>
@@ -209,6 +261,10 @@ export function ResidentTransfer({
             <p className="warning">{c.pending}</p>
           ) : (
             <>
+              <div className="transfer-limit">
+                {c.limit}
+                <b>{ttl}</b>
+              </div>
               <Input
                 type="text"
                 aria-label={c.target}
@@ -261,6 +317,7 @@ export function ResidentTransfer({
           {busy ? c.waiting : notice?.message}
         </SigningStatus>
       )}
-    </Disclosure>
+      {!s.person && !offers.length && !busy && !notice && <p>{c.empty}</p>}
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { PendingAction } from '../../ui/feedback'
 import { Disclosure } from '../../ui/display'
 import { useEffect, useState } from 'react'
 import { formatVara, worldPoint } from '@myaiworld/vara/wallet'
@@ -5,7 +6,7 @@ import { key } from '@myaiworld/game-core'
 import type { Locale } from '../../i18n'
 import type { Live } from './useGenesis'
 import { ceremony } from './ceremonyCopy'
-import { travelCopy } from './travel'
+import { travelCopy, purchaseCopy, purchaseSummary, releaseAt } from './travel'
 import { genesisCopy } from './copy'
 
 const states = {
@@ -16,24 +17,39 @@ const states = {
   ko: ['지급 대기', '전송됨', '입금됨', '당첨', '낙첨', '만료', '잠김'],
 } as const
 
-async function replay({ s, client }: Live) {
-  const { position, person, latest, at } = s
-  const [journey, exploration, order] = await Promise.all([
-    person && position?.revision ? client.journey(at, person.serial, position.revision) : undefined,
-    latest && [1, 24].includes(latest.action) ? client.exploration(at, latest.nonce) : undefined,
-    latest ? client.orderAt(at, latest.nonce) : undefined,
-  ])
-  return { journey, exploration, order }
+type Props = Live & {
+  locale: Locale
+  progress?: string | undefined
+  disabled: boolean
+  resume: (nonce: string) => Promise<void>
 }
 
-export function TravelLog({ s, client, locale }: { locale: Locale } & Live) {
-  const [log, set] = useState<Awaited<ReturnType<typeof replay>> | null>()
-  const l = genesisCopy[locale],
-    t = travelCopy(locale)
+export async function readOrder(
+  { s, client }: Live,
+  nonce: string,
+  kind: 'survey' | 'buy' | 'latest',
+) {
+  const { latest, at } = s
+  const receipt = latest?.nonce === nonce ? latest : await client.receipt(nonce, at)
+  if (!receipt || receipt.nonce !== nonce) throw Error('UNKNOWN_ORDER')
+  const survey = [1, 24].includes(receipt.action)
+  if ((kind === 'survey' && !survey) || (kind === 'buy' && receipt.action !== 2))
+    throw Error('WRONG_ORDER')
+  const [exploration, order] = await Promise.all([
+    survey ? client.exploration(at, nonce) : undefined,
+    client.orderAt(at, nonce),
+  ])
+  return { receipt, exploration, order }
+}
+
+function OrderDetails(props: Props & { nonce: string; kind: 'survey' | 'buy' | 'latest' }) {
+  const { client, s, nonce, kind, locale, disabled, resume } = props
+  const [log, set] = useState<Awaited<ReturnType<typeof readOrder>> | null>()
+  const l = genesisCopy[locale]
   const [due, sent, credited, won, lost, expired, locked] = states[locale]
   useEffect(() => {
     let active = true
-    void replay({ s, client }).then(
+    void readOrder({ s, client }, nonce, kind).then(
       (result) => {
         if (active) set(result)
       },
@@ -44,22 +60,33 @@ export function TravelLog({ s, client, locale }: { locale: Locale } & Live) {
     return () => {
       active = false
     }
-  }, [client, s.at])
-  if (!log) return <span>{log === null ? l.failed : t.checking}</span>
+  }, [client, s.at, kind, nonce])
+  const receipt = kind === 'latest' ? s.latest : log?.receipt
+  const recoverAt = releaseAt(receipt) ?? 0
   return (
     <>
-      {log.journey && (
-        <Disclosure>
-          <summary>
-            {t.fare} {log.journey.fare} TVARA · #{log.journey.height}
-          </summary>
-          {log.journey.path.map((id) => key(worldPoint(id))).join(' → ')}
-        </Disclosure>
+      {kind === 'buy' && receipt && (
+        <span>
+          {l.buy} ·{' '}
+          {purchaseSummary(locale, receipt) ??
+            [l.rejected, l.pending, l.confirmed, l.refund][receipt.state]}
+        </span>
       )}
-      {log.exploration && (
+      {s.deployment === 28 && receipt?.action === 2 && receipt.state === 1 && (
+        <PendingAction
+          pending={!!props.progress}
+          disabled={disabled || s.block < recoverAt}
+          onClick={() => void resume(nonce)}
+        >
+          {props.progress ??
+            (recoverAt ? l.refund + ' · #' + recoverAt : purchaseCopy(locale).resume)}
+        </PendingAction>
+      )}
+      {!log && <span>{log === null ? l.failed : travelCopy(locale).checking}</span>}
+      {log?.exploration && (
         <Disclosure>
           <summary>
-            {l.explore} · #{log.exploration.round} · {l.refund} {log.exploration.refund} TVARA
+            {l.explore} · #{log.exploration.round} · {l.dueRefund} {log.exploration.refund} TVARA
           </summary>
           {log.exploration.results.map((r) => (
             <div key={r.id}>
@@ -69,7 +96,7 @@ export function TravelLog({ s, client, locale }: { locale: Locale } & Live) {
           ))}
         </Disclosure>
       )}
-      {log.order && (
+      {log?.order && (
         <>
           {!!log.order.locked && (
             <span>
@@ -84,6 +111,46 @@ export function TravelLog({ s, client, locale }: { locale: Locale } & Live) {
           ))}
         </>
       )}
+    </>
+  )
+}
+
+export function TravelLog(props: Props) {
+  const { s, client, locale, history } = props
+  const { person, position, latest, at } = s
+  const [journey, set] = useState<Awaited<ReturnType<typeof client.journey>>>()
+  useEffect(() => {
+    if (!person || !position?.revision) return
+    let active = true
+    void client.journey(at, person.serial, position.revision).then(
+      (row) => {
+        if (active) set(row)
+      },
+      () => {
+        if (active) set(undefined)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [client, at, person?.serial, position?.revision])
+  return (
+    <>
+      {journey && (
+        <Disclosure>
+          <summary>
+            {travelCopy(locale).fare} {journey.fare} TVARA · #{journey.height}
+          </summary>
+          {journey.path.map((id) => key(worldPoint(id))).join(' → ')}
+        </Disclosure>
+      )}
+      {latest && <OrderDetails {...props} nonce={latest.nonce} kind="latest" />}
+      {(['buy', 'survey'] as const).map((kind) => {
+        const nonce = history?.[kind]
+        return nonce && nonce !== latest?.nonce ? (
+          <OrderDetails key={kind + nonce} {...props} nonce={nonce} kind={kind} />
+        ) : null
+      })}
     </>
   )
 }

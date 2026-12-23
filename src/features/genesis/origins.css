@@ -21,7 +21,7 @@
 }
 .journey-title button.origin-trigger {
   gap: 8px;
-  border: 1px solid #78e5d454;
+  border: 0;
   color: #ecfffc;
   height: 38px;
 }
@@ -147,10 +147,6 @@ dialog.origin-dialog {
 .wild .origin-grid button[aria-pressed='true'] {
   background: var(--ui-active);
   color: var(--ui-mint);
-}
-.wild .origin-grid button:focus-visible {
-  outline: 2px solid var(--ui-mint);
-  outline-offset: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
   .wild .origin-grid button {

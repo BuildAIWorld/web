@@ -1,7 +1,9 @@
-import { planPurchase, planRoute, surfaceFee, surveyChoices } from '@myaiworld/game-core'
+import { key, planPurchase, planRoute, surfaceFee, surveyChoices } from '@myaiworld/game-core'
+import { genesisCopy } from './copy.js'
 import {
   openFrontier,
   worldId,
+  worldPoint,
   type GenesisClient,
   type openFoundationGame,
   type GenesisSnapshot,
@@ -30,6 +32,74 @@ export function releaseAt(latest: GenesisSnapshot['latest']) {
 }
 export function purchaseOf(latest: GenesisSnapshot['latest']) {
   return (latest as Latest)?.purchase
+}
+
+type Receipt = NonNullable<GenesisSnapshot['latest']>
+type Language = keyof typeof genesisCopy
+export function purchaseSummary(locale: Language, receipt: Receipt) {
+  const p = purchaseOf(receipt)
+  if (!p) return
+  const l = genesisCopy[locale],
+    buy = purchaseCopy(locale)
+  const parts = [
+    p.arrived ? buy.arrived + ' ' + key(worldPoint(p.end)) : l.rejected,
+    travelCopy(locale).fare + ' ' + p.fare + ' TVARA',
+    ...p.cells.map(
+      ({ id, reason }) =>
+        key(worldPoint(id)) +
+        ' ' +
+        buy.reasons[reason] +
+        (reason === 0 ? ' ' + l.landPrice + ' ' + p.unit + ' TVARA' : ''),
+    ),
+  ]
+  if (receipt.refund !== '0') parts.push(l.dueRefund + ' ' + receipt.refund + ' TVARA')
+  return parts.join(' · ')
+}
+
+export function surveyPhase(
+  s: Pick<GenesisSnapshot, 'block' | 'deadline' | 'window' | 'deployment'>,
+  locale: Language,
+) {
+  const l = genesisCopy[locale]
+  if (s.deployment !== 28 || !s.deadline || s.block < s.deadline) return l.queued
+  if (s.block >= s.deadline + s.window) return l.roundExpired
+  return s.block < s.deadline + 2 ? purchaseCopy(locale).sampling : l.settling
+}
+
+export function discoveries(s: Pick<GenesisSnapshot, 'plots' | 'last' | 'person'>) {
+  const serial = s.person?.serial
+  if (!s.last || !serial) return []
+  const [round, ids] = s.last
+  const targets = new Set(ids)
+  return s.plots.filter(
+    (p) => p.round === round && p.discovererSerial === serial && targets.has(p.id),
+  )
+}
+
+// Store references only. Re-read results and payment evidence from the signed-in payer's SDK.
+export function orderHistory() {
+  const memory = new Map<string, string>()
+  return (s: GenesisSnapshot) => {
+    if (s.deployment !== 28 || !s.owner || !s.protocol?.world) return {}
+    function reference(kind: 'survey' | 'buy', actions: number[]) {
+      const name = ['game-order', s.protocol!.world, s.owner, kind].join('/')
+      const row = s.latest
+      const current = row && actions.includes(row.action) ? row.nonce : undefined
+      if (current) memory.set(name, current)
+      let saved = memory.get(name)
+      try {
+        const value = globalThis.localStorage?.getItem(name)
+        if (current && value !== current) globalThis.localStorage?.setItem(name, current)
+        if (!current && value) saved = value
+      } catch {
+        // The in-memory reference still works when browser storage is disabled.
+      }
+      return saved && /^[1-9][0-9]{0,38}$/.test(saved) && BigInt(saved) < 2n ** 128n
+        ? saved
+        : undefined
+    }
+    return { survey: reference('survey', [1, 24]), buy: reference('buy', [2]) }
+  }
 }
 async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
   const map = new Map<number, bigint>()
@@ -161,6 +231,27 @@ const labels = {
     '전체 경로',
   ],
 } as const
+const planning = {
+  en: [
+    'Visit order',
+    'Clear all',
+    'Remove waypoint',
+    'Waypoint added',
+    'Waypoints cleared',
+    'Edit route',
+  ],
+  'zh-Hans': ['顺序示意', '清空全部', '移除途经点', '已添加途经点', '已清空途经点', '编辑路线'],
+  'zh-Hant': ['順序示意', '清空全部', '移除途經點', '已新增途經點', '已清空途經點', '編輯路線'],
+  ja: [
+    '経由順',
+    'すべて消去',
+    '経由地を削除',
+    '経由地を追加しました',
+    '経由地を消去しました',
+    '経路を編集',
+  ],
+  ko: ['방문 순서', '모두 지우기', '경유지 삭제', '경유지 추가됨', '경유지 삭제됨', '경로 편집'],
+} as const
 export function travelCopy(locale: keyof typeof labels) {
   const [
     here,
@@ -178,7 +269,14 @@ export function travelCopy(locale: keyof typeof labels) {
     waypoint,
     route,
   ] = labels[locale]
+  const [order, clear, remove, added, cleared, edit] = planning[locale]
   return {
+    order,
+    clear,
+    remove,
+    added,
+    cleared,
+    edit,
     here,
     view,
     back,

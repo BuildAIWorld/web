@@ -73,8 +73,7 @@ dialog.wallet-dialog.resident-dialog {
   summary::-webkit-details-marker {
     display: none;
   }
-  details[open] > summary > svg:last-child,
-  .certhead > svg:last-child {
+  details[open] > summary > svg:last-child {
     transform: rotate(180deg);
   }
   .push {
@@ -106,9 +105,9 @@ dialog.wallet-dialog.resident-dialog {
     user-select: all;
     padding: 4px;
     font: inherit;
-    color: inherit;
+    color: var(--ui-ink);
+    margin: 0;
     background: #071f31;
-    border: var(--hair);
   }
   .new-resident {
     padding: 18px;
@@ -149,6 +148,7 @@ dialog.wallet-dialog.resident-dialog {
     justify-content: center;
   }
   .resident-cover {
+    max-height: 100%;
     position: absolute;
     inset: 0 0 auto;
     height: 242px;
@@ -176,83 +176,6 @@ dialog.wallet-dialog.resident-dialog {
   }
   .birth-card {
     position: relative;
-    --avatar: 94px;
-    --inset: 21px;
-  }
-  .resident-summary {
-    width: 100%;
-    padding: 12px var(--inset) 24px;
-    gap: 18px;
-    text-align: left;
-  }
-  .resident-summary:before {
-    content: '';
-    width: var(--avatar);
-    height: var(--avatar);
-    flex: none;
-  }
-  .resident-summary:hover,
-  .certhead:hover {
-    color: white;
-  }
-  .headshot {
-    position: absolute;
-    top: 12px;
-    left: var(--inset);
-    pointer-events: none;
-  }
-  .headshot .resident-avatar {
-    width: var(--avatar);
-    border-radius: 28%;
-    box-shadow:
-      0 10px 21px #04293244,
-      0 0 22px #69f4da21,
-      inset 0 1px #e2fff839;
-    background: radial-gradient(ellipse at 48% 89%, #64dec0, #267d80 68%, #185666);
-    border: 1px solid #aeffe37a;
-  }
-  .headshot canvas {
-    min-width: 0;
-    min-height: 0;
-  }
-  .brief {
-    display: grid;
-    min-width: 0;
-    gap: 8px;
-  }
-  .brief .serial {
-    font-size: 14px;
-    letter-spacing: 0.35px;
-  }
-  .brief b {
-    font-size: 28px;
-    letter-spacing: -0.5px;
-    text-shadow: 0 2px 6px #00203633;
-    line-height: 1.16;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .born-at {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 3px 10px;
-    font-size: 12px;
-    color: #dbedf5;
-    font-variant-numeric: tabular-nums;
-  }
-  .born-at time {
-    border-left: var(--hair);
-    padding-left: 10px;
-  }
-  .resident-summary > svg {
-    width: 19px;
-    height: 19px;
-    stroke-width: 2.2;
-    margin-left: auto;
-    flex: none;
-    color: var(--green);
   }
   .serial,
   .serial .copy-value {
@@ -260,6 +183,9 @@ dialog.wallet-dialog.resident-dialog {
     font-weight: 650;
   }
   .certhead {
+    display: flex;
+    align-items: center;
+    margin: 0;
     padding: 7px 20px;
     position: relative;
     z-index: 1;
@@ -344,10 +270,25 @@ dialog.wallet-dialog.resident-dialog {
     border-radius: 8px;
   }
   .bio .serial {
-    margin-top: 8px;
+    margin-top: 2px;
+  }
+  .profile-wallet {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .profile-wallet > svg {
+    margin-top: calc((var(--ui-touch) - 15px) / 2);
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--green);
+  }
+  .profile-wallet .copy-value {
+    color: #a6f0e1;
   }
   .date {
-    margin-top: 15px;
+    margin-top: 4px;
     font-size: 12px;
     color: #adced6;
   }
@@ -361,10 +302,8 @@ dialog.wallet-dialog.resident-dialog {
   .birth-plot {
     display: flex;
     align-items: center;
-    background: var(--ui-tint);
-    border-radius: 12px;
-    margin: 0 18px;
-    padding: 9px 11px 9px 8px;
+    margin: 0 20px;
+    padding: 9px 0;
     gap: 9px;
   }
   .birth-plot > svg {
@@ -407,7 +346,6 @@ dialog.wallet-dialog.resident-dialog {
   }
   .proof {
     margin-inline: 20px;
-    border-bottom: var(--hair);
   }
   .proof summary {
     padding: 14px 0;
@@ -422,15 +360,67 @@ dialog.wallet-dialog.resident-dialog {
   .proof .mono {
     font-size: 12px;
   }
+  .resident-position {
+    margin: 2px 18px 18px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    background: linear-gradient(115deg, #45ebc21c, #72bdff10);
+    border-radius: 15px;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .resident-position dt,
+  .resident-position .version {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .resident-position svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    color: var(--green);
+  }
+  .resident-position dd {
+    text-align: start;
+    margin: 3px 0 0;
+    font-size: 18px;
+    font-weight: 650;
+    color: var(--ui-ink);
+  }
+  .resident-position > div:first-child dd {
+    color: var(--green);
+  }
+  .resident-position .version {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .resident-position .version dd {
+    margin: 0;
+    font-size: 12px;
+    color: #daedf3;
+  }
+  @media (max-width: 359px) {
+    .resident-position {
+      margin-inline: 13px;
+      padding: 12px;
+      column-gap: 10px;
+    }
+    .resident-position dd {
+      font-size: 16px;
+    }
+  }
   .detail {
-    padding: 0 0 10px;
+    padding: 0 0 8px;
     color: #bcd4dd;
   }
-  .detail div {
+  .detail > div {
     display: grid;
     gap: 4px;
-    border-top: var(--hair);
-    padding: 9px 0;
+    padding: 8px 0;
     font-size: 12px;
   }
   .detail .copy-value button {
@@ -440,17 +430,21 @@ dialog.wallet-dialog.resident-dialog {
     overflow-wrap: anywhere;
     font-size: 12px;
     line-height: 1.5;
-    gap: 10px;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
   }
   .detail .copy-value button span {
     user-select: all;
     min-width: 0;
   }
   .detail .copy-value svg {
+    margin-top: 2px;
     flex: none;
     color: var(--green);
   }
   .detail .copy-value {
+    grid-template-columns: minmax(0, 1fr);
     color: #e1f4f7;
   }
   .resident-body {
@@ -554,26 +548,8 @@ dialog.wallet-dialog.resident-dialog {
     color: #ffbb97;
   }
   @media (max-width: 420px) {
-    .birth-card {
-      --avatar: 81px;
-      --inset: 16px;
-    }
     .resident-body {
       padding-inline: 17px;
-    }
-    .resident-summary {
-      padding-bottom: 22px;
-      gap: 14px;
-    }
-    .brief .serial {
-      font-size: 13px;
-    }
-    .brief .born-at {
-      font-size: 11.5px;
-      gap: 6px;
-    }
-    .brief .born-at time {
-      padding-left: 6px;
     }
     .resident-cover {
       height: 218px;
@@ -589,9 +565,8 @@ dialog.wallet-dialog.resident-dialog {
       padding-left: 4px;
     }
     .birth-plot {
-      margin-inline: 12px;
+      margin-inline: 16px;
       gap: 6px;
-      padding-inline: 6px;
     }
     .birth-plot > svg {
       width: 40px;
@@ -615,26 +590,8 @@ dialog.wallet-dialog.resident-dialog {
       grid-template-columns: 35% minmax(0, 1fr);
       margin-inline: 4px;
     }
-    .brief b {
-      font-size: 21px;
-    }
     .amount strong {
       font-size: 17px;
-    }
-    .birth-card {
-      --avatar: 68px;
-      --inset: 14px;
-    }
-    .resident-summary {
-      padding-bottom: 18px;
-      gap: 11px;
-    }
-    .brief .serial {
-      font-size: 12px;
-    }
-    .born-at time {
-      border: 0;
-      padding: 0;
     }
     .birth-plot .go svg {
       display: none;
@@ -726,4 +683,150 @@ dialog.resident-dialog .service-sheet button:disabled {
 
 dialog.ui-dialog.resident-dialog[data-sheet] article[data-dialog-body] {
   padding: 0 0 var(--ui-bottom);
+}
+
+.resident-inventory,
+.resident-inventory span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.resident-inventory {
+  justify-content: space-between;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.resident-inventory svg {
+  color: var(--ui-mint);
+  width: 18px;
+  height: 18px;
+}
+
+dialog.wallet-dialog.resident-dialog {
+  .wallet-heading {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px 54px 6px 10px;
+  }
+  .wallet-heading h2 {
+    height: auto;
+    padding: 4px 10px;
+    font-size: 17px;
+    line-height: 1.3;
+    outline: none;
+  }
+  .wallet-heading .ui-icon {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    color: var(--ui-muted);
+    background: none;
+    box-shadow: none;
+    border: 0;
+    flex: none;
+  }
+  .wallet-settings {
+    margin-left: auto;
+  }
+  .wallet-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    margin: 0 18px 14px;
+    width: calc(100% - 36px);
+    gap: 2px 12px;
+    text-align: start;
+    white-space: normal;
+  }
+  .wallet-identity .resident-avatar {
+    pointer-events: none;
+    grid-row: span 2;
+    width: 54px;
+    border: none;
+    border-radius: 17px;
+  }
+  .wallet-identity b {
+    font-size: 20px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wallet-identity .serial {
+    grid-column: 2;
+    font-size: 12px;
+  }
+  .wallet-identity > svg {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    color: var(--green);
+  }
+  .wallet-home,
+  .wallet-menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 14px 16px;
+  }
+  .wallet-home .funds,
+  .wallet-menu .nationality,
+  button.wallet-row {
+    background: linear-gradient(110deg, #72dcd319, #87d6ff0d);
+    border: none;
+    box-shadow: none;
+    border-radius: 15px;
+    padding-inline: 14px;
+  }
+  .wallet-home .funds-title {
+    min-height: 43px;
+    flex-wrap: wrap;
+    padding-block: 7px;
+  }
+  .wallet-home .resident-inventory {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    justify-content: flex-start;
+  }
+  .resident-inventory span {
+    flex: 1;
+    min-width: max-content;
+  }
+  .resident-inventory b {
+    font-size: 17px;
+    color: #f0fffd;
+  }
+  .wallet-menu .nationality summary,
+  button.wallet-row {
+    gap: 10px;
+    min-height: 48px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: normal;
+    text-align: start;
+  }
+  .wallet-row svg,
+  .wallet-security {
+    color: var(--green);
+    flex: none;
+  }
+  .wallet-security {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    margin: 10px 6px 0;
+  }
+  button.disconnect,
+  button.disconnect svg {
+    color: #ffc2a6;
+  }
+  button.pending-transfer {
+    color: #ffe4a4;
+    background: #e59b3024;
+  }
+  .wallet-menu .session-foot {
+    border: none;
+    padding: 6px;
+  }
 }

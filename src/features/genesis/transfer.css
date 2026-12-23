@@ -1,17 +1,71 @@
 dialog.wallet-dialog.resident-dialog .resident-transfer {
-  border-bottom: var(--hair);
-  summary {
-    gap: 9px;
-    min-height: 52px;
-    font-weight: 650;
+  outline: none;
+  padding-bottom: 12px;
+  .transfer-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 4px -8px 20px;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
   }
-  summary > svg:first-child,
-  .push,
-  [role='status'] {
+  .transfer-steps li {
+    position: relative;
+    padding-inline: 3px;
+  }
+  .transfer-steps b {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    width: 26px;
+    border-radius: 50%;
+    margin: 0 auto 7px;
+    font-variant-numeric: tabular-nums;
+    background: #315161;
+  }
+  .transfer-steps li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: calc(50% + 17px);
+    width: calc(100% - 34px);
+    height: 2px;
+    background: #87bdd547;
+  }
+  .transfer-steps li[data-done='true']::after {
+    background: #73eacf99;
+  }
+  .transfer-steps [aria-current],
+  .transfer-steps [data-done='true'] {
     color: var(--green);
   }
-  .push {
-    font-size: 12px;
+  .transfer-steps [aria-current] b {
+    background: var(--green);
+    color: #053a3b;
+    box-shadow: 0 3px 16px #75fbd13b;
+  }
+  .transfer-steps [data-done='true'] b {
+    background: #14625c;
+  }
+  .transfer-steps svg {
+    width: 15px;
+  }
+  .transfer-guide {
+    text-align: center;
+    text-wrap: balance;
+  }
+  .transfer-limit {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin: 12px 0 8px;
+    color: var(--muted);
+  }
+  .transfer-limit b,
+  [role='status'] {
+    color: var(--green);
   }
   .transfer-fee {
     background: #0f514953;
@@ -71,7 +125,7 @@ dialog.wallet-dialog.resident-dialog .resident-transfer {
     box-sizing: border-box;
     background: #031724;
     color: #eaffff;
-    border: var(--hair);
+    border: none;
     border-radius: 10px;
     font: 14px monospace;
     padding: 12px;
@@ -105,6 +159,8 @@ dialog.wallet-dialog.resident-dialog .resident-transfer {
     min-height: var(--ui-touch);
     padding: 6px 14px;
     background: #234657;
+    white-space: normal;
+    border: none;
     color: white;
     border-radius: 12px;
     justify-content: center;

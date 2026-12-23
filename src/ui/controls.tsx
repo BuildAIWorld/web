@@ -1,13 +1,29 @@
 import { useRef, type ComponentProps } from 'react'
 import { cancelRipple, ripple } from './ripple'
 
-type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'secondary' }
+export type Tone = 'primary' | 'owned' | 'warn' | 'danger'
+type Toned = { tone?: Tone }
+type ButtonProps = ComponentProps<'button'> & Toned & { variant?: 'primary' | 'secondary' }
 const classes = (base: string, extra?: string) => (extra ? base + ' ' + extra : base)
 
-export function Button({ variant = 'secondary', className, ...props }: ButtonProps) {
+export function Panel({ tone, className, ...props }: ComponentProps<'div'> & Toned) {
+  return <div {...props} data-tone={tone} className={classes('ui-panel', className)} />
+}
+
+export function Text({ tone, className, ...props }: ComponentProps<'span'> & Toned) {
+  return <span {...props} data-tone={tone} className={classes('ui-text', className)} />
+}
+
+export function Button({ variant = 'secondary', tone, className, ...props }: ButtonProps) {
   if (variant === 'primary')
-    return <PrimaryButton {...props} className={classes('ui-button ui-primary', className)} />
-  return <button {...props} className={classes('ui-button', className)} />
+    return (
+      <PrimaryButton
+        {...props}
+        data-tone={tone}
+        className={classes('ui-button ui-primary', className)}
+      />
+    )
+  return <button {...props} data-tone={tone} className={classes('ui-button', className)} />
 }
 
 function PrimaryButton({

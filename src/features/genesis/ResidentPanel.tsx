@@ -1,15 +1,24 @@
-import { Button } from '../../ui/controls'
+import { Button, IconButton } from '../../ui/controls'
 import { InlineNotice } from '../../ui/feedback'
-import { Disclosure, StatusBadge } from '../../ui/display'
+import { Disclosure, KeyValueList, StatusBadge } from '../../ui/display'
 import { direct } from '../../app/direct'
-import { travelCopy } from './travel'
-import { useState } from 'react'
+import { genesisCopy } from './copy'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
+  ArrowLeft,
+  Settings,
+  ChevronRight,
+  ArrowRightLeft,
+  Backpack,
+  TreePine,
+  Pickaxe,
   BadgeCheck,
   BookUser,
   ChevronDown,
   FileBadge,
   LocateFixed,
+  MapPin,
+  Box,
   LogOut,
   ShieldCheck,
   UserRoundPlus,
@@ -71,7 +80,7 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
         <BadgeCheck />
         {b.record}
         <span className="push mono">
-          {residentCopy[locale].block} #{person.height}
+          {c.block} #{person.height.toLocaleString(locale)}
         </span>
         <ChevronDown />
       </summary>
@@ -89,16 +98,17 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
 
 function Identity({
   person,
+  address,
   locale,
   plot,
   home,
 }: {
   person: Resident
+  address: string
   locale: Locale
   plot?: GenesisSnapshot['plots'][number]
   home: () => void
 }) {
-  const [expanded, expand] = useState(false)
   const b = birthCopy[locale],
     c = residentCopy[locale]
   const date = new Date(Number(person.time))
@@ -106,80 +116,51 @@ function Identity({
   const id = serial(person.serial)
   const { x, z } = worldPoint(person.tile)
   return (
-    <section className="birth-card" data-expanded={expanded}>
-      <button
-        className={expanded ? 'certhead' : 'resident-summary'}
-        aria-expanded={expanded}
-        onClick={() => expand(!expanded)}
-      >
-        {expanded ? (
-          <>
-            <FileBadge />
-            <b>{c.certificate}</b>
-            {locale !== 'en' && <small>BIRTH CERTIFICATE</small>}
-            <span className="push">VARA</span>
-          </>
-        ) : (
-          <>
-            <span className="brief">
-              <b dir="auto">{person.name}</b>
-              <span className="serial">{id}</span>
-              <span className="born-at">
-                {c.birthBlock} #{person.height} <time dateTime={date.toISOString()}>{day}</time>
-              </span>
-            </span>
-          </>
-        )}
-        <ChevronDown />
-      </button>
-      <div className={expanded ? 'hero' : 'headshot'}>
-        <div
-          className={expanded ? 'figure' : 'resident-avatar'}
-          title={expanded ? b.drag : undefined}
-        >
-          <Portrait
-            model={person.model}
-            locale={locale}
-            stage="idle"
-            view={expanded ? 'full' : 'closeup'}
-          />
+    <section className="birth-card">
+      <h3 className="certhead">
+        <FileBadge aria-hidden="true" />
+        <b>{c.certificate}</b>
+        {locale !== 'en' && <small>BIRTH CERTIFICATE</small>}
+        <span className="push">VARA</span>
+      </h3>
+      <div className="hero">
+        <div className="figure" title={b.drag}>
+          <Portrait model={person.model} locale={locale} stage="idle" view="full" />
         </div>
-        {expanded && (
-          <div className="bio">
-            <div className="name">
-              <b dir="auto">{person.name}</b>
-              <span aria-label={b.gender}>{b.options[person.gender]}</span>
-            </div>
-            <div className="serial">
-              <CopyValue label={id} locale={locale} value={id} full />
-            </div>
-            <div className="date">{c.time}</div>
-            <time dateTime={date.toISOString()}>
-              {day}　{date.toLocaleTimeString(locale, { hour12: false })}
-            </time>
+        <div className="bio">
+          <div className="name">
+            <b dir="auto">{person.name}</b>
+            <span aria-label={b.gender}>{b.options[person.gender]}</span>
           </div>
-        )}
+          <div className="serial">
+            <CopyValue label={id} locale={locale} value={id} full />
+          </div>
+          <div className="profile-wallet">
+            <Wallet aria-hidden="true" />
+            <CopyValue label={c.currentWallet} locale={locale} value={address} />
+          </div>
+          <div className="date">{c.time}</div>
+          <time dateTime={date.toISOString()}>
+            {day}　{date.toLocaleTimeString(locale, { hour12: false })}
+          </time>
+        </div>
       </div>
-      {expanded && (
-        <>
-          <div className="birth-plot">
-            {plot && <BirthplaceThumbnail plot={plot} />}
-            <div>
-              <b>
-                {b.place} <span className="mono">#{person.tile}</span>
-              </b>
-              <span className="coords mono">
-                X {x}　Z {z}
-              </span>
-            </div>
-            <button className="go push" onClick={home}>
-              <LocateFixed />
-              {b.back}
-            </button>
-          </div>
-          <Proof person={person} locale={locale} />
-        </>
-      )}
+      <div className="birth-plot">
+        {plot && <BirthplaceThumbnail plot={plot} />}
+        <div>
+          <b>
+            {b.place} <span className="mono">#{person.tile}</span>
+          </b>
+          <span className="coords mono">
+            X {x}　Z {z}
+          </span>
+        </div>
+        <button className="go push" onClick={home}>
+          <LocateFixed />
+          {b.back}
+        </button>
+      </div>
+      <Proof person={person} locale={locale} />
     </section>
   )
 }
@@ -203,121 +184,191 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
   const { wallet, chain } = game
   const { live, failed } = world
   const person = live?.s.person
+  const items = genesisCopy[locale]
   const t = messages[locale],
     b = birthCopy[locale],
     c = residentCopy[locale]
   const expires = new Date(player.expiresAt)
   const offline = failed || chain === null
+  const labels = transferCopy[locale]
+  const [page, show] = useState<'wallet' | 'settings' | 'profile' | 'transfer'>('wallet')
+  const [busy, setBusy] = useState(false)
+  const [parent, setParent] = useState<'wallet' | 'settings'>('wallet')
+  function openDetail(next: 'profile' | 'transfer') {
+    setParent(page === 'wallet' ? 'wallet' : 'settings')
+    show(next)
+  }
+  const title = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if ((page === 'profile' && !person) || (page === 'transfer' && !live?.s.owner)) {
+      setBusy(false)
+      show('wallet')
+    }
+  }, [page, person, live?.s.owner])
+  const previous = useRef(page)
+  useLayoutEffect(() => {
+    if (previous.current === page) return
+    previous.current = page
+    title.current?.closest('dialog')?.scrollTo(0, 0)
+    title.current?.focus({ preventScroll: true })
+  }, [page])
+  const transfers = live?.s.transfers
+  const pending = transfers?.outgoing
+    ? labels.outgoing
+    : !person && transfers?.incoming.length
+      ? labels.incoming
+      : null
+  const heading = {
+    wallet: labels.wallet,
+    settings: labels.settings,
+    profile: b.profile,
+    transfer: person ? labels.title : labels.receive,
+  }
   return (
     <>
       {person && <ResidentCover />}
-      <h2 id="dialog-title">{b.profile}</h2>
+      <div className="wallet-heading">
+        {page !== 'wallet' && (
+          <IconButton
+            className="wallet-back"
+            aria-label={labels.back}
+            disabled={busy}
+            onClick={() => show(page === 'settings' ? 'wallet' : parent)}
+          >
+            <ArrowLeft />
+          </IconButton>
+        )}
+        <h2 id="dialog-title" tabIndex={-1} ref={title}>
+          {heading[page]}
+        </h2>
+        {page === 'wallet' && (
+          <IconButton
+            className="wallet-settings"
+            aria-label={labels.settings}
+            onClick={() => show('settings')}
+          >
+            <Settings />
+          </IconButton>
+        )}
+      </div>
       {offline && <p role="status">{ceremony[locale].offline}</p>}
-      {person ? (
-        <Identity
-          person={person}
-          locale={locale}
-          plot={live.s.plots.find((p) => p.id === person.tile)}
-          home={() => {
-            const p = worldPoint(person.tile)
-            close()
-            game.navigate('/vara/land/' + p.x + '/' + p.z + '/walk', !!game.route.plot)
-          }}
-        />
-      ) : (
-        !offline &&
-        (live?.s.owner ? (
-          <div className="birth-card new-resident">
-            {live.s.transfers.minted ? (
-              <p>{transferCopy[locale].empty}</p>
+      {page === 'wallet' && (
+        <>
+          {person ? (
+            <button className="wallet-identity" onClick={() => openDetail('profile')}>
+              <span className="resident-avatar">
+                <Portrait model={person.model} locale={locale} stage="idle" view="closeup" />
+              </span>
+              <b dir="auto">{person.name}</b>
+              <span className="serial">{serial(person.serial)}</span>
+              <ChevronRight />
+            </button>
+          ) : (
+            !offline &&
+            (live?.s.owner ? (
+              <div className="birth-card new-resident">
+                {live.s.transfers.minted ? (
+                  <p>{transferCopy[locale].empty}</p>
+                ) : (
+                  <>
+                    <Panorama />
+                    <b>{c.unborn}</b>
+                    <p>{guide[locale].start}</p>
+                  </>
+                )}
+                {!live.s.transfers.minted && wallet.connection && (
+                  <Button variant="primary" onClick={create}>
+                    <UserRoundPlus />
+                    {b.create}
+                  </Button>
+                )}
+              </div>
             ) : (
-              <>
-                <Panorama />
-                <b>{c.unborn}</b>
-                <p>{guide[locale].start}</p>
-              </>
-            )}
-            {!live.s.transfers.minted && wallet.connection && (
-              <Button variant="primary" onClick={create}>
-                <UserRoundPlus />
-                {b.create}
+              <InlineNotice tone="pending">{t.connecting}</InlineNotice>
+            ))
+          )}
+          <div className="resident-body wallet-home">
+            {pending && (
+              <Button
+                className="wallet-row pending-transfer"
+                onClick={() => openDetail('transfer')}
+              >
+                <ArrowRightLeft />
+                {pending}
+                <ChevronRight className="push" />
               </Button>
             )}
+            <div className="funds">
+              <div className="funds-title">
+                <Wallet />
+                {c.balance}
+                <StatusBadge className="push" ready={!!wallet.connection}>
+                  {wallet.connection
+                    ? wallet.provider
+                      ? walletName(wallet.provider) + ' ' + c.connected
+                      : t.walletReady
+                    : wallet.reconnecting
+                      ? t.reconnecting
+                      : t.walletMissing}
+                </StatusBadge>
+              </div>
+              {chain ? (
+                <Balance locale={locale} player={player} symbol={chain.symbol} />
+              ) : (
+                <p>{t.offline}</p>
+              )}
+              <div className="current-wallet">
+                <span>{c.currentWallet}</span>
+                <CopyValue value={player.address} label={c.currentWallet} locale={locale} />
+              </div>
+              {!wallet.connection && <Reconnect wallet={wallet} locale={locale} />}
+              {wallet.connection && wallet.error && (
+                <InlineNotice tone="error">{t[wallet.error]}</InlineNotice>
+              )}
+            </div>
+            {live?.s.owner && person && (
+              <div className="funds">
+                <div className="funds-title">
+                  <Backpack /> {items.inventory}
+                </div>
+                <div className="resident-inventory">
+                  <span>
+                    <TreePine /> {items.wood} <b>{live.s.wood}</b>
+                  </span>
+                  <span>
+                    <Pickaxe /> {items.ore} <b>{live.s.ore}</b>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
-        ) : (
-          <InlineNotice tone="pending">{t.connecting}</InlineNotice>
-        ))
+        </>
       )}
-      <div className="resident-body">
-        {person && live.s.position && (
-          <div className="funds" style={{ display: 'grid', gap: 4 }}>
-            <b>
-              {travelCopy(locale).here} · #{live.s.position.id}
-            </b>
-            <span>
-              {c.currentWallet} · v{person.controllerVersion?.toString()}
-            </span>
-            <span>
-              {c.block} #{live.s.position.updated} · v{live.s.position.revision}
-            </span>
-          </div>
-        )}
-        {person && <Nationality locale={locale} />}
-        {live?.s.owner && (
-          <ResidentTransfer
-            key={'transfer:' + live.s.owner}
-            {...{ live, wallet, locale, offline }}
-          />
-        )}
-        <div className="funds">
-          <div className="funds-title">
-            <Wallet />
-            {c.balance}
-            <StatusBadge className="push" ready={!!wallet.connection}>
-              {wallet.connection
-                ? wallet.provider
-                  ? walletName(wallet.provider) + ' ' + c.connected
-                  : t.walletReady
-                : wallet.reconnecting
-                  ? t.reconnecting
-                  : t.walletMissing}
-            </StatusBadge>
-          </div>
-          {chain ? (
-            <Balance locale={locale} player={player} symbol={chain.symbol} />
-          ) : (
-            <p>{t.offline}</p>
+      {page === 'settings' && (
+        <div className="resident-body wallet-menu">
+          {person && (
+            <>
+              <Button className="wallet-row" onClick={() => openDetail('profile')}>
+                <FileBadge />
+                {b.profile}
+                <ChevronRight className="push" />
+              </Button>
+              <Nationality locale={locale} />
+            </>
           )}
-          <div className="current-wallet">
-            <span>{c.currentWallet}</span>
-            <CopyValue value={player.address} label={c.currentWallet} locale={locale} />
-          </div>
-          {!wallet.connection && <Reconnect wallet={wallet} locale={locale} />}
-          {wallet.connection && wallet.error && (
-            <InlineNotice tone="error">{t[wallet.error]}</InlineNotice>
-          )}
-        </div>
-        <div className="session-foot">
-          <b>
+          <div className="wallet-security">
             <ShieldCheck />
-            {direct ? t.walletReady : t.signedIn}
-          </b>
-          {!direct && (
-            <span>
-              {c.until}{' '}
-              <time dateTime={expires.toISOString()} title={expires.toLocaleString(locale)}>
-                {expires.toLocaleString(locale, {
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                })}
-              </time>
-            </span>
+            {labels.security}
+          </div>
+          {live?.s.owner && (person || pending) && (
+            <Button className="wallet-row wallet-transfer" onClick={() => openDetail('transfer')}>
+              <ArrowRightLeft />
+              {heading.transfer}
+              <ChevronRight className="push" />
+            </Button>
           )}
-          <button
-            className="push"
+          <Button
+            className="wallet-row disconnect"
             disabled={wallet.busy}
             onClick={async () => {
               if (await wallet.logout()) close()
@@ -325,9 +376,79 @@ export function ResidentPanel({ game, player, world, locale, create, close }: Pr
           >
             <LogOut />
             {direct ? t.disconnect : t.logout}
-          </button>
+          </Button>
+          <div className="session-foot">
+            <b>
+              <ShieldCheck />
+              {direct ? t.walletReady : t.signedIn}
+            </b>
+            {!direct && (
+              <span>
+                {c.until}{' '}
+                <time dateTime={expires.toISOString()} title={expires.toLocaleString(locale)}>
+                  {expires.toLocaleString(locale, {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  })}
+                </time>
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+      {page === 'profile' && person && (
+        <>
+          <Identity
+            person={person}
+            address={player.address}
+            locale={locale}
+            plot={live.s.plots.find((p) => p.id === person.tile)}
+            home={() => {
+              const p = worldPoint(person.tile)
+              close()
+              game.navigate('/vara/land/' + p.x + '/' + p.z + '/walk', !!game.route.plot)
+            }}
+          />
+          {live.s.position && (
+            <KeyValueList className="resident-position">
+              <div>
+                <dt>
+                  <MapPin aria-hidden="true" />
+                  {c.onChainPlot}
+                </dt>
+                <dd>#{live.s.position.id}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Box aria-hidden="true" />
+                  {c.positionBlock}
+                </dt>
+                <dd>#{live.s.position.updated.toLocaleString(locale)}</dd>
+              </div>
+              <div className="version">
+                <dt>{c.positionVersion}</dt>
+                <dd>v{live.s.position.revision}</dd>
+              </div>
+              <div className="version">
+                <dt>{c.controlVersion}</dt>
+                <dd>{person.controllerVersion == null ? '—' : 'v' + person.controllerVersion}</dd>
+              </div>
+            </KeyValueList>
+          )}
+        </>
+      )}
+      {page === 'transfer' && live?.s.owner && (
+        <div className="resident-body">
+          <ResidentTransfer
+            key={'transfer:' + live.s.owner}
+            {...{ live, wallet, locale, offline }}
+            onBusy={setBusy}
+          />
+        </div>
+      )}
     </>
   )
 }

@@ -12,6 +12,8 @@ The direct shell uses the pinned network, relative assets and a wallet selection
 
 ## Shared controls
 
+[Control styles](controls.css) keep normal focus feedback inside the control. Native fields and language overlays use a tint. Keyboard navigation also emphasizes button text and icons. Preserve the system Highlight outline in forced colors and keep focus restoration on dismissal.
+
 Both application entries load [style.css](style.css), which includes [controls.css](controls.css). A feature can import [controls.tsx](controls.tsx) without loading a scene, network client or wallet.
 
 ```tsx
@@ -61,3 +63,5 @@ Apply `ui-ocean` to a Dialog or Sheet for the ocean surface, dark color scheme a
 [Shared styles](style.css) prevent text selection on controls, map toolbars, inventory and movement hints. Keep editable elements, prose, message bodies and manual copy fields selectable. Use semantic buttons for new actions. Check selection and focus with the [browser fixture](../../test/README.md).
 
 App keeps Wilderness mounted across wallet and network updates. The board owns the session key, so reconnecting to the same world can keep its map while changing accounts isolates the old board. The full Vara wait is reserved for initialization. Missing data still uses the offline or failure view.
+
+[Panel, Text and Button](controls.tsx) accept an optional `tone` of `primary`, `owned`, `warn` or `danger`. [CSS palettes](controls.css) cascade inside a toned panel. A child can select its own tone. Use `variant="primary"` for the ripple action. Untoned controls outside a panel keep the original styles. Check all palettes in the [browser suite](../../test/README.md).

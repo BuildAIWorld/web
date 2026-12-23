@@ -1,7 +1,17 @@
+import { progressLabel } from '../src/features/genesis/transaction.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/wallet'
-import { prepareTravel } from '../src/features/genesis/travel.js'
+import {
+  prepareTravel,
+  preparePurchase,
+  discoveries,
+  orderHistory,
+  purchaseSummary,
+  releaseAt,
+  surveyPhase,
+} from '../src/features/genesis/travel.js'
+import { readOrder } from '../src/features/genesis/TravelLog.js'
 
 test('only revealed surfaces feed the quote and walking never changes the origin', async () => {
   const plots = [0, 1].map((id) => ({ id, x: id - 128, z: -128, mask: 2 }))
@@ -36,7 +46,6 @@ test('only revealed surfaces feed the quote and walking never changes the origin
   assert.equal(s.position?.id, 0)
 })
 
-import { preparePurchase } from '../src/features/genesis/travel.js'
 test('buy uses the recorded position and every selected cell, including a free zero-step visit', async () => {
   const s = {
     deployment: 28,
@@ -69,4 +78,129 @@ test('buy uses the recorded position and every selected cell, including a free z
   assert.deepEqual(trip.path, [1, 0, 1, 2])
   assert.equal(trip.fare, 300000000n)
   await assert.rejects(preparePurchase(client, s, [4]), /UNREACHABLE/)
+})
+
+test('v28 uses finalized round heights and the permanent discoverer, never a wallet alias', () => {
+  const phase = (block: number) =>
+    surveyPhase({ deployment: 28, deadline: 275, window: 8, block }, 'zh-Hans')
+  assert.match(phase(274), /登记成功/)
+  assert.equal(phase(275), '跨块取样')
+  assert.equal(phase(276), '跨块取样')
+  assert.equal(phase(277), '等待结算')
+  assert.equal(phase(283), '本轮已超时')
+  const s = {
+    person: { serial: 25 },
+    owner: 'new',
+    last: [14, [1, 2, 3], '0'],
+    plots: [
+      { id: 1, round: 14, discovererSerial: 25, discoverer: 'old' },
+      { id: 2, round: 14, discovererSerial: 42, discoverer: 'new' },
+      { id: 3, round: 13, discovererSerial: 25 },
+      { id: 4, round: 14, discovererSerial: 25 },
+    ],
+  } as unknown as GenesisSnapshot
+  assert.deepEqual(
+    discoveries(s).map((p) => p.id),
+    [1],
+  )
+})
+
+test('a valid journey can settle some or none, refunds remain due until a separate credit', () => {
+  function summary(arrived: boolean, reasons: number[], fare: string, refund: string) {
+    const receipt = {
+      action: 2,
+      refund,
+      purchase: {
+        arrived,
+        fare,
+        end: 9885,
+        unit: '1',
+        cells: reasons.map((reason, i) => ({ id: 9885 + i, reason })),
+      },
+    } as unknown as NonNullable<GenesisSnapshot['latest']>
+    return purchaseSummary('zh-Hans', receipt)!
+  }
+  const mixed = summary(true, [0, 3, 0], '0.0004', '1')
+  assert.equal(mixed.match(/已购入 地价 1 TVARA/g)?.length, 2)
+  assert.match(mixed, /已售出/)
+  assert.match(mixed, /路费 0\.0004 TVARA/)
+  assert.match(mixed, /应退 1 TVARA/)
+  assert.doesNotMatch(mixed, /已退回|已入账/)
+  const sold = summary(true, [3], '0.00015', '1')
+  assert.match(sold, /已到场.*路费 0\.00015 TVARA.*已售出/)
+  assert.doesNotMatch(sold, /已购入/)
+  const invalid = summary(false, [1], '0', '1')
+  assert.match(invalid, /行程无效/)
+  assert.doesNotMatch(invalid, /已到场/)
+})
+
+test('recover the original survey and purchase across other orders, scoped by payer and world', async (t) => {
+  const storage = new Map<string, string>()
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => storage.get(k),
+      setItem: (k: string, v: string) => storage.set(k, v),
+    },
+  })
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  })
+  const snapshot = (action: number, nonce: string, owner = 'A', world = 'one') =>
+    ({
+      at: 'final',
+      owner,
+      deployment: 28,
+      protocol: { world },
+      latest: { action, nonce },
+    }) as unknown as GenesisSnapshot
+  const remember = orderHistory()
+  remember(snapshot(24, '100'))
+  remember(snapshot(2, '201'))
+  const s = snapshot(23, '305')
+  const restored = orderHistory()(s)
+  assert.deepEqual(restored, { survey: '100', buy: '201' })
+  assert.equal(remember(snapshot(23, '305', 'B')).buy, undefined)
+  assert.equal(remember(snapshot(23, '305', 'A', 'two')).survey, undefined)
+  const client = {
+    receipt: async (nonce: string, at: string) => {
+      assert.equal(at, 'final')
+      return { nonce, action: nonce === '100' ? 24 : 2, state: 1, releaseAt: 411 }
+    },
+    exploration: async (at: string, nonce: string) => {
+      assert.deepEqual([at, nonce], ['final', '100'])
+      return { round: 14 }
+    },
+    orderAt: async (at: string, nonce: string) => {
+      assert.equal(at, 'final')
+      assert.notEqual(nonce, '305')
+      return null
+    },
+  } as unknown as GenesisClient
+  assert.equal((await readOrder({ s, client }, restored.survey!, 'survey')).exploration?.round, 14)
+  assert.equal(releaseAt((await readOrder({ s, client }, restored.buy!, 'buy')).receipt), 411)
+  await assert.rejects(readOrder({ s, client }, restored.buy!, 'survey'), /WRONG_ORDER/)
+})
+
+test('map transactions distinguish wallet, submission and receipt checks in all locales', () => {
+  for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko'] as const) {
+    for (const kind of [
+      'move',
+      'buy',
+      'wood',
+      'ore',
+      'prepare',
+      'expire',
+      'resume',
+      'explore',
+    ] as const) {
+      const labels = (['quote', 'sign', 'submitted', 'finalized'] as const).map((phase) =>
+        progressLabel(locale, { kind, phase }),
+      )
+      assert.equal(new Set(labels).size, 4)
+      assert.ok(labels.every((label) => !label.includes('undefined')))
+    }
+  }
 })

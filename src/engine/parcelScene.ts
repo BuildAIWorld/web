@@ -153,7 +153,7 @@ export function mountParcel(
   const oreParts: { node: Node; plot: Parcel; hit: Mesh }[] = []
   function prepareLandscape(appearance?: Landscape) {
     const g = new Geometry()
-    landscape(g, home, parcels, appearance)
+    landscape(g, home, parcels, appearance, !follow)
     if (appearance?.rocks)
       for (const { node, plot } of oreParts) deposit(g, node, plot, undefined, appearance)
     return replacement(
@@ -532,7 +532,12 @@ export function mountParcel(
     },
     zoom,
     view(walk: boolean) {
-      follow = walk
+      if (follow !== walk) {
+        follow = walk
+        const surface = prepareLandscape(land)
+        surface.commit()
+        surface.release()
+      }
       blur()
       distance = follow && canvas.clientWidth < 600 ? 1.4 : 1
       pitch = follow ? 0.46 : 0.91

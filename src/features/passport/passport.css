@@ -71,10 +71,6 @@
   padding: 0;
   border-radius: 10px;
 }
-.avatars [aria-pressed='true'] {
-  outline: 2px solid #126658;
-  outline-offset: 2px;
-}
 .avatars [aria-pressed='true']:after {
   content: '✓';
   background: #126658;
@@ -86,9 +82,6 @@
   width: 16px;
   height: 16px;
   font-size: 11px;
-}
-.avatars button:focus-visible {
-  outline: 3px solid #d57501;
 }
 .passports fieldset small {
   float: right;

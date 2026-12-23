@@ -88,7 +88,6 @@ button.ui-primary:disabled {
 .ui-option.option:where(:not(.dark, .ghost, .session-status *)) {
   color: #123f45;
   background-color: #e9f6f3;
-  box-shadow: inset 0 0 0 1px #15857329;
 }
 .ui-option[aria-pressed]::before {
   content: '';
@@ -103,9 +102,6 @@ button.ui-primary:disabled {
 }
 .ui-option[aria-pressed='true']::before {
   opacity: 1;
-}
-.ui-option[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1px currentColor;
 }
 :where(.ui-field) {
   min-width: 0;
@@ -129,9 +125,6 @@ button.ui-primary:disabled {
   border-radius: 4px;
   cursor: pointer;
 }
-.ui-check:checked {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--control-focus) 15%, transparent);
-}
 .ui-field[aria-invalid='true'],
 .ui-field:user-invalid {
   --control-focus: #dd6944;
@@ -146,17 +139,21 @@ button.ui-primary:disabled {
   cursor: text;
   background-color: #7695a21a;
 }
-.ui-field:focus:enabled,
-.language:has(.ui-overlay:focus-visible) {
-  border-color: var(--control-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--control-focus) 20%, transparent);
+/* Keep focus inside the control, including the transparent native language picker. */
+:is(button, input, select, textarea, summary, a, [role='button']):focus {
+  outline: none;
 }
-button.ui-button:focus-visible,
-.ui-field:focus-visible,
-.ui-check:focus-visible,
+:is(button, input, select, textarea, summary, a, [role='button']):focus-visible,
 .language:has(.ui-overlay:focus-visible) {
-  outline: 2px solid var(--control-focus);
-  outline-offset: 3px;
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--control-focus, #19b997) 22%, transparent);
+}
+:is(button, summary, a, [role='button']):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+button:focus-visible svg,
+summary:focus-visible svg {
+  filter: drop-shadow(0 0 4px currentColor);
 }
 .language:has(.ui-overlay) svg {
   transition: transform var(--control-speed);
@@ -170,17 +167,12 @@ button.ui-button:focus-visible,
   }
   .ui-option.option:where(:not(.dark, .ghost, .session-status *)):hover:enabled {
     background-color: #d7f4ec;
-    box-shadow:
-      inset 0 0 0 1px #13826e7d,
-      0 3px 10px #12756a12;
+    box-shadow: 0 3px 10px #12756a12;
   }
   button.ui-primary:hover:enabled {
     box-shadow:
       inset 0 0 14px #ffffff75,
       0 0 27px #55efcd54;
-  }
-  .ui-field:enabled:not([readonly]):not([aria-invalid='true']):not(:user-invalid):hover {
-    border-color: var(--control-focus);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -195,4 +187,93 @@ button.ui-button:focus-visible,
   .ui-wave {
     display: none;
   }
+}
+
+/* Tone is independent of button emphasis. Only opted-in surfaces supply a palette. */
+:is(.ui-panel, .ui-button, .ui-text)[data-tone='primary'] {
+  --tone-panel: linear-gradient(135deg, #103e4cf2, #061e30f5);
+  --tone-ink: #edffff;
+  --tone-muted: #bcdae5;
+  --tone-accent: #80f6d6;
+  --tone-label: #07363a;
+  --tone-fill: #80f6d6;
+}
+:is(.ui-panel, .ui-button, .ui-text)[data-tone='owned'] {
+  --tone-panel:
+    repeating-radial-gradient(
+      ellipse 87% 55% at 114% 8%,
+      transparent 0 8px,
+      #c77e1615 9px,
+      transparent 10px 13px
+    ),
+    linear-gradient(140deg, #fff4d6fa, #ffce80f7);
+  --tone-ink: #612f04;
+  --tone-muted: #733b06;
+  --tone-accent: #943900;
+  --tone-label: #502000;
+  --tone-fill: linear-gradient(#ffb522, #ff9814);
+}
+:is(.ui-panel, .ui-button, .ui-text)[data-tone='warn'] {
+  --tone-panel: linear-gradient(135deg, #543d22, #2e211d);
+  --tone-ink: #fff4dd;
+  --tone-muted: #f7deb7;
+  --tone-accent: #ffda86;
+  --tone-label: #472703;
+  --tone-fill: #ffd16a;
+}
+:is(.ui-panel, .ui-button, .ui-text)[data-tone='danger'] {
+  --tone-panel: linear-gradient(135deg, #582333, #301425);
+  --tone-ink: #ffeff1;
+  --tone-muted: #ffd1d5;
+  --tone-accent: #ffabb1;
+  --tone-label: #4a101b;
+  --tone-fill: #ff8b91;
+}
+div.ui-panel[data-tone] {
+  background: var(--tone-panel);
+  color: var(--tone-ink);
+  border-radius: 18px;
+  box-shadow: 0 8px 26px #02152630;
+}
+.ui-panel[data-tone] .ui-text,
+.ui-text[data-tone] {
+  color: var(--tone-accent);
+}
+.ui-text[data-tone] {
+  background: var(--tone-panel);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.ui-panel[data-tone] button.ui-button,
+button.ui-button[data-tone] {
+  --control-focus: var(--tone-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 12px;
+  padding: 0 12px;
+  min-height: 40px;
+  font-weight: 650;
+  background: var(--tone-fill);
+  color: var(--tone-label);
+  box-shadow:
+    inset 0 1px 1px #fff6,
+    0 3px 10px #0001;
+}
+.ui-panel[data-tone] button.ui-button:not(.ui-primary):not([data-tone]) {
+  background: color-mix(in srgb, var(--tone-accent) 12%, transparent);
+  color: var(--tone-accent);
+  box-shadow: none;
+}
+.ui-panel[data-tone] button.ui-button:hover:enabled,
+button.ui-button[data-tone]:hover:enabled {
+  box-shadow: 0 4px 12px #0002;
+}
+.ui-panel[data-tone] button.ui-button:disabled,
+button.ui-button[data-tone]:disabled {
+  filter: saturate(0.42);
+  opacity: 0.82;
+  box-shadow: none;
 }

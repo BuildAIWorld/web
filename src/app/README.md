@@ -51,3 +51,5 @@ Missing fields use base visuals. An empty list removes all overrides. Duplicate 
 [sceneGlobe.ts](sceneGlobe.ts) shares the illustrated anchors, focus comparison and display-only clock projection between the globe and its controls. Angles in the catalog are degrees relative to Vara's 90° E meridian. The renderer receives radians. Only the Vara sample carries its Gear height through [scene.ts](scene.ts). Adding a coast also requires the matching asset, Region type, planar projection, translations and network icon.
 
 [sceneParcel](sceneParcel.ts) accepts an array or a coordinate index of revealed plots. The radius is in plots and defaults to one. The walk scene uses two. The mount callback reports the first ready frame and neighbor build failures separately. Refresh the same scene with the new origin after a crossing.
+
+[sceneTerrain.ts](sceneTerrain.ts) loads the [atlas actor](../engine/atlasActor.ts) on demand. The caller owns the canvas and disposes the returned AtlasActor on identity changes and unmount.

@@ -9,6 +9,7 @@ import { Color4 } from '@babylonjs/core/Maths/math.color'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Geometry } from './geometry'
 import {
+  locator,
   model,
   type Landscape,
   type TreeAppearance,
@@ -27,14 +28,23 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
     frame = 0,
     previous = 0,
     active: Mesh | undefined
+  const pin = locator(new Geometry()).build(scene, 'locator')
+  pin.setEnabled(false)
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let base = 0
   let presented = false
   let cache = new Map<string, Mesh>()
   function draw() {
     if (frame) return
-    frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame((time) => {
       frame = 0
       camera.position.set(18 * Math.sin(angle), 13, -18 * Math.cos(angle))
       camera.setTarget(new Vector3(0, 0.17, 0))
+      if (!reduce && active) {
+        pin.rotation.y = (time * Math.PI) / 3000
+        pin.position.y = base + 0.065 * Math.sin((time * Math.PI) / 1200)
+        draw()
+      }
       scene.render()
       if (!presented && active?.isReady(true)) {
         presented = true
@@ -66,13 +76,23 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
   let current: Area | undefined
   function cacheKey(tiles: Area) {
     return tiles
-      .map(({ x, z, plot: p }) => [x, z, p.id, p.elevation, p.prepared, p.wood, p.ore].join('/'))
+      .map(({ x, z, plot: p, tenure }) =>
+        [x, z, tenure, p.id, p.elevation, p.prepared, p.wood, p.ore].join('/'),
+      )
       .join(';')
   }
   function show(tiles: Area) {
     const token = cacheKey(tiles)
     const next =
       cache.get(token) ?? model(new Geometry(), tiles, trees, land).build(scene, 'district')
+    const center = tiles.find(({ x, z }) => !x && !z)
+    pin.setEnabled(!!center)
+    if (center) {
+      const elevation = center.plot.elevation
+      base =
+        Math.max(0, elevation) * 0.17 + (elevation >= 3 ? 1.02 : center.plot.wood ? 0.73 : 0.18)
+      pin.position.y = base
+    }
     current = tiles
     active?.setEnabled(false)
     active = next

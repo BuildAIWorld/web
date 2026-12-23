@@ -131,9 +131,6 @@ button:disabled {
   opacity: 0.65;
   cursor: wait;
 }
-button:focus-visible {
-  outline: 3px solid #db7300;
-}
 svg {
   width: 18px;
   height: 18px;
@@ -667,10 +664,6 @@ header.game-hud {
   background: transparent;
   border-radius: 16px 0 0 16px;
 }
-.game-hud .network:focus-visible {
-  outline: 2px solid var(--ui-mint);
-  outline-offset: -3px;
-}
 .game-hud .language svg:last-of-type,
 .game-hud .network span {
   color: #b8dce7;
@@ -767,7 +760,6 @@ header.game-hud {
   .network-label,
   .atlas-scale,
   .wild-title,
-  .visit-bag,
   .visit-stock,
   .visit-bottom > small,
   .resident-label,

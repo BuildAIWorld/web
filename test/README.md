@@ -1,5 +1,19 @@
 # Browser client tests
 
+The [browser suite](ui.html) runs the transfer walkthrough in all five locales and checks the inline keyboard cue and forced-color focus.
+
+## Resident wallet
+
+In [the resident fixture](ui.html?owned#resident), the active wallet starts with A and the birth signer starts with B. Check the two full copy values independently, toggle the proof without hiding the certificate, then verify the birthplace action navigates to the original plot.
+
+Open the profile from the resident summary and expand the proof list. Check that the long resident ID wraps beside its copy icon and that the location card shows plot 11356, block 50583, position version 4 and control version 1.
+
+Open [a simulated resident](ui.html?owned#resident) to inspect the profile, settings and four-step transfer. The fixture accepts dummy addresses and simulates a pending receipt. [An incoming offer](ui.html?incoming#resident) exposes both review paths. No network signing is involved. Reload when switching between fixtures.
+
+## Test commands
+
+In [the owned corridor](ui.html?owned#walk), readings arrive 300 ms after each crossing. Return to the recorded location and run right through the owned plot and adjoining estate. Compare the card dimensions and resource row before and after each sample, including the collapsed card on mobile.
+
 Run `npm test` here for view models, interactions and scene adapters. Shared rules and chain protocol tests live with their implementations. For targeted tests:
 
 ```sh
@@ -71,3 +85,37 @@ In the walk fixture switch to survey, rotate and zoom, then cross water using Sh
 For survey tracking, keep zoom and orientation fixed during each run. Compare successive horizontal camera and walker positions after adding the current plot coordinates times 16 m to both. Their displacements should match within floating-point precision while walking, running, crossing an edge, reversing and stopping. Repeat with reduced motion and check that the camera stays level over water.
 
 [Travel](travel.test.ts) checks that purchase planning starts at the recorded position, includes every selected plot and allows a free zero-step visit.
+
+Run `node --import tsx --test test/travel.test.ts` for v28 purchase receipts, survey phases, permanent discoverer IDs, payer and world isolation, and rereading prior orders after a reload. These tests use SDK fixtures. The direct DEV browser check runs with the [hub preview](../README.md#local-foundation-build).
+
+The browser suite checks palette inheritance and overrides. Open [the owned corridor](ui.html?owned#walk) to test the amber card, collapse, help, local commute callback and the switch to public land. Compare stakes in survey and walk modes. [The resident fixture](ui.html?owned#resident) shows wood 24 and ore 8. Both use simulated data.
+
+## Atlas
+
+Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repeated visits and draft versus quoted geometry. Open [the mixed-title map](ui.html#atlas) or [cloudy midnight](ui.html?night#atlas) on Vite. The fixture uses simulated positions, surfaces and quotes, with signing disabled. Add three stops, delete the middle one, check numbering, request a commute quote, edit and clear. Drag the 3D preview and check the marker stays over the same plot.
+
+## Survey
+
+Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, settlement, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
+
+## Atlas actor
+
+Open [model 7](ui.html?actor#atlas) on Vite. Use 模拟通勤 to replay the simulated journey in either direction. Check turns, the resting pose, clicks through to the plot and the marker below 44 CSS pixels per cell. With [model 16 and a neighbor](ui.html?actor&crowd&model=16#atlas), verify the shared count before departure and separate positions on arrival at phone width. No wallet is required.
+
+## Atlas legend
+
+Open [the Chinese map](ui.html#atlas) or [the English map](ui.html?locale=en#atlas). The locale parameter also accepts zh-Hant, ja and ko. Check that all four symbols remain visible before selecting a plot, beneath the 3D preview and after closing it. At 375 × 667 verify that the controls clear the action card. Run the atlasData suite for localized labels.
+
+## Plot card
+
+Open [the plot fixture](ui.html?panel#atlas) on Vite. Select a red flag for a simulated owner address, terrain height and relief, stock and actions. Verify a single coordinate, the locate button and the top-right close control. Check the two rightmost plots in the last row together, then remove one. Add a waypoint and request the simulated commute quote. Confirm that a disabled signature stays disabled. Use locale=en, zh-Hans, zh-Hant, ja or ko. At 375 × 667 check action rows and at 320 × 568 scroll to the final action. The fixture has no signing account.
+
+## Purchase quote
+
+The browser suite checks five locales, quote precision, route disclosure, help dismissal and focus, replacement, insufficient funds and a zero-step purchase. In [the simulated map](ui.html?panel#atlas), select the bottom-right plot and choose Buy to inspect the quote. Add its left neighbor before quoting to test multiple purchases, or select the occupied center plot to buy in place. [Low balance](ui.html?panel&low#atlas) disables confirmation. No wallet or transaction is used. The simulated submit function always rejects.
+
+## Map transaction progress
+
+[Demo](ui.html?panel&demo#atlas) opts into simulated submission and receipt timers in the browser fixture only. Select the lower right plot and request a commute or purchase. Verify the spinner, wallet, submission and receipt states and check the purchase result and dismissal at 360 × 720. No wallet or funds are used. The browser suite checks commute fees and mixed outcomes. travel.test.ts covers stage labels in five locales.
+
+The map transaction demo returns a standalone action 23 for commutes. Verify a single fare row and destination at 320 px. The browser suite also covers rejected travel, combined surveys and absent destinations.
