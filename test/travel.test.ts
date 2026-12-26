@@ -17,6 +17,7 @@ test('only revealed surfaces feed the quote and walking never changes the origin
   const plots = [0, 1].map((id) => ({ id, x: id - 128, z: -128, mask: 2 }))
   const s = {
     plots,
+    surveyAvailable: 20,
     capabilities: { travel: true, explore: true },
     protocol: { rules: { travel: 100000000n, stepLimit: 256 } },
     cap: 39765626880,
@@ -36,13 +37,18 @@ test('only revealed surfaces feed the quote and walking never changes the origin
       targets,
     }),
   } as unknown as GenesisClient
-  const targets = Array.from({ length: 10 }, (_, i) => 11 - i)
+  const targets = Array.from({ length: 20 }, (_, i) => 21 - i)
   assert.deepEqual(await prepareTravel(client, s, targets), {
     path: [0, 1],
     fare: 150000000n,
     targets,
   })
   assert.deepEqual((await prepareTravel(client, s, [], 1)).path, [0, 1])
+  await assert.rejects(
+    prepareTravel(client, { ...s, surveyAvailable: 4 }, targets),
+    /INVALID_TARGETS/,
+  )
+  await assert.rejects(prepareTravel(client, { ...s, surveyAvailable: 0 }, [2]), /INVALID_TARGETS/)
   assert.deepEqual(reads, [0, 1])
   await assert.rejects(prepareTravel(client, s, [3]), /INVALID_TARGETS/)
   assert.equal(s.position?.id, 0)
@@ -53,7 +59,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
     edge = worldId(127, 0),
     outer = worldId(128, 0)
   const s = {
-    deployment: 29,
+    deployment: 30,
     capabilities: {
       travel: true,
       explore: true,
@@ -68,6 +74,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
     },
     worldVersion: 4,
     cap: 4,
+    surveyAvailable: 20,
     position: { id: start },
     plots: [start, edge].map((id, i) => ({ id, x: 126 + i, z: 0, mask: 2, elevation: 1 })),
     protocol: { rules: { stepLimit: 256, travel: 200n } },
@@ -109,7 +116,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
 
 test('buy uses the recorded position and every selected cell, including a free zero-step visit', async () => {
   const s = {
-    deployment: 29,
+    deployment: 30,
     capabilities: {
       travel: true,
       explore: true,
@@ -124,6 +131,7 @@ test('buy uses the recorded position and every selected cell, including a free z
     },
     protocol: { rules: { stepLimit: 256, travel: 200000000n } },
     position: { id: 1, revision: 9 },
+    batch: 8,
     plots: [0, 1, 2, 4].map((id) => ({ id, elevation: 1 })),
   } as unknown as GenesisSnapshot
   const client = {
@@ -149,8 +157,16 @@ test('buy uses the recorded position and every selected cell, including a free z
     mode: 'buy',
   })
   const trip = await preparePurchase(client, s, [0, 2])
-  assert.deepEqual(trip.path, [1, 0, 1, 2])
+  // Either order visits both plots, re-enters the origin and has the same fare.
+  assert.deepEqual([trip.path[0], trip.path[2]], [1, 1])
+  assert.deepEqual([trip.path[1], trip.path[3]].sort(), [0, 2])
+  assert.equal(trip.path.length, 4)
   assert.equal(trip.fare, 600000000n)
+  const grid = { ...s, plots: Array.from({ length: 9 }, (_, id) => ({ ...s.plots[0]!, id })) }
+  const order = [0, 2, 3, 4, 5, 6, 7, 8]
+  const all = await preparePurchase(client, grid, order)
+  assert.ok(order.every((id) => all.path.includes(id)))
+  await assert.rejects(preparePurchase(client, { ...grid, batch: 7 }, order), /INVALID_TARGETS/)
   await assert.rejects(preparePurchase(client, s, [4]), /UNREACHABLE/)
 })
 
@@ -226,7 +242,7 @@ test('recover the original survey and purchase across other orders, scoped by pa
     ({
       at: 'final',
       owner,
-      deployment: 29,
+      deployment: 30,
       capabilities: {
         travel: true,
         explore: true,

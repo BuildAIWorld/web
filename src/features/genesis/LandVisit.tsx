@@ -181,6 +181,8 @@ export function LandVisit({
       s.capabilities?.buy,
       s.protocol?.rules.version,
       s.nextRuleBlock,
+      s.limits.current.version,
+      s.limits.next?.version,
       s.person?.serial,
       s.person?.controllerVersion,
       s.position?.revision,

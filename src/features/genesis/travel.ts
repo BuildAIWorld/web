@@ -123,6 +123,26 @@ async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
   }
   return map
 }
+export function surveyAllowance(s: GenesisSnapshot) {
+  return Math.max(0, Math.min(s.surveyAvailable, s.cap - s.plots.length))
+}
+
+// Only transfer public map data. The client, wallet and final quote stay on this thread.
+export async function purchaseRoute(...args: Parameters<typeof planPurchase>) {
+  if (args[0].size < 1024 || typeof Worker === 'undefined') return planPurchase(...args)
+  const worker = new Worker(new URL('./purchase.worker.ts', import.meta.url), { type: 'module' })
+  try {
+    return await new Promise<ReturnType<typeof planPurchase>>((resolve, reject) => {
+      worker.onmessage = ({ data }) =>
+        data.route ? resolve(data.route) : reject(Error(data.error))
+      worker.onerror = worker.onmessageerror = () => reject(Error('UNREACHABLE'))
+      worker.postMessage(args)
+    })
+  } finally {
+    worker.terminate()
+  }
+}
+
 export async function preparePurchase(
   client: GenesisClient,
   s: GenesisSnapshot,
@@ -130,11 +150,13 @@ export async function preparePurchase(
 ) {
   if (!s.position) throw Error('POSITION_REQUIRED')
   if (!s.capabilities?.buy) throw Error('WORLD_RULES')
-  const { path, fare } = planPurchase(
+  if (!targets.length || targets.length > s.batch) throw Error('INVALID_TARGETS')
+  const { path, fare } = await purchaseRoute(
     await fareMap(client, s),
     s.position.id,
     targets,
     s.protocol.rules.stepLimit,
+    s.batch,
   )
   return client.quoteTravel(s, path, fare, targets, 'buy')
 }
@@ -151,7 +173,8 @@ export async function prepareTravel(
 ) {
   if (!s.position) throw Error('POSITION_REQUIRED')
   if (targets.length && !s.capabilities?.explore) throw Error('WORLD_RULES')
-  if (targets.length && s.plots.length + targets.length > s.cap) throw Error('INVALID_TARGETS')
+  if (targets.length && (targets.length > surveyAllowance(s) || to !== undefined))
+    throw Error('INVALID_TARGETS')
   const known = new Set(s.plots.map((p) => p.id))
   const frontier = new Set(openFrontier(s.plots).map((p) => worldId(p.x, p.z)))
   const choices = surveyChoices(known, frontier, targets, s.cap)
@@ -159,7 +182,7 @@ export async function prepareTravel(
   const { path, fare, steps } = planRoute(
     map,
     s.position.id,
-    to === undefined ? { targets } : { to },
+    to === undefined ? { targets, limit: surveyAllowance(s) } : { to },
     choices,
     via,
   )

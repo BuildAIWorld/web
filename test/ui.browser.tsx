@@ -899,6 +899,15 @@ const corridor = Array.from({ length: 9 }, (_, i) => ({
   prepared: false,
 }))
 const loadWalk = async () => (await import('../src/engine/parcelScene')).mountParcel
+const sampleLimits = {
+  current: { version: 3 },
+  next: null,
+  round: { version: 3, values: { players: 8, entries: 64 } },
+  playersUsed: 0,
+  entriesUsed: 0,
+  remaining: 64,
+}
+
 function WalkFixture() {
   const [index, move] = useState(4)
   const [sampled, setSampled] = useState<number>()
@@ -934,8 +943,9 @@ function WalkFixture() {
     s: {
       block: 47073,
       plots: corridor,
+      limits: sampleLimits,
       transfers: {},
-      deployment: 29,
+      deployment: 30,
       capabilities: {
         travel: true,
         explore: true,
@@ -991,9 +1001,10 @@ function previewArrival() {
       person: resident,
       plots: [plot],
       transfers: {},
+      limits: sampleLimits,
       wood: 0,
       ore: 0,
-      deployment: 29,
+      deployment: 30,
       capabilities: {
         travel: true,
         explore: true,
@@ -1221,7 +1232,7 @@ function atlasFixture() {
   const route = [7, 6, 1, 2, 3, 8, 9].map((i) => plots[i]!.id)
   const model = Number(parameters.get('model') || 7)
   const s = {
-    deployment: 29,
+    deployment: 30,
     capabilities: {
       travel: true,
       explore: true,
@@ -1259,14 +1270,16 @@ function atlasFixture() {
     position: { id, revision: 1 },
     transfers: { incoming: [] },
     pending: [],
-    batch: 4,
+    batch: 8,
+    limits: sampleLimits,
+    surveyAvailable: 20,
     wood: 0,
     ore: 0,
-    buyTotals: parameters.has('changed') ? [] : ['0', '1', '2', '3', '4'],
+    buyTotals: parameters.has('changed') ? [] : Array.from({ length: 9 }, (_, i) => String(i)),
     exploreTotals: parameters.has('changed')
       ? []
-      : Array.from({ length: 11 }, (_, i) => String(i / 100)),
-    surveyLimit: 10,
+      : Array.from({ length: 21 }, (_, i) => String(i / 100)),
+    surveyLimit: 20,
   }
   const client = {
     conditions: async () =>
@@ -1349,6 +1362,7 @@ function atlasFixture() {
   function SurveyFixture() {
     const [revision, advance] = useState(1)
     const [changed, changeRules] = useState(false)
+    const [reduced, reduce] = useState(false)
     const tile = revision % 2 ? id : route.at(-1)!
     const [phase, setPhase] = useState(parameters.has('survey') ? 'waiting' : 'none')
     const cells = [
@@ -1402,14 +1416,27 @@ function atlasFixture() {
       world: {
         failed: phase === 'offline',
         live: {
-          s: changed
+          s: reduced
             ? {
                 ...snapshot,
-                protocol: { rules: { version: 2, stepLimit: 256, travel: 200000000n } },
-                buyTotals: [],
-                exploreTotals: [],
+                batch: 1,
+                surveyAvailable: 4,
+                limits: {
+                  ...s.limits,
+                  current: { version: 4 },
+                  playersUsed: 3,
+                  entriesUsed: 60,
+                  remaining: 4,
+                },
               }
-            : snapshot,
+            : changed
+              ? {
+                  ...snapshot,
+                  protocol: { rules: { version: 2, stepLimit: 256, travel: 200000000n } },
+                  buyTotals: [],
+                  exploreTotals: [],
+                }
+              : snapshot,
           client,
         },
       },
@@ -1417,6 +1444,14 @@ function atlasFixture() {
     return (
       <>
         <Wilderness {...props} />
+        {parameters.has('quota') && (
+          <button
+            style={{ position: 'absolute', top: 0, right: 0, zIndex: 9999 }}
+            onClick={() => reduce(true)}
+          >
+            60/64
+          </button>
+        )}
         {parameters.has('slow') && (
           <button
             style={{ position: 'absolute', top: 8, left: 8, zIndex: 5 }}

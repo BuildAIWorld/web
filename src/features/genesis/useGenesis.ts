@@ -127,6 +127,13 @@ export function useQuoteScope(client: GenesisClient, s: GenesisSnapshot, offline
     s.protocol?.rules.digest,
     s.protocol?.rules.version,
     s.nextRuleBlock,
+    s.limits.current.version,
+    s.limits.next?.version,
+    s.limits.round.version,
+    s.limits.playersUsed,
+    s.limits.entriesUsed,
+    s.surveyAvailable,
+    s.round,
     s.transfers.outgoing?.ticket,
   ])
   return () => {

@@ -8,10 +8,12 @@ import { direct } from '../../app/direct'
 import { useClimate } from './useClimate'
 import { surfaceLabel, weatherLabel } from './climate'
 import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
+import { Capacity } from './Capacity'
 import { TravelLog } from './TravelLog'
 import {
   arrivedOnly,
   prepareTravel,
+  surveyAllowance,
   travelCopy,
   preparePurchase,
   purchaseSummary,
@@ -249,7 +251,7 @@ function Board({
     stops(removeVisit(here, via, index))
     say('')
   }
-  const surveyLimit = Math.min(s.surveyLimit, s.cap - s.plots.length)
+  const surveyLimit = surveyAllowance(s)
   const selected = ids.map((id) => map.get(id)).filter((p): p is Plot => !!p)
   const labels = l
   const point = worldPoint
@@ -288,6 +290,15 @@ function Board({
   }
   function choose(id: number, buy: boolean, origin?: Point) {
     if (busy || quote || (buy && !map.has(id))) return
+    if (
+      playing &&
+      !buy &&
+      (!ids.includes(id) || buying) &&
+      (buying ? !surveyLimit : ids.length >= surveyLimit)
+    ) {
+      openStats(true)
+      return
+    }
     if (!s.owner) birthDraft.current = undefined
     say('')
     openMenu(false)
@@ -404,7 +415,12 @@ function Board({
     s.capabilities?.travel,
     s.protocol?.rules.version,
     s.nextRuleBlock,
+    s.limits.current.version,
+    s.limits.next?.version,
   ])
+  useEffect(() => {
+    review((old) => (old?.action === 'explore' ? undefined : old))
+  }, [s.round, s.limits.round.version, s.limits.playersUsed, s.limits.entriesUsed, surveyLimit])
   useEffect(() => {
     if (!visiting && here !== undefined) locate(here)
   }, [s.person?.serial, here])
@@ -431,12 +447,8 @@ function Board({
     locate(won[0]!.id)
     inspect({ id: won[0]!.id })
     mode(true)
-    select(
-      won
-        .filter((p) => state(p) === 'priority')
-        .slice(0, s.batch)
-        .map((p) => p.id),
-    )
+    const priority = won.filter((p) => state(p) === 'priority').map((p) => p.id)
+    select(priority.length <= s.batch ? priority : [])
     reveal(won.map((p) => p.id))
   }, [s.last?.[0], visiting])
   const valid =
@@ -466,7 +478,7 @@ function Board({
       openStats(true)
       return
     }
-    if ((request === 'buy' || request === 'explore') && unavailable) return
+    if ((request === 'buy' || request === 'explore') && (unavailable || !valid)) return
     const destination = request === 'move' ? quote?.trip?.path.at(-1) : undefined
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
@@ -819,6 +831,7 @@ function Board({
         </button>
         {stats && (
           <div className="wild-stats">
+            <Capacity s={s} locale={locale} />
             <span>
               {b.residents}　{s.population} · {b.place}　{s.habitable}
             </span>
@@ -1088,6 +1101,16 @@ function Board({
                     )}
                   </div>
                 )}
+                {(info.length > 0 || s.pending.length > 0) && (!buying || !via.length) && (
+                  <Capacity
+                    key={String(buying) + ids.join(',')}
+                    s={s}
+                    locale={locale}
+                    buying={info.length ? buying : false}
+                    count={ids.length}
+                    choose={result.length > s.batch}
+                  />
+                )}
                 {s.pending.length > 0 && (
                   <SurveyStatus
                     {...{ s, locale, offline, expired }}
@@ -1179,7 +1202,13 @@ function Board({
                         <button
                           key={id}
                           aria-pressed={ids.includes(id)}
-                          disabled={busy || !!quote || (!!result.length && !!p && !p.sale)}
+                          disabled={
+                            busy ||
+                            !!quote ||
+                            (!!result.length &&
+                              !!p &&
+                              (!p.sale || (!ids.includes(id) && ids.length >= s.batch)))
+                          }
                           onClick={() => {
                             if (result.length)
                               select((old) =>

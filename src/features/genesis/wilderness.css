@@ -684,3 +684,21 @@
     margin-top: 0;
   }
 }
+
+.plot-capacity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: #c7e3e5;
+}
+.plot-capacity strong {
+  color: #86ecce;
+}
+.plot-capacity b {
+  flex-basis: 100%;
+  color: #ffd692;
+}
