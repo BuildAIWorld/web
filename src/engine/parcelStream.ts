@@ -8,11 +8,19 @@ import {
 } from '@myaiworld/assets/models.js'
 import { SIDE, type Parcel } from '../app/sceneParcel'
 import { Geometry } from './geometry'
+import { bindScenery, type SceneClock } from './scenery'
 import { deposits, reconcile, streamOrder, surfaceKey } from './parcelLayout'
 
 // Geometry is baked relative to the origin at build time. Rebase by translating
 // retained meshes, never by re-uploading their vertices.
-function build(scene: Scene, p: Parcel, near: Parcel[], trees: TreeAppearance, land?: Landscape) {
+function build(
+  scene: Scene,
+  p: Parcel,
+  near: Parcel[],
+  trees: TreeAppearance,
+  land?: Landscape,
+  clock?: SceneClock,
+) {
   const meshes: Mesh[] = []
   const canopy: { mesh: Mesh; x: number; z: number }[] = []
   const dispose = () => meshes.forEach((mesh) => mesh.dispose(false, true))
@@ -25,10 +33,21 @@ function build(scene: Scene, p: Parcel, near: Parcel[], trees: TreeAppearance, l
         deposit(g, n, p, trees, land)
         const mesh = g.build(scene, 'near tree')
         meshes.push(mesh)
+        bindScenery(mesh, p, near, land, clock, n)
         canopy.push({ mesh, x: n.x, z: n.z })
-      } else deposit(batch, n, p, trees, land)
+      } else
+        deposit(
+          batch,
+          n,
+          p,
+          trees,
+          land,
+          Math.max(Math.abs(p.dx), Math.abs(p.dz)) > SIDE ? 'far' : 'near',
+        )
     }
-    meshes.push(batch.build(scene, 'neighbor terrain'))
+    const ground = batch.build(scene, 'neighbor terrain')
+    meshes.push(ground)
+    bindScenery(ground, p, near, land, clock)
   } catch (error) {
     dispose()
     throw error
@@ -45,7 +64,7 @@ function build(scene: Scene, p: Parcel, near: Parcel[], trees: TreeAppearance, l
   }
 }
 
-export function parcelStream(scene: Scene, report?: (failed: boolean) => void) {
+export function parcelStream(scene: Scene, report?: (failed: boolean) => void, clock?: SceneClock) {
   const failed = new Set<number>()
   const cache = new Map<number, { key: string; tile: ReturnType<typeof build> }>()
   let queue: Parcel[] = []
@@ -112,7 +131,7 @@ export function parcelStream(scene: Scene, report?: (failed: boolean) => void) {
       if (!p) return false
       let tile: ReturnType<typeof build>
       try {
-        tile = build(scene, p, near, trees, land)
+        tile = build(scene, p, near, trees, land, clock)
       } catch {
         // Keep the last good mesh. A refresh requeues missing tiles.
         failed.add(p.id)

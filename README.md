@@ -4,7 +4,7 @@ The browser client handles maps, 3D scenes, input and wallet interactions. It lo
 
 ## Local setup
 
-Use Node.js 24.18.0 and npm 11.16.0. Place the reviewed `myaiworld-assets-1.0.0.tgz` beside package.json. To build it locally, install the assets workspace with `npm ci --ignore-scripts` there, then run `node my-ai-world/scripts/asset-sdk.mjs web` from the common parent. The lockfile checks the SDK digest. Keep the archive out of Git. Once the archive is present the app builds independently. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
+Use Node.js 24.18.0 and npm 11.16.0. Install the pinned `@myaiworld/assets` SDK from npm with the committed lockfile. The build needs no separate artwork checkout. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
 
 ```sh
 npm ci --ignore-scripts
@@ -21,6 +21,7 @@ The [application](src/app/README.md) coordinates updates. Each [scene adapter](s
 
 - The home map can replace [official cottages](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md) independently of the build.
 - Plot views support [tree colors](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#tree-colors), [species](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#tree-models-and-species), [seasonal trees](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#seasons-and-canopy-snow), [ground and ore](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#ground-and-ore), [mountains](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#mountains-and-slope-snow) and [water, ice and snow](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#water-ice-and-snow).
+- The [parcel renderer](src/engine/README.md) shares the SDK surface between foot placement, selection and taps. Unprepared mountain plots have relief. Visible water and nearby trees use clock-driven shaders when motion is enabled.
 - Other artwork ships through the [trusted package exports](https://github.com/BuildAIWorld/assets/blob/main/README.md#package-exports). The [offline preview](test/README.md#offline-preview) uses the game’s primitives and mesh data outside the production bundle.
 
 <a id="生产加载与分发"></a>
@@ -43,7 +44,7 @@ After installation, run `VITE_WEBSITE_URL=https://buildaiworld.github.io/ npm ru
 
 ## Local travel build
 
-The player client consumes `@myaiworld/vara/game` and `@myaiworld/game-core`. Upgrade and test the registry versions independently of Council. The browser never imports another checkout.
+The player client consumes `@myaiworld/vara/game` and `@myaiworld/game-core`. The app pins `@myaiworld/protocol` directly for shared types. Keep the SDK’s own exact dependencies intact when updating the lockfile. Upgrade and test the registry versions independently of Council. The browser never imports another checkout.
 
 ## Standalone Vara game
 

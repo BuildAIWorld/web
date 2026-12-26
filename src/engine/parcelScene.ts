@@ -1,3 +1,4 @@
+import { bindScenery, footOffsets, terrainHit } from './scenery'
 import { neighbors } from './neighbors'
 import type { NeighborFigure } from '../app/sceneParcel'
 import { replacement } from '../app/sceneResources.js'
@@ -11,7 +12,8 @@ import {
   selectedDeposit,
   deposit,
   landscape,
-  groundY,
+  parcelSurface,
+  illumination,
   type Gesture,
   type Weather,
 } from '@myaiworld/assets/models.js'
@@ -52,13 +54,14 @@ export function mountParcel(
   camera.minZ = 0.09
   camera.maxZ = 150
   camera.fov = 0.8
-  const stream = parcelStream(scene, streamFailure)
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const clock = motion ? { time: 0, wind: 1 } : undefined
+  const stream = parcelStream(scene, streamFailure, clock)
   const heading = { x: 0, z: 1 }
   let pending: Parcel | undefined
   let signature = ''
   let home = parcels.find((p) => !p.dx && !p.dz)!
   const walker = explorer(scene, model)
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const crowd = neighbors(scene, canvas, motion)
   const sky = atmosphere(
     scene,
@@ -66,7 +69,7 @@ export function mountParcel(
     canvas.clientWidth < 680 || navigator.hardwareConcurrency <= 4,
   )
   const startTime = performance.now()
-  let gesture: Gesture | undefined = arrival ? 'wave' : undefined,
+  let gesture: Gesture | undefined = arrival && motion ? 'wave' : undefined,
     until = 2.4
   const motes = arrival && motion ? arrivalLight(new Geometry()) : undefined
   const sparks = motes?.build(scene, 'birth light')
@@ -76,7 +79,7 @@ export function mountParcel(
   shade.visibility = 0.48
   shade.parent = walker.root
   walker.root.rotation.y = Math.PI - 0.38
-  walker.root.position.y = groundY(home)
+  walker.root.position.y = parcelSurface(home).sample(0, 0).height
   let focus: Node | undefined
   let slots = deposits(home)
   const removed = new Set<Node>()
@@ -85,11 +88,20 @@ export function mountParcel(
   let scenery: Mesh | undefined
   const halo = selectedDeposit(new Geometry())
   const ring = halo.build(scene, 'selected deposit')
+  function placeRing(n: Node) {
+    const surface = parcelSurface(home, land)
+    const heights = halo.positions.slice()
+    for (let i = 0; i < heights.length; i += 3)
+      heights[i + 1] =
+        heights[i + 1]! + surface.sample(n.x + heights[i]!, n.z + heights[i + 2]!).height
+    ring.setVerticesData('position', heights)
+    ring.position.set(n.x, 0, n.z)
+  }
   ring.setEnabled(false)
   function select(n?: Node) {
     focus = n
     ring.setEnabled(!!n)
-    if (n) ring.position.set(n.x, groundY(home), n.z)
+    if (n) placeRing(n)
     pick(n)
     dirty = true
   }
@@ -104,47 +116,27 @@ export function mountParcel(
     parts.clear()
   }
 
-  function prepareTrees(style: TreeAppearance, appearance?: Landscape, fresh = false) {
+  function prepareTrees(style: TreeAppearance, appearance?: Landscape) {
     const next = new Map<Mesh, { x: number; z: number; hit?: Mesh }>()
-    const colors = new Map<Mesh, number[]>()
-    const original = new Map<Mesh, number[]>()
-    const visibility = new Map<Mesh, number>()
     try {
       for (const { node, plot, hit } of treeParts) {
-        visibility.set(hit, hit.visibility)
-        if (fresh && !('models' in style)) {
-          next.set(hit, { x: node.x, z: node.z, hit })
-          continue
-        }
         const part = new Geometry()
         deposit(part, node, plot, style, appearance)
-        const reuse = !('models' in style)
-        const mesh = reuse ? hit : part.build(scene, 'tree model')
-        if (reuse) {
-          original.set(mesh, Array.from(mesh.getVerticesData('color')!))
-          colors.set(mesh, part.colors)
-        }
+        const mesh = part.build(scene, 'tree model')
         next.set(mesh, { x: node.x + plot.dx, z: node.z + plot.dz, hit })
+        bindScenery(mesh, plot, parcels, appearance, clock, node)
       }
     } catch (error) {
       disposeTrees(next)
       throw error
     }
-    const previous = { foliage, trees, colors: original }
-    const candidate = { foliage: next, trees: style, colors }
     return replacement(
-      previous,
-      candidate,
+      { foliage, trees },
+      { foliage: next, trees: style },
       (state) => {
         foliage = state.foliage
         trees = state.trees
         dirty = true
-        if (state === previous) {
-          for (const [mesh, value] of visibility) mesh.visibility = value
-        } else {
-          for (const [mesh, { hit }] of foliage) if (hit) hit.visibility = mesh === hit ? 1 : 0
-        }
-        for (const [mesh, data] of state.colors) mesh.setVerticesData('color', data)
       },
       (state) => disposeTrees(state.foliage),
     )
@@ -154,15 +146,23 @@ export function mountParcel(
   function prepareLandscape(appearance?: Landscape) {
     const g = new Geometry()
     landscape(g, home, parcels, appearance, !follow)
-    if (appearance?.rocks)
-      for (const { node, plot } of oreParts) deposit(g, node, plot, undefined, appearance)
+    for (const { node, plot } of oreParts) deposit(g, node, plot, undefined, appearance)
+    const mesh = g.build(scene, 'landscape')
+    try {
+      bindScenery(mesh, home, parcels, appearance, clock)
+    } catch (error) {
+      mesh.dispose(false, true)
+      throw error
+    }
     return replacement(
       { land, scenery },
-      { land: appearance, scenery: g.build(scene, 'landscape') },
+      { land: appearance, scenery: mesh },
       (state) => {
         land = state.land
         scenery = state.scenery
-        for (const { hit } of oreParts) hit.visibility = land?.rocks ? 0 : 1
+        const floor = parcelSurface(home, land)
+        for (const [hit, node] of elements) hit.position.y = floor.sample(node.x, node.z).height
+        if (focus) placeRing(focus)
         dirty = true
       },
       (state) => state.scenery?.dispose(false, true),
@@ -182,7 +182,7 @@ export function mountParcel(
           destination.z -= pending.dz
         }
       } else {
-        pos.set(0, groundY(next), 0)
+        pos.set(0, parcelSurface(next, land).sample(0, 0).height, 0)
         blur()
       }
       pending = undefined
@@ -205,15 +205,11 @@ export function mountParcel(
     if (focus && !active.includes(focus)) select()
     for (const node of active) {
       const part = new Geometry()
-      deposit(
-        part,
-        node,
-        home,
-        'models' in trees ? builtInTree : trees,
-        node.kind === 'wood' ? land : undefined,
-      )
+      // Bake the invariant harvest hull at zero and translate it on surface updates.
+      deposit(part, node, { ...home, elevation: 1 }, undefined, undefined, 'hit')
       const mesh = part.build(scene, node.kind)
       mesh.isPickable = true
+      mesh.visibility = 0
       elements.set(mesh, node)
       if (node.kind === 'wood') treeParts.push({ node, plot: home, hit: mesh })
       else oreParts.push({ node, plot: home, hit: mesh })
@@ -221,7 +217,7 @@ export function mountParcel(
     const surface = prepareLandscape(land)
     surface.commit()
     surface.release()
-    const initial = prepareTrees(trees, land, true)
+    const initial = prepareTrees(trees, land)
     initial.commit()
     initial.release()
   }
@@ -320,13 +316,17 @@ export function mountParcel(
     if (stream.next(trees, land)) dirty = true
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05)
     step(dt)
-    const floor = groundY(home)
-    if (pos.y !== floor) {
+    const surface = parcelSurface(home, land)
+    const here = surface.sample(pos.x, pos.z)
+    const floor = here.height
+    if (surface.sloped || (floor === 0 && pos.y >= 0)) pos.y = floor
+    else if (pos.y !== floor) {
       pos.y =
         Math.abs(floor - pos.y) < 0.002 ? floor : pos.y + (floor - pos.y) * Math.min(1, dt * 14)
       dirty = true
     }
     const t = (performance.now() - startTime) / 1000
+    if (clock) clock.time = t
     if (gesture && t > until) {
       gesture = undefined
       dirty = true
@@ -348,10 +348,32 @@ export function mountParcel(
       dirty = true
     }
     if (follow || dirty || gesture) {
-      walker.pose(motion ? t : 0, phase, motion ? gesture : undefined)
+      const yaw = walker.root.rotation.y
+      const across = here.dx * Math.cos(yaw) - here.dz * Math.sin(yaw)
+      const forward = here.dx * Math.sin(yaw) + here.dz * Math.cos(yaw)
+      shade.rotation.x = -Math.atan(forward)
+      shade.rotation.z = Math.atan(across)
+      const run = keys.has('ShiftLeft') || keys.has('ShiftRight')
+      const feet = footOffsets(surface, pos.x, pos.z, yaw, walker.root.scaling.y, floor)
+      const duration = gesture === 'wave' ? 2.4 : 1.6
+      const weight = Math.max(0, Math.min(1, (until - t) * 5, (t - until + duration) * 7))
+      walker.pose(
+        motion ? t : 0,
+        motion ? phase : 0,
+        motion ? gesture : undefined,
+        run,
+        weight,
+        feet,
+      )
       if ((follow && motion) || gesture) dirty = true
     }
-    if (!dirty && !sky.active() && !crowd.active()) return
+    if (
+      !dirty &&
+      !sky.active() &&
+      !crowd.active() &&
+      !(motion && (foliage.size || stream.canopy.size || parcels.some((p) => p.elevation <= 0)))
+    )
+      return
     const ratio = Math.max(0.2, canvas.clientWidth / Math.max(1, canvas.clientHeight))
     const radius = distance * (follow ? 6.5 : Math.max(32, 32 / ratio))
     // Both cameras share the walker's origin shift. Survey stays level over water.
@@ -361,6 +383,20 @@ export function mountParcel(
       target.y + radius * Math.sin(pitch),
       target.z - radius * Math.cos(pitch) * Math.cos(angle),
     )
+    if (follow) {
+      // Raise the eye only when the terrain intersects the current sight line.
+      for (let i = 2; i <= 10; i++) {
+        const f = i / 10
+        const x = target.x + (camera.position.x - target.x) * f
+        const z = target.z + (camera.position.z - target.z) * f
+        const p = parcels.find(
+          (q) => Math.abs(x - q.dx) <= SIDE / 2 && Math.abs(z - q.dz) <= SIDE / 2,
+        )
+        if (!p || p.elevation < 3 || p.prepared) continue
+        const ground = parcelSurface(p, land).sample(x - p.dx, z - p.dz).height
+        camera.position.y = Math.max(camera.position.y, target.y + (ground + 0.32 - target.y) / f)
+      }
+    }
     camera.setTarget(target)
     // Fade trees between the traveler and the camera, including across parcel edges.
     function fade(mesh: Mesh, n: { x: number; z: number; hit?: Mesh }) {
@@ -377,7 +413,7 @@ export function mountParcel(
     stream.canopy.forEach((n, mesh) => fade(mesh, n))
     camera.maxZ = radius + 80
     sky.draw(t, target, radius)
-    crowd.draw()
+    crowd.draw(land)
     scene.render()
     dirty = !scene.isReady()
     if (!dirty && ready) {
@@ -393,29 +429,19 @@ export function mountParcel(
     if (inputLocked() || pending) return
     const hit = scene.pick(x, y)
     const node = hit?.pickedMesh instanceof Mesh && elements.get(hit.pickedMesh)
-    if (node) {
+    const ray = scene.createPickingRay(x, y, null, camera)
+    const nearest = terrainHit(ray, parcels, land)
+    // Keep harvest priority at contact without selecting through a ridge.
+    if (hit && node && (!nearest || hit.distance <= nearest.distance + 0.03)) {
       select(node)
       return
     }
-    const ray = scene.createPickingRay(x, y, null, camera)
-    if (ray.direction.y >= -0.001) return
     select()
-    // Pick the nearest actual surface, including water below the land plane.
-    let nearest = Infinity
-    let target: Parcel | undefined
-    for (const p of parcels) {
-      const t = (groundY(p) - ray.origin.y) / ray.direction.y
-      if (t < 0 || t >= nearest) continue
-      const x = ray.origin.x + t * ray.direction.x
-      const z = ray.origin.z + t * ray.direction.z
-      if (Math.abs(p.dx - x) >= SIDE / 2 || Math.abs(p.dz - z) >= SIDE / 2) continue
-      target = p
-      nearest = t
-    }
-    if (!target) return
+    if (!nearest) return
+    const target = nearest.plot
     if (!follow && (target.dx || target.dz)) visit(target)
     else {
-      const { x, z } = ray.origin.add(ray.direction.scale(nearest))
+      const { x, z } = ray.origin.add(ray.direction.scale(nearest.distance))
       destination = { x, z }
     }
   }
@@ -517,12 +543,14 @@ export function mountParcel(
     },
     weather(value?: Weather) {
       sky.set(value)
+      if (clock) clock.wind = Math.max(-2, Math.min(2, value ? illumination(value).wind : 1))
       dirty = true
     },
     refresh(next: Parcel[]) {
       refresh(next)
     },
     act(action: 'wood' | 'ore' | 'buy' | 'prepare') {
+      if (!motion) return
       gesture = action === 'buy' ? 'celebrate' : action
       until = (performance.now() - startTime) / 1000 + 1.6
       dirty = true

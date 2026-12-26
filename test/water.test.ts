@@ -12,6 +12,7 @@ import {
 } from '@myaiworld/assets/schemas/landscape.mjs'
 import {
   waterAt,
+  waterPaint,
   landscape,
   groundY,
   model,
@@ -21,6 +22,7 @@ import {
 } from '@myaiworld/assets/models.js'
 import { landscape as island } from '@myaiworld/assets/islands.js'
 import { Geometry } from '../src/engine/geometry.js'
+import { watchScene } from '../src/app/sceneTrees.js'
 import { loadWater } from '../src/app/sceneLandscape.js'
 import {
   setSceneEnvironment,
@@ -31,12 +33,7 @@ import { replacement } from '../src/app/sceneResources.js'
 
 const styles = ['default', 'river', 'lake', 'sea', 'ocean']
 const water = new Map(
-  styles.map((id) => [
-    id,
-    waterModel(
-      readFileSync(officialSample('terrain', id)),
-    ),
-  ]),
+  styles.map((id) => [id, waterModel(readFileSync(officialSample('terrain', id)))]),
 )
 const plot = {
   id: 1,
@@ -325,4 +322,35 @@ test('water cache rejects stale and mislabeled groups and downloads only changed
   await assert.rejects(load(), /mismatch/)
   contents.set(river.sha256, water.get('river'))
   assert.equal((await load()).style.water?.size, 2)
+})
+
+test('an offline view receives existing and later ice snapshots before any catalog', (t) => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
+  const stops: (() => void)[] = []
+  t.after(() => {
+    for (const stop of stops) stop()
+    if (prior) Object.defineProperty(globalThis, 'window', prior)
+    else Reflect.deleteProperty(globalThis, 'window')
+    setSceneEnvironment([])
+  })
+  const history: number[] = []
+  function attach() {
+    const canvas = { dataset: {} } as HTMLCanvasElement
+    stops.push(
+      watchScene(canvas, (_, land) => {
+        assert.equal(land?.water, undefined)
+        const style = waterPaint(land, plot)!
+        return replacement(0, style.ice, (ice) => history.push(ice))
+      }),
+    )
+  }
+  setSceneEnvironment([{ x: 0, z: 0, waterStyle: 'river', waterIce: 5000 }])
+  attach()
+  assert.deepEqual(history, [0.5])
+  setSceneEnvironment([{ x: 0, z: 0, waterStyle: 'river', waterIce: 10000 }])
+  attach()
+  assert.deepEqual(history, [0.5, 1, 1])
+  setSceneEnvironment([])
+  assert.deepEqual(history, [0.5, 1, 1, 0, 0])
 })

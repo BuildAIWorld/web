@@ -23,6 +23,7 @@ import {
 } from '@myaiworld/assets/schemas/trees.mjs'
 import { loadCollection } from './sceneCollection.js'
 import {
+  applyChanges,
   read,
   resourceFeed,
   ResourceMissing,
@@ -134,12 +135,17 @@ export function watchScene(
       },
     }
   }
+  // A public snapshot may arrive before the scene or before any catalog.
+  // Built-in water and terrain consume it even while offline.
+  const current = sceneEnvironment()
+  if (includeLand && current.size)
+    applyChanges([current], (environment) => swap(trees, { environment }))
   const unobserve = observeEnvironment((environment, canopy, ground) => {
     const seasonal = canopy && 'models' in trees && trees.environment
-    if (!seasonal && !(ground && land)) return
+    if (!seasonal && !(ground && includeLand)) return
     return swap(
       seasonal ? { ...trees, environment } : trees,
-      ground && land ? { ...land, environment } : land,
+      ground && includeLand ? { ...land, environment } : land,
     )
   })
   canvas.dataset.trees = 'builtin'

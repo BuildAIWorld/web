@@ -21,6 +21,7 @@ node --import tsx --test test/{resources,trees,cottage}.test.ts
 node --import tsx --test test/{landscape,water,preview}.test.ts
 ```
 
+- [Walking](parcel.test.ts) checks vertical and oblique taps, the two boot samples, a translated peak, grading, a finite ray and the cache key for revealed shorelines. [Water](water.test.ts) also covers a snapshot received before an offline scene mounts, later coverage and thaw without a catalog.
 - [Asset boundaries](asset-boundaries.test.ts) check development-server access to system art, submissions, the world node and experiments. [Dependency boundaries](boundaries.test.ts) keep UI and engine imports separate.
 - [Cottages](cottage.test.ts) cover formats, caching, version changes, disconnection and cancellation.
 - [Groups](resources.test.ts) use two official cottages and isolated HTTP responses. They check duplicate hashes and IDs, incremental reuse, bad bytes, conflicting lengths, catalog precedence, ordering, deletion, malformed responses, same-version conflicts, late arrivals and downgrade prevention. Other cases cover one check for unchanged catalogs, per-view selection, legacy migration, repair, eviction, shared subscriptions and last-unsubscribe cancellation. Storage tests use memory doubles. Verify IndexedDB separately in a browser.

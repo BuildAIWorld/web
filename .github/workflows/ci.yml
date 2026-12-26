@@ -15,15 +15,6 @@ jobs:
         with:
           path: web
           persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: BuildAIWorld/assets
-          path: assets
-          persist-credentials: false
-      - working-directory: assets
-        run: |
-          npm ci --ignore-scripts
-          cp "$(npm run --silent sdk:pack)" ../web/myaiworld-assets-1.0.0.tgz
       - working-directory: web
         run: |
           npm ci --ignore-scripts

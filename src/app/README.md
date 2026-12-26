@@ -40,7 +40,7 @@ Missing fields use base visuals. An empty list removes all overrides. Duplicate 
 
 [sceneEnvironment.ts](sceneEnvironment.ts) copies the fields, skips duplicate snapshots and updates all subscribers synchronously through [applyChanges](sceneResources.ts). Failure restores the prior snapshot. Updates require no downloads, revision changes or clearing of stale markers. The last unmount discards the snapshot.
 
-[sceneLandscape.ts](sceneLandscape.ts) loads `landscape.json`, `mountains.json` and `water.json` through `terrainGroup`. Each has a decoder, revision floor and digest cache. Reuse checks the category. Reordering alone advances the revision without redrawing. [watchScene](sceneTrees.ts) combines trees, ground and ore, mountains and water with the current environment. Missing catalogs affect only their own groups. All views switch together. Changing canopy alone leaves the ground intact.
+[sceneLandscape.ts](sceneLandscape.ts) loads `landscape.json`, `mountains.json` and `water.json` through `terrainGroup`. Each has a decoder, revision floor and digest cache. Reuse checks the category. Reordering alone advances the revision without redrawing. [watchScene](sceneTrees.ts) combines trees, ground and ore, mountains and water with the current environment. Built-in terrain and water receive the current snapshot on mount and subsequent changes even when no catalog has loaded. Tree-only subscribers still wait for a compatible tree model. Missing catalogs affect only their own groups. All views switch together. Changing canopy alone leaves the ground intact.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 

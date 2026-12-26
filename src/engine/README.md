@@ -14,12 +14,13 @@ The [group loader](../app/sceneCollection.ts) prefers `index.json`. Try `cottage
 
 Mount and release [tree subscriptions](../app/sceneTrees.ts) with each scene. [watchScene](../app/sceneTrees.ts) coordinates inventory and environment changes. `Landscape.mountains` enables [mountains](https://github.com/BuildAIWorld/assets/blob/main/system/terrain/README.md#mountains-on-revealed-plots) independently.
 
-- `parcelScene.ts` retains the original picking mesh and updates vertex colors for legacy palettes. Species mode hides the original rendering and draws new trees at the same slots and occlusion thresholds. Crown edges may differ from hit areas. Nearby trees render separately or in batches according to distance. Merge ore appearance into the scene, hiding the built-in ore mesh only with a valid catalog. Preserve gathering hits, selected slots and boundaries. Ground updates include tree shadows.
+- [parcelScene.ts](parcelScene.ts) keeps invisible harvest hulls for both resources. Each retains the original slot and moves vertically with the surface. Draw trees separately for fading and batch visible ore with the ground. A closer ridge occludes a harvest hit. The selection ring and feet sample the same relief as the camera.
+- [scenery.ts](scenery.ts) intersects rays with the SDK triangles or a flat datum. Near trees and unfrozen water bind the trusted SDK material hooks. Local positions, the original plot and visible land edges keep motion aligned when [parcelStream.ts](parcelStream.ts) translates cached meshes. No downloaded shader code is accepted. Reduced motion omits the hooks. Full ice omits the water effect. The outer ring batches simplified resources.
 - `atlasRelief.ts` clears old previews and redraws the selected plot by group.
 - `island.ts` switches ground and resources together using the latest public inventory and original height table. Mountain-only updates retain inventory meshes.
 - `expedition.ts` rebuilds batches from public inventory using plot coordinates and elevation from before layout changes.
 
-Each scene retains its camera, map selection and world state. Cottage and tree views prepare candidate meshes synchronously while retaining the old meshes. `geometry.ts` removes incomplete uploads. On failure, discard candidates, restore walking hit visibility and old colors, and keep the preview cache. Ground and canopy changes share this rollback. Release old meshes only after success. Later frames and device context loss are outside synchronous rollback.
+Each scene retains its camera, map selection and world state. Cottage and tree views prepare candidate meshes synchronously while retaining the old meshes. `geometry.ts` removes incomplete uploads. On failure, discard candidates, restore the previous surface, harvest height and colors, and keep the preview cache. Ground and canopy changes share this rollback. Release old meshes only after success. Later frames and device context loss are outside synchronous rollback.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 
@@ -27,7 +28,7 @@ In pages mode world.ts renders the built-in village without subscribing to world
 
 The world camera switches between the atlas and a rotatable globe, preserving planar zoom and offset. [worldControls.ts](worldControls.ts) handles wheel, drag and pinch. The [official adapters](official/README.md) draw the globe and local weather. The walk camera keeps the plot identity and harvest targets independent of atmosphere changes.
 
-[neighbors.ts](neighbors.ts) renders public models on nearby plots and projects name or speech labels into the parcel view. It prioritizes the focused plot and caps extra figures at eight on narrow or low-core devices and twenty elsewhere. Background residents stay within their plot. Reduced motion freezes their idle walk. The view releases labels and meshes when residents leave.
+[neighbors.ts](neighbors.ts) renders public models on nearby plots and projects name or speech labels into the parcel view. It prioritizes the focused plot and caps extra figures at eight on narrow or low-core devices and twenty elsewhere. Background residents stay within their plot. Their root, feet and labels use the same local surface as the player. Reduced motion freezes their idle walk. The view releases labels and meshes when residents leave.
 
 With navigation attached, [world.ts](world.ts) starts on the globe. Layout reads the horizon diameter in CSS pixels. The canvas mask expands as the camera approaches the planar map, keeping the sky outside the moving sphere stationary. Horizontal motion follows the anchor latitudes, vertical motion offsets the view, and pointer capture interrupts inertial motion or an arrow transition. A closed or absent focus blocks every transition to the planar map. The renderer reports focus changes through WorldNavigation.changed without driving React on every frame.
 

@@ -1,8 +1,9 @@
 import type { Scene } from '@babylonjs/core/scene'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { footOffsets } from './scenery'
 import { explorer } from './character'
 import type { NeighborFigure, Parcel } from '../app/sceneParcel'
-import { groundY } from '@myaiworld/assets/models.js'
+import { parcelSurface, type Landscape } from '@myaiworld/assets/models.js'
 
 export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: boolean) {
   const crowd = new Map<
@@ -54,7 +55,7 @@ export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: bool
     }
     canvas.dataset.neighbors = String(crowd.size)
   }
-  function draw() {
+  function draw(land?: Landscape) {
     if (!crowd.size) return
     const camera = scene.activeCamera!
     const viewport = camera.viewport.toGlobal(canvas.clientWidth, canvas.clientHeight)
@@ -88,15 +89,27 @@ export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: bool
       const x = plot.dx + baseX + radius * (Math.sin(start) + k * dx)
       const z = plot.dz + baseZ + radius * (Math.cos(start) + k * dz)
       const stationary = plot.elevation <= 0 || plot.elevation === 4
-      figure.root.position.set(x, groundY(plot), z)
+      const surface = parcelSurface(plot, land)
+      const floor = surface.sample(x - plot.dx, z - plot.dz).height
+      figure.root.position.set(x, floor, z)
       figure.root.rotation.y = !animate || row.speech ? Math.PI - 0.38 : Math.atan2(dx, dz)
       figure.pose(
         time,
         animate && u < 1 ? k * Math.PI * 4 : 0,
         animate && row.speech ? 'wave' : undefined,
+        false,
+        1,
+        footOffsets(
+          surface,
+          x - plot.dx,
+          z - plot.dz,
+          figure.root.rotation.y,
+          figure.root.scaling.y,
+          floor,
+        ),
       )
       const p = Vector3.Project(
-        new Vector3(x, stationary ? 1 : groundY(plot) + 2.2, z),
+        new Vector3(x, floor + (stationary ? 1 : 2.2), z),
         Matrix.IdentityReadOnly,
         matrix,
         viewport,

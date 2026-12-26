@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 import { Scene } from '@babylonjs/core/scene.js'
-import { builtInTree } from '@myaiworld/assets/models.js'
+import { Ray } from '@babylonjs/core/Culling/ray.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { footOffsets, terrainHit } from '../src/engine/scenery.js'
+import { builtInTree, parcelSurface } from '@myaiworld/assets/models.js'
 import { parcelStream } from '../src/engine/parcelStream.js'
 import assert from 'node:assert/strict'
 import {
@@ -136,6 +139,17 @@ test('the local window is bounded and queues close, forward terrain first', () =
   const key = surfaceKey(home, parcels)
   assert.equal(surfaceKey(home, [...parcels].reverse()), key)
   assert.notEqual(surfaceKey({ ...home, ore: 0 }, parcels), key)
+  const water = { ...home, elevation: -1 }
+  assert.notEqual(
+    surfaceKey(
+      water,
+      parcels.map((p) => ({ ...p, elevation: 0 })),
+    ),
+    surfaceKey(
+      water,
+      parcels.map((p) => ({ ...p, elevation: 1 })),
+    ),
+  )
   assert.notEqual(
     surfaceKey(
       home,
@@ -200,4 +214,36 @@ test('stream reuses the overlapping window, cancels old jobs and retires remote 
   } finally {
     engine.dispose()
   }
+})
+
+test('parcel taps intersect the same translated facets used for walking, including snow and grading', () => {
+  const hill = { ...plot, dx: 16, dz: 0, elevation: 4, joined: false }
+  const plain = { ...hill, dx: 0, x: hill.x - 1, id: 1112, elevation: 1 }
+  const land = { environment: new Map([['-128,4', { slopeSnow: true }]]) }
+  const surface = parcelSurface(hill)
+  for (const [x, z] of [
+    [0.21, 0.25],
+    [0.73, 0.62],
+    [-1.18, 1.22],
+    [7.2, -6.1],
+  ] as const) {
+    const ray = new Ray(new Vector3(16 + x, 12, z), new Vector3(0, -1, 0))
+    const hit = terrainHit(ray, [plain, hill], land)!
+    assert.equal(hit.plot, hill)
+    const expected = surface.sample(x, z).height
+    assert(expected > 0)
+    const [a, b] = footOffsets(surface, x, z, 0, 0.95, expected)!
+    assert(Math.abs(a * 0.95 + expected - surface.sample(x - 0.125, z).height) < 1e-9)
+    assert(Math.abs(b * 0.95 + expected - surface.sample(x + 0.125, z).height) < 1e-9)
+    assert(Math.abs(12 - hit.distance - expected) < 1e-6)
+    assert.equal(terrainHit(ray, [{ ...hill, prepared: true }])!.distance, 12)
+    ray.length = 1
+    assert.equal(terrainHit(ray, [hill]), undefined)
+  }
+  const ray = new Ray(new Vector3(0, 3, 0), new Vector3(1, -0.08, 0).normalize())
+  const hit = terrainHit(ray, [hill, plain])!
+  const point = ray.origin.add(ray.direction.scale(hit.distance))
+  assert.equal(hit.plot, hill)
+  assert(Math.abs(surface.sample(point.x - 16, point.z).height - point.y) < 1e-6)
+  assert.equal(terrainHit(ray, [plain]), undefined)
 })

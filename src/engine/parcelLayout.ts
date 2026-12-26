@@ -83,7 +83,12 @@ export function streamOrder(parcels: Parcel[], heading: Point) {
 export function surfaceKey(p: Parcel, near: Parcel[]) {
   const edges = near
     .filter((q) => Math.abs(q.dx - p.dx) + Math.abs(q.dz - p.dz) === SIDE)
-    .map((q) => q.id * 2 + Number(!p.dx && !p.dz && q.joined))
+    .map(
+      (q) =>
+        q.id * 4 +
+        2 * Number(p.elevation <= 0 && q.elevation > 0) +
+        Number(!p.dx && !p.dz && q.joined),
+    )
     .sort()
   return [p.id, p.elevation, p.prepared, p.wood, p.ore, ...p.initial, ...edges].join('/')
 }
