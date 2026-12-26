@@ -23,8 +23,8 @@ type Pose = (
   feet?: readonly number[],
   travel?: Travel,
 ) => void
-// The registry version still supplies the original four meshes. The candidate
-// can instead attach a joint relative to any node it got from this host.
+// Since Assets 1.1.0 a rig can attach a joint relative to any node it got
+// from this host. Keep the four-part pose for older designs.
 type Rig = {
   rig: (
     torso: TransformNode,

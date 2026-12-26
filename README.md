@@ -4,7 +4,7 @@ The browser client handles maps, 3D scenes, input and wallet interactions. It lo
 
 ## Local setup
 
-Use Node.js 24.18.0 and npm 11.16.0. Install the pinned `@myaiworld/assets` SDK from npm with the committed lockfile. The build needs no separate artwork checkout. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
+Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.1.0` from npm with the committed lockfile. The build needs no separate artwork checkout. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
 
 ```sh
 npm ci --ignore-scripts
@@ -56,4 +56,4 @@ Run `npm --prefix ../my-ai-world run preview:direct` to use the existing DEV wor
 
 Run `npm run build:static` to build into `.local/foundation`. Only this direct mode asks [Vite](vite.config.ts) to select the export condition from `@myaiworld/vara/networks`. Omit `VARA_NETWORK` for `dev`. Empty or unsupported networks and world overrides fail. The SDK owns the reviewed deployment and checks live programs and quotes. Update the exact package and lockfile together after npm verification, rebuild and run `node test/verify-dev.mjs` against the single local DEV. The hub preview also stages five resource catalogs. Ordinary Web and Pages have no direct deployment binding.
 
-The [local movement sample](test/README.md#movement-and-terrain) exercises player motion with synthetic plots. Local ground travel uses 2 m/s while walking and 4.2 m/s while running. New actions require the optional articulated asset rig. The pinned registry version uses the original four-part pose. Test candidates in an isolated build without changing the release lock.
+The [local movement sample](test/README.md#movement-and-terrain) exercises player motion with synthetic plots. Local ground travel uses 2 m/s while walking and 4.2 m/s while running. The pinned SDK supplies articulated clothing, jumping and swimming. Older rigs fall back to the four-part pose. Test candidates in an isolated build without changing the release lock.

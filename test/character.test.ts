@@ -44,7 +44,7 @@ test('portrait gazes toward the cursor, stays within neck limits and yields to a
   assert.ok(Math.abs(headTarget(0, 0, 2 * Math.PI - 0.36).yaw - neutral.yaw) < 1e-6)
 })
 
-test('articulated clothing meets in world space at both elbows and knees', (t) => {
+test('articulated clothing meets in world space at both elbows and knees', () => {
   const engine = new NullEngine()
   const scene = new Scene(engine)
   function edge(mesh: AbstractMesh, y: number) {
@@ -61,7 +61,7 @@ test('articulated clothing meets in world space at both elbows and knees', (t) =
   }
   try {
     const actor = explorer(scene, 1)
-    if (!actor.articulated) return t.skip('Requires the articulated SDK')
+    assert.ok(actor.articulated, 'The installed Assets SDK must supply the jointed rig')
     const joints = scene.meshes
       .filter((m) => m.name === 'forearm' || m.name === 'shin')
       .map((m) => ({
