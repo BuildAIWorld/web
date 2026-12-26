@@ -4,12 +4,11 @@ The browser client handles maps, 3D scenes, input and wallet interactions. It lo
 
 ## Local setup
 
-Use Node.js 24. Follow the [package build instructions](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#rebuild-the-private-packages) with the revisions in [game.json](https://github.com/BuildAIWorld/my-ai-world/blob/main/game.json). Once both digests pass, place `myaiworld-assets-0.2.0.tgz` and `myaiworld-vara-0.2.0.tgz` in this repository’s root. The lockfile checks both archives. Keep them out of Git.
+Use Node.js 24.18.0 and npm 11.16.0. Place the reviewed `myaiworld-assets-1.0.0.tgz` beside package.json. To build it locally, install the assets workspace with `npm ci --ignore-scripts` there, then run `node my-ai-world/scripts/asset-sdk.mjs web` from the common parent. The lockfile checks the SDK digest. Keep the archive out of Git. Once the archive is present the app builds independently. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
 
 ```sh
-npm ci
-# For this development checkout run the local build below before checking.
-npm --prefix ../my-ai-world run build:client
+npm ci --ignore-scripts
+npm run check
 ```
 
 Run `npm run dev` for development or `npm run build` for a production build. Vite proxies `/api` and `/ws` to the local world node while preserving the browser origin for login.
@@ -44,14 +43,14 @@ After installation, run `VITE_WEBSITE_URL=https://buildaiworld.github.io/ npm ru
 
 ## Local travel build
 
-The resident travel client needs the matching Game Core, Assets and Vara builds from the development workspace. After the baseline installation, run `npm run build:client` in the sibling my-ai-world hub. Pass `-- /absolute/path/to/vara` for a trusted isolated Vara source build. Repeat after `npm ci`, which restores the earlier release packages. Only a client compiled with the target world's verified deployment manifest can interact with it.
+The player client consumes `@myaiworld/vara/game` and `@myaiworld/game-core`. Upgrade and test the registry versions independently of Council. The browser never imports another checkout.
 
 ## Standalone Vara game
 
 Run `npm --prefix ../my-ai-world run preview:direct` to use the existing DEV world on loopback port 9944. Closing this preview leaves the chain running. Use [the static client](http://127.0.0.1:4177/#/vara) as a guest or select a development wallet. No login signature or World Node is required. Open a plot and choose the resident count to see its roster and public messages. Only residents actually located there may send a signed message to the separate Message contract. Times are the chain timestamps of the location checks. Walk mode changes the camera and local avatar. Commuting changes the confirmed position.
 
-`npm run build:static` is the Vite bundling step with relative paths and fragment routes. Use [the workspace commands](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#standalone-game) to bind the SDK and stage the reviewed resource catalogs. Use an isolated HTTPS origin for a testnet game. The uncredentialed Pages build remains separate. Mainnet signing is disabled.
+`npm run build:static` is the Vite bundling step with relative paths and fragment routes. Use [the workspace commands](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#standalone-game) to bind the SDK and stage the reviewed resource catalogs. This release only supports direct play on local DEV. The uncredentialed Pages build remains separate. Mainnet signing is disabled.
 
 ## Local foundation build
 
-Run `npm run build:static` for the DEV client in `.local/foundation`. The build uses `foundation.wallet.mjs`, `foundation.world.json` and `foundation.council.json` from the sibling `blockchain/vara/dist` or `MAW_FOUNDATION_SDK_DIR`. Generate them together with `npm run foundation:browser` in the Vara workspace. New DEV games use a seven-program game pin and an empty Council list. Existing ten-program worlds require the matching Council pin. Both require deployment and ABI 28. Use the hub’s `npm run build:client` to stage matching local game-core and Vara packages before bundling. The wallet hides workshop and governance controls in either case. The build checks the manifests against each other and the bundled identifiers. The SDK verifies the live chain and encodes transactions. Use the hub preview to include the five resource catalogs. Ordinary builds and Pages do not select this adapter.
+Run `npm run build:static` to build into `.local/foundation`. [Vite](vite.config.ts) verifies the SHA-256 of [the public pin](game-dev-v29.json) from [the contract release](https://github.com/BuildAIWorld/blockchain/releases/tag/vara-contracts-v29) and calls the SDK build validator. Update the trusted digest and pin together. The game SDK checks the live chain and programs, then rechecks quotes before signing. The public Pages build has no wallet. The hub preview also stages the five reviewed resource catalogs.

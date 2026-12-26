@@ -1,4 +1,4 @@
-import type { GenesisAction } from '@myaiworld/vara/wallet'
+import type { GenesisAction } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n'
 import { genesisCopy } from './copy'
 

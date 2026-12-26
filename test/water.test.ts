@@ -1,3 +1,4 @@
+import { sample as officialSample } from '@myaiworld/assets/node'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -33,7 +34,7 @@ const water = new Map(
   styles.map((id) => [
     id,
     waterModel(
-      readFileSync(new URL('../node_modules/@myaiworld/assets/system/terrain/' + id + '.json', import.meta.url)),
+      readFileSync(officialSample('terrain', id)),
     ),
   ]),
 )

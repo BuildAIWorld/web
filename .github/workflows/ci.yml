@@ -17,28 +17,18 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          repository: BuildAIWorld/my-ai-world
-          ref: efe5b75d45c9aea1d1671aa1d95889a674392051
-          path: my-ai-world
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
           repository: BuildAIWorld/assets
-          ref: 9190f96f1e0153ae5e60676b67558c1915ef5e92
           path: assets
           persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: BuildAIWorld/blockchain
-          ref: d38025c50d7b9bd95224a93b784d97a9f55ed4e1
-          path: blockchain
-          persist-credentials: false
-      - run: node my-ai-world/scripts/prepare.mjs "$RUNNER_TEMP/game"
+      - working-directory: assets
+        run: |
+          npm ci --ignore-scripts
+          cp "$(npm run --silent sdk:pack)" ../web/myaiworld-assets-1.0.0.tgz
       - working-directory: web
         run: |
-          cp "$RUNNER_TEMP/game"/myaiworld-*.tgz .
           npm ci --ignore-scripts
           npm run check
+          npm run build:static
       - name: Build public map
         if: github.ref == 'refs/heads/main'
         working-directory: web

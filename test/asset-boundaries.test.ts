@@ -1,3 +1,4 @@
+import { icons } from '@myaiworld/assets/node'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +8,7 @@ import { isFileServingAllowed, resolveConfig } from 'vite'
 test('the dev server mounts system icons and excludes submissions and experiments', async () => {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const config = await resolveConfig({ root }, 'serve')
-  assert.equal(resolve(config.publicDir), resolve(root, 'node_modules/@myaiworld/assets/system/static'))
+  assert.equal(resolve(config.publicDir), resolve(icons))
   const serves = (file: string) =>
     isFileServingAllowed(config, '/@fs/' + resolve(root, '../assets', file).replaceAll('\\', '/'))
   assert.equal(serves('system/characters/explorer.ts'), false)

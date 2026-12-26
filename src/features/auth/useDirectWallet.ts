@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { connectWallet, varaWallet } from '@myaiworld/vara/wallet'
+import { connectWallet, varaWallet } from '@myaiworld/vara/game'
 import type {
   NetworkStatus,
   PlayerSession,

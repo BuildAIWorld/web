@@ -1,3 +1,4 @@
+import { sample as officialSample } from '@myaiworld/assets/node'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -40,7 +41,7 @@ import type { Parcel } from '../src/app/sceneParcel.js'
 
 const sample = (name: string) =>
   treeStyle(
-    readFileSync(new URL('../node_modules/@myaiworld/assets/system/resources/tree-' + name + '.json', import.meta.url)),
+    readFileSync(officialSample('resources', 'tree-' + name)),
   )
 const green = sample('green')
 const gold = sample('gold')
@@ -214,7 +215,7 @@ test('trees keep their own revision floor, validate cached content and reject a 
 const species = (id: string) => ({
   id,
   model: treeModel(
-    readFileSync(new URL('../node_modules/@myaiworld/assets/system/resources/' + id + '.json', import.meta.url)),
+    readFileSync(officialSample('resources', id)),
   ),
 })
 const pine = species('pine')
@@ -438,7 +439,7 @@ function seasonalSpecies(id: string) {
     id,
     model: seasonalTree(
       readFileSync(
-        new URL('../node_modules/@myaiworld/assets/system/resources/' + id + '-seasonal.json', import.meta.url),
+        officialSample('resources', id + '-seasonal'),
       ),
     ),
   }

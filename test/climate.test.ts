@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/wallet'
+import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/game'
 import {
   appearance,
   sampleConditions,
@@ -46,7 +46,7 @@ test('chain local time, snow and water remain independent', () => {
 test('reject mixed heights and aborted frames without sampling hidden terrain', async () => {
   const scene = {
     at: '0x' + 'ab'.repeat(32),
-    deployment: 23,
+    capabilities: { climate: true },
     block: 32,
     plots: [
       { x: 3, z: 1, id: 1 },
@@ -66,11 +66,19 @@ test('reject mixed heights and aborted frames without sampling hidden terrain', 
   const cancel = new AbortController()
   assert.equal(await sampleConditions(client, scene, 999, cancel.signal), undefined)
   assert.equal(
-    await sampleConditions(client, { ...scene, deployment: 8 }, 1, cancel.signal),
+    await sampleConditions(
+      client,
+      {
+        ...scene,
+        capabilities: { ...scene.capabilities, climate: false },
+      } as unknown as GenesisSnapshot,
+      1,
+      cancel.signal,
+    ),
     undefined,
   )
   assert.equal((await sampleConditions(client, scene, 1, cancel.signal))?.environment.length, 1)
-  const current = { ...scene, deployment: 28 }
+  const current = { ...scene, deployment: 999 }
   assert.equal((await sampleConditions(client, current, 1, cancel.signal))?.environment.length, 1)
   await assert.rejects(
     sampleConditions(client, { ...scene, block: 33 }, 1, cancel.signal),

@@ -1,7 +1,7 @@
 import { PendingAction } from '../../ui/feedback'
 import { Disclosure } from '../../ui/display'
 import { useEffect, useState } from 'react'
-import { formatVara, worldPoint } from '@myaiworld/vara/wallet'
+import { formatVara, worldPoint } from '@myaiworld/vara/game'
 import { key } from '@myaiworld/game-core'
 import type { Locale } from '../../i18n'
 import type { Live } from './useGenesis'
@@ -72,7 +72,7 @@ function OrderDetails(props: Props & { nonce: string; kind: 'survey' | 'buy' | '
             [l.rejected, l.pending, l.confirmed, l.refund][receipt.state]}
         </span>
       )}
-      {s.deployment === 28 && receipt?.action === 2 && receipt.state === 1 && (
+      {s.capabilities?.purchaseReceipt && receipt?.action === 2 && receipt.state === 1 && (
         <PendingAction
           pending={!!props.progress}
           disabled={disabled || s.block < recoverAt}

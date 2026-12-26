@@ -21,3 +21,5 @@ Pass the same player state to [WalletPanel](WalletPanel.tsx), [WalletStatus and 
 The floating WalletButton shows an icon and status on desktop and the icon alone on phones. It retains its accessible status in both layouts. Never put an address, portrait or name in the trigger or its tooltip. Keep identity verification inside the panel.
 
 WalletSheet applies the shared `ui-ocean` class to guest, account and resident views. The header wallet stays mounted beside the network button. Use the wallet button itself as the desktop alignment reference, including when the block height changes.
+
+Direct connection and wallet discovery use the game SDK. Clear the active session on account or network change.

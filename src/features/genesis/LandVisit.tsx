@@ -24,7 +24,7 @@ import {
   LocateFixed,
   CircleHelp,
 } from 'lucide-react'
-import { worldPoint, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldPoint, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/game'
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
@@ -32,7 +32,8 @@ import { shortAddress } from '../world/copy'
 import { surroundings, type Site, type Node, type Resource } from '../../app/sceneParcel'
 import type { MountParcel } from '../../app/sceneParcel'
 import { genesisCopy, quoteNotice } from './copy'
-import { useOrderNotice } from './useGenesis'
+import { feeAmount, feeSplit } from './fees'
+import { useOrderNotice, useQuoteScope } from './useGenesis'
 import type { Walker } from './neighbors'
 import { useNeighborhood } from './Neighborhood'
 import { BirthArrival } from './Birth'
@@ -154,6 +155,7 @@ export function LandVisit({
   const [quote, review] = useState<Offer>()
   const [operation, wait] = useState<Operation>()
   const busy = !!operation
+  const quoteScope = useQuoteScope(client, s, offline)
   const { notice, say, pending, result: orderResult } = useOrderNotice(s, locale)
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
   const currentPlot = useRef(plot.id)
@@ -175,7 +177,10 @@ export function LandVisit({
     () => review(undefined),
     [
       client,
+      offline,
+      s.capabilities?.buy,
       s.protocol?.rules.version,
+      s.nextRuleBlock,
       s.person?.serial,
       s.person?.controllerVersion,
       s.position?.revision,
@@ -246,14 +251,15 @@ export function LandVisit({
   const travel = travelCopy(locale),
     buyText = purchaseCopy(locale)
   const here = s.plots.find((p) => p.id === s.position?.id)
-  const hasClimate = [22, 23, 28].includes(s.deployment)
+  const hasClimate = s.capabilities?.climate
   const ready = !offline && !!wallet.connection && !!s.person && !s.transfers.outgoing
   useEffect(() => {
     if (s.transfers.outgoing) review(undefined)
   }, [s.transfers.outgoing?.ticket])
   const gather = state === 'mine' || state === 'public'
   const buy = state === 'available' || state === 'priority'
-  const buyingPending = s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1
+  const buyingPending =
+    s.capabilities?.purchaseReceipt && s.latest?.action === 2 && s.latest.state === 1
   const prepare = state === 'mine' && !plot.prepared && plot.elevation > 0 && plot.elevation <= 3
   const recipe = '2 ' + l.wood + ' · 1 ' + l.ore
   const names = { wood: l.gatherWood, ore: l.gatherOre, buy: l.buy, prepare: l.prepare }
@@ -270,15 +276,18 @@ export function LandVisit({
       pending(s.latest?.nonce)
       return
     }
+    if (action === 'buy' && (!s.capabilities?.buy || s.buyTotals?.[1] === undefined)) return
     wait({ kind: action, phase: quote ? 'sign' : 'quote' })
     say('')
     try {
       if (!quote) {
+        const check = quoteScope()
         const trip =
-          action === 'buy' && s.deployment === 28
+          action === 'buy' && s.capabilities?.purchaseReceipt
             ? await preparePurchase(client, s, [plot.id])
             : undefined
         const offer = trip ?? (await client.quote(action, [plot.id], s.round, undefined, s))
+        check()
         if (currentPlot.current === plot.id) review({ ...offer, action, trip })
         return
       }
@@ -286,7 +295,7 @@ export function LandVisit({
         wait({ kind: action, phase }),
       )
       if (currentPlot.current !== plot.id) return
-      if (action === 'buy' && s.deployment === 28) {
+      if (action === 'buy' && s.capabilities?.purchaseReceipt) {
         if (receipt.ids.includes(plot.id)) controls.current?.act(action)
         review(undefined)
         say(purchaseSummary(locale, receipt) ?? l.pendingReceipt, receipt)
@@ -402,7 +411,7 @@ export function LandVisit({
               <div className="visit-stock">
                 <TreePine aria-label={l.wood} /> {plot.wood} <Pickaxe aria-label={l.ore} />{' '}
                 {plot.ore}
-                {[23, 28].includes(s.deployment) && button}
+                {s.capabilities?.neighbors && button}
               </div>
             </>
           )}
@@ -486,7 +495,9 @@ export function LandVisit({
               {quote.action === 'prepare'
                 ? recipe
                 : quote.action === 'buy'
-                  ? l.split
+                  ? l.saleFee +
+                    ' · ' +
+                    feeSplit(locale, s.protocol?.rules, 'buy', quote.trip?.deposit ?? quote.value)
                   : l[quote.action] + ' × 1'}
             </span>
             {quote.trip && (
@@ -495,6 +506,9 @@ export function LandVisit({
                   {travel.steps} {quote.trip.path.length - 1} · {travel.fare} {quote.trip.fare}{' '}
                   TVARA · {buyText.deposit} {quote.trip.deposit} TVARA
                 </span>
+                <span>
+                  {travel.fare} · {feeSplit(locale, s.protocol?.rules, 'travel', quote.trip.fare)}
+                </span>
                 <details>
                   <summary>
                     {travel.route} · #{quote.trip.validBefore}
@@ -502,13 +516,13 @@ export function LandVisit({
                   {quote.trip.path.map((id) => key(worldPoint(id))).join(' → ')}
                 </details>
                 <span>{buyText.risk}</span>
-                <span>
-                  {travel.total} {quote.maximum} TVARA
-                </span>
               </>
             )}
             <span>
               {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
+            </span>
+            <span>
+              {travel.total} {feeAmount(locale, quote.maximum)}
             </span>
             <div>
               <button disabled={busy} onClick={cancel}>
@@ -559,8 +573,15 @@ export function LandVisit({
                 </button>
               )}
               {ready && buy && (
-                <button className="wild-go" disabled={busy} onClick={() => void order('buy')}>
-                  {buyingPending ? l.pending : l.buy + ' · ' + s.buyTotals[1] + ' TVARA'}
+                <button
+                  className="wild-go"
+                  disabled={
+                    busy ||
+                    (!buyingPending && (!s.capabilities?.buy || s.buyTotals?.[1] === undefined))
+                  }
+                  onClick={() => void order('buy')}
+                >
+                  {buyingPending ? l.pending : l.buy + ' · ' + feeAmount(locale, s.buyTotals?.[1])}
                 </button>
               )}
               {ready &&

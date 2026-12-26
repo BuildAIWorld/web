@@ -34,6 +34,8 @@ node --import tsx --test test/{landscape,water,preview}.test.ts
 
 ## Offline preview
 
+Use the installed Assets SDK /node helpers for official sample paths and packer commands. Tests exercise the same package as the app.
+
 From the common parent run `web/node_modules/.bin/tsx web/test/preview.ts "$stage" "$output"` with an existing official staging directory and a new HTML filename. Follow the [full example](https://github.com/BuildAIWorld/assets/blob/main/schemas/README.md#preview-and-batch-updates) to prepare and install data.
 
 [preview.ts](preview.ts) reads finished packs through official validators and uses the production structure interpreter and `Geometry`. [thumbnail.ts](thumbnail.ts) uses orthographic projection and per-pixel depth tests to render transparent 384 × 384 PNGs. Each item is centered. The HTML has no scripts or external dependencies.
@@ -56,7 +58,7 @@ Climate tests include solar time, pinned cloud samples, mixed heights and water 
 
 The same tests hold a snapshot open across multiple heights, then verify catch-up, duplicate suppression, recovery after an error and disposal of both successful and failed reads on a view change.
 
-[Climate](climate.test.ts) and [travel](travel.test.ts) use fixed block hashes for frame selection. The climate test checks that the standalone deployment 28 exposes local conditions. Browser signing and RPC interruption checks run with the [local foundation build](../README.md#local-foundation-build).
+[Climate](climate.test.ts) and [travel](travel.test.ts) use fixed block hashes for frame selection. The climate test checks that local conditions require the climate capability. Browser signing and RPC interruption checks run with the [local foundation build](../README.md#local-foundation-build).
 
 [World controls](worldControls.test.ts) covers full rotation, interruption, reduced motion, closed-region gestures and map restoration. [Climate](climate.test.ts) also checks the overview height, sunrise, sunset, date rollover and seasonal inversion. Run both with npm test.
 
@@ -86,7 +88,7 @@ For survey tracking, keep zoom and orientation fixed during each run. Compare su
 
 [Travel](travel.test.ts) checks that purchase planning starts at the recorded position, includes every selected plot and allows a free zero-step visit.
 
-Run `node --import tsx --test test/travel.test.ts` for v28 purchase receipts, survey phases, permanent discoverer IDs, payer and world isolation, and rereading prior orders after a reload. These tests use SDK fixtures. The direct DEV browser check runs with the [hub preview](../README.md#local-foundation-build).
+Run `node --import tsx --test test/travel.test.ts` for SDK purchase receipts, survey phases, permanent discoverer IDs, payer and world isolation, and rereading prior orders after a reload. These tests use SDK fixtures. The direct DEV browser check runs with the [hub preview](../README.md#local-foundation-build).
 
 The browser suite checks palette inheritance and overrides. Open [the owned corridor](ui.html?owned#walk) to test the amber card, collapse, help, local commute callback and the switch to public land. Compare stakes in survey and walk modes. [The resident fixture](ui.html?owned#resident) shows wood 24 and ore 8. Both use simulated data.
 
@@ -119,3 +121,11 @@ The browser suite checks five locales, quote precision, route disclosure, help d
 [Demo](ui.html?panel&demo#atlas) opts into simulated submission and receipt timers in the browser fixture only. Select the lower right plot and request a commute or purchase. Verify the spinner, wallet, submission and receipt states and check the purchase result and dismissal at 360 × 720. No wallet or funds are used. The browser suite checks commute fees and mixed outcomes. travel.test.ts covers stage labels in five locales.
 
 The map transaction demo returns a standalone action 23 for commutes. Verify a single fare row and destination at 320 px. The browser suite also covers rejected travel, combined surveys and absent destinations.
+
+## World v4 checks
+
+Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact fee splits, cached surface repricing and seam crossings. In [changed rules](ui.html?panel&changed#atlas), select the center plot: purchase is disabled when its price is unavailable. In [delayed quote](ui.html?panel&slow#atlas), request the purchase and immediately switch rules. The old response must not restore the confirm button. Both fixtures are local simulations.
+
+Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
+
+Run `node test/verify-dev.mjs` to load the direct Vite configuration and check a finalized game snapshot on loopback before starting the preview.

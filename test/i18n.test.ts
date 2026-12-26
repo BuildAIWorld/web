@@ -55,3 +55,12 @@ test('all locales include live exploration and settlement text', async () => {
     assert(Object.values(text).every((value) => value.trim()))
   }
 })
+
+test('resident stake confirmation preserves the quoted precision and duration in every language', async () => {
+  const { serviceCopy } = await import('../src/features/genesis/serviceCopy.js')
+  for (const text of Object.values(serviceCopy)) {
+    const label = text.lock('2.345678901234', 47)
+    assert.match(label, /2\.345678901234 TVARA/)
+    assert.match(label, /47/)
+  }
+})

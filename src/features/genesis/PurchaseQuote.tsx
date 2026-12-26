@@ -12,13 +12,14 @@ import {
   Wallet,
 } from 'lucide-react'
 import { key } from '@myaiworld/game-core'
-import { worldPoint } from '@myaiworld/vara/wallet'
+import { worldPoint } from '@myaiworld/vara/game'
 import { messages, type Locale } from '../../i18n'
 import { IconButton } from '../../ui/controls'
 import { Dialog } from '../../ui/dialog'
 import { Disclosure } from '../../ui/display'
 import { genesisCopy } from './copy'
 import { purchaseOf, purchaseCopy, travelCopy, type prepareTravel } from './travel'
+import { feeSplit, type FeeRules } from './fees'
 import './purchase.css'
 
 type Trip = Pick<
@@ -77,7 +78,12 @@ const words = {
   },
 } satisfies Record<Locale, Record<string, string>>
 
-type QuoteProps = { trip: Trip; locale: Locale; action?: 'buy' | 'move' | 'explore' }
+type QuoteProps = {
+  trip: Trip
+  locale: Locale
+  rules?: FeeRules
+  action?: 'buy' | 'move' | 'explore'
+}
 const fareHelp = {
   'zh-Hans': '签名金额为路费。最高支出还包括网络费预留上限。',
   'zh-Hant': '簽名金額為路費。最高支出還包括網路費預留上限。',
@@ -86,7 +92,7 @@ const fareHelp = {
   ko: '서명 금액은 통행료입니다. 최대 지출에는 네트워크 수수료 예비금도 포함됩니다.',
 }
 
-function FeeHelp({ trip, locale, action = 'buy' }: QuoteProps) {
+function FeeHelp({ trip, locale, rules, action = 'buy' }: QuoteProps) {
   const label = words[locale]
   const [open, show] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
@@ -137,20 +143,28 @@ function FeeHelp({ trip, locale, action = 'buy' }: QuoteProps) {
         {action === 'move' ? (
           <p>{fareHelp[locale]}</p>
         ) : action === 'explore' ? (
-          <p>{genesisCopy[locale].reserve}</p>
+          <p>{travelCopy(locale).risk}</p>
         ) : (
           <>
             <p>{label.payment}</p>
             <p>{trip.path.length > 1 ? purchaseCopy(locale).risk : label.refund}</p>
-            <p>{genesisCopy[locale].split}</p>
           </>
+        )}
+        <p>
+          {travelCopy(locale).fare} · {feeSplit(locale, rules, 'travel', trip.fare)}
+        </p>
+        {action !== 'move' && (
+          <p>
+            {action === 'buy' ? genesisCopy[locale].saleFee : genesisCopy[locale].surveyFee} ·{' '}
+            {feeSplit(locale, rules, action, trip.deposit)}
+          </p>
         )}
       </Dialog>
     </>
   )
 }
 
-export function PurchaseQuote({ trip, locale, action = 'buy' }: QuoteProps) {
+export function PurchaseQuote({ trip, locale, rules, action = 'buy' }: QuoteProps) {
   const l = genesisCopy[locale]
   const travel = travelCopy(locale)
   const label = words[locale]
@@ -202,7 +216,7 @@ export function PurchaseQuote({ trip, locale, action = 'buy' }: QuoteProps) {
       )}
       <div className="purchase-heading">
         <b>{label.fees} · TVARA</b>
-        <FeeHelp action={action} trip={trip} locale={locale} />
+        <FeeHelp rules={rules} action={action} trip={trip} locale={locale} />
         <span>
           <Box aria-hidden="true" />
           {label.until} #{trip.validBefore}

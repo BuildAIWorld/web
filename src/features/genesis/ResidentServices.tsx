@@ -1,16 +1,16 @@
 import { AmountField } from '../../ui/fields'
 import { Disclosure } from '../../ui/display'
 import { SigningStatus } from '../auth/WalletChoices'
-import { InlineNotice } from '../../ui/feedback'
 import { Button } from '../../ui/controls'
 import { useState, useEffect } from 'react'
 import { ChevronDown, Hammer } from 'lucide-react'
 import {
+  formatVara,
   serviceActions,
   type Services,
   type ServiceAction,
   type GenesisClient,
-} from '@myaiworld/vara/wallet'
+} from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
@@ -33,6 +33,7 @@ export function ResidentServices({
 }) {
   const [open, expand] = useState(false)
   const [data, set] = useState<Services | null>()
+  const [changed, setChanged] = useState(false)
   const [input, type] = useState('')
   const [lookup, find] = useState('')
   const [busy, wait] = useState(false)
@@ -47,8 +48,11 @@ export function ResidentServices({
       (row) => {
         if (active) set(row)
       },
-      () => {
-        if (active) set(null)
+      (error) => {
+        if (!active) return
+        set(null)
+        review(undefined)
+        setChanged(!!quoteNotice(l, error))
       },
     )
     return () => {
@@ -59,7 +63,7 @@ export function ResidentServices({
     set(undefined)
     review(undefined)
     say(undefined)
-  }, [lookup, client, open, s.person?.controllerVersion])
+  }, [lookup, client, open, s.person?.controllerVersion, s.protocol?.rules.version])
   const ready =
     !!wallet.connection &&
     !offline &&
@@ -70,6 +74,10 @@ export function ResidentServices({
   const charter = data?.charter,
     shop = data?.workshop,
     order = shop?.order
+  function label(action: ServiceAction) {
+    if (action !== 'lock') return c[action]
+    return charter ? c.lock(formatVara(charter.bondAmount), charter.bondBlocks) : l.failed
+  }
   const actions = data ? serviceActions(data) : []
   async function proceed(action: ServiceAction) {
     if (!ready || !data || !wallet.connection) return
@@ -104,7 +112,9 @@ export function ResidentServices({
       {open && (
         <div className="service-sheet">
           {notice && <SigningStatus tone={notice.tone}>{notice.message}</SigningStatus>}
-          {data === null && <InlineNotice tone="error">{l.failed}</InlineNotice>}
+          {data === null && (
+            <SigningStatus tone="error">{changed ? l.quoteChanged : l.failed}</SigningStatus>
+          )}
           {data === undefined && <p>{messages[locale].loading}</p>}
           {data && (
             <>
@@ -141,7 +151,7 @@ export function ResidentServices({
                       {order.asset && <code>{order.asset}</code>}
                       {order.source && (
                         <span>
-                          {c.period} {order.period} · ✓ {order.source[2]} · {order.source[3]}/32
+                          {c.period} {order.period} · ✓ {order.source[2]} · {order.source[3]}/{shop.limit}
                         </span>
                       )}
                     </>
@@ -170,7 +180,7 @@ export function ResidentServices({
                       ),
                   )}
                   <b>
-                    {c.bond} · {charter.bond ? '1 TVARA' : '—'}
+                    {c.bond} · {charter.bond ? `${formatVara(charter.bondAmount)} TVARA` : '—'}
                   </b>
                   {charter.bond && (
                     <span>
@@ -187,7 +197,7 @@ export function ResidentServices({
               {!wallet.connection && <p>{messages[locale].resumeWallet}</p>}
               {quote ? (
                 <section>
-                  <b>{c[quote.action]}</b>
+                  <b>{label(quote.action)}</b>
                   <code>{quote.endpoint}</code>
                   {quote.until && (
                     <span>
@@ -214,7 +224,7 @@ export function ResidentServices({
                 <div className="service-buttons">
                   {actions.map((a) => (
                     <Button key={a} disabled={!ready} onClick={() => proceed(a)}>
-                      {c[a]}
+                      {label(a)}
                     </Button>
                   ))}
                 </div>

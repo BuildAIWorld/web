@@ -1,41 +1,21 @@
+import { createHash } from 'node:crypto'
+import { validateDeployment } from '@myaiworld/vara/node'
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { fileURLToPath } from 'node:url'
+import { icons } from '@myaiworld/assets/node'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-function devWallet() {
-  const sdk = resolve(process.env.MAW_FOUNDATION_SDK_DIR || '../blockchain/vara/dist')
-  const world = JSON.parse(readFileSync(join(sdk, 'foundation.world.json'), 'utf8'))
-  const pins = JSON.parse(readFileSync(join(sdk, 'foundation.council.json'), 'utf8'))
-  const gameOnly = Object.hasOwn(world, 'game')
-  const pin = gameOnly ? world.game : pins[0]
-  const count = gameOnly ? 7 : 10
-  const wallet = join(sdk, 'foundation.wallet.mjs')
-  // The DEV wallet is prebundled with its own pins. Catch a stale bundle before serving it.
-  const source = readFileSync(wallet, 'utf8')
+function devWorld() {
+  const data = readFileSync(new URL('./game-dev-v29.json', import.meta.url))
   if (
-    !Array.isArray(pins) ||
-    pins.length !== (gameOnly ? 0 : 1) ||
-    Boolean(pin?.root?.charter) === gameOnly ||
-    pin?.deployment !== 28 ||
-    pin.abi !== 28 ||
-    pin.root?.address !== world.registry ||
-    pin.root?.origin !== world.world ||
-    pin.block !== world.first ||
-    !Array.isArray(pin.codes) ||
-    pin.codes.length !== count ||
-    new Set(pin.codes).size !== count ||
-    pin.root?.code !== pin.codes[0] ||
-    ![pin.network, pin.block, pin.root.address, pin.root.origin, pin.birth, ...pin.codes].every(
-      (id) => typeof id === 'string' && /^0x[0-9a-f]{64}$/.test(id) && !/^0x0+$/.test(id),
-    ) ||
-    ![pin.network, world.first, world.world, world.registry, ...pin.codes].every((id) => source.includes(id))
+    createHash('sha256').update(data).digest('hex') !==
+    'e478cd3d9030de1440e88d81efa24b7f78749f52e9eb81edfd67bc056a63ec63'
   )
-    throw Error('Inconsistent DEV game bundle. Run foundation:browser in blockchain/vara.')
-  return wallet
+    throw Error('Untrusted DEV game configuration')
+  return validateDeployment(JSON.parse(data.toString()), 'game').world
 }
 
 export default defineConfig(({ mode }) => {
@@ -44,20 +24,13 @@ export default defineConfig(({ mode }) => {
   const foundation = mode === 'direct' && network === 'dev'
   if (process.env.MAW_FOUNDATION === '1' && !foundation)
     throw Error('Foundation requires a direct DEV build')
-  if (mode === 'direct' && !foundation && (network !== 'test' || !process.env.MAW_DISPOSABLE))
-    throw Error('Use the verified testnet manifest build for a non-DEV game')
+  if (mode === 'direct' && !foundation) throw Error('This SDK only supports local DEV')
   return {
-    resolve: foundation
-      ? {
-          alias: {
-            '@myaiworld/vara/wallet': devWallet(),
-          },
-        }
-      : undefined,
+    define: foundation ? { __foundationWorld: JSON.stringify(devWorld()) } : undefined,
     build:
       mode === 'direct'
         ? {
-            outDir: foundation ? '.local/foundation' : '.local/testnet',
+            outDir: '.local/foundation',
           }
         : undefined,
     plugins: [
@@ -84,9 +57,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    publicDir: fileURLToPath(
-      new URL('system/static/', import.meta.resolve('@myaiworld/assets/package.json')),
-    ),
+    publicDir: icons,
     // Avoid reloading the form the first time a lazy character preview opens.
     optimizeDeps: { include: ['@babylonjs/core/Meshes/transformNode.js'] },
     server: {

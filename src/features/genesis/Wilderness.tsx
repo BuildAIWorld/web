@@ -10,6 +10,7 @@ import { surfaceLabel, weatherLabel } from './climate'
 import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
 import { TravelLog } from './TravelLog'
 import {
+  arrivedOnly,
   prepareTravel,
   travelCopy,
   preparePurchase,
@@ -31,7 +32,8 @@ import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
 import { genesisCopy, quoteNotice } from './copy'
-import { useOrderNotice } from './useGenesis'
+import { feeAmount, feeSplit } from './fees'
+import { useOrderNotice, useQuoteScope } from './useGenesis'
 import { useState, useRef, useEffect, useMemo, useImperativeHandle, useLayoutEffect } from 'react'
 import {
   Footprints,
@@ -55,7 +57,7 @@ import {
   type GenesisClient,
   type GenesisSnapshot,
   type GenesisAction,
-} from '@myaiworld/vara/wallet'
+} from '@myaiworld/vara/game'
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
 import { mountAtlas, type Atlas } from './atlasMap'
@@ -202,11 +204,13 @@ function Board({
   const [ids, select] = useState<number[]>([])
   const [via, stops] = useState<number[]>([])
   const purchase = s.latest && purchaseSummary(locale, s.latest)
-  const buyingPending = s.deployment === 28 && s.latest?.action === 2 && s.latest.state === 1
+  const buyingPending =
+    s.capabilities?.purchaseReceipt && s.latest?.action === 2 && s.latest.state === 1
   const [buying, mode] = useState(false)
   const [quote, review] = useState<Quote & { action: Request; round: number; trip?: Trip }>()
   const [operation, wait] = useState<Operation>()
   const busy = !!operation
+  const quoteScope = useQuoteScope(client, s, offline)
   const actions = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (busy && operation?.kind !== 'resume') actions.current?.scrollIntoView({ block: 'nearest' })
@@ -245,6 +249,7 @@ function Board({
     stops(removeVisit(here, via, index))
     say('')
   }
+  const surveyLimit = Math.min(s.surveyLimit, s.cap - s.plots.length)
   const selected = ids.map((id) => map.get(id)).filter((p): p is Plot => !!p)
   const labels = l
   const point = worldPoint
@@ -315,7 +320,7 @@ function Board({
         ? [id]
         : old.includes(id)
           ? old.filter((x) => x !== id)
-          : old.length < (buy ? s.batch : s.surveyLimit)
+          : old.length < (buy ? s.batch : surveyLimit)
             ? [...old, id]
             : old,
     )
@@ -392,8 +397,13 @@ function Board({
     s.owner,
     s.position?.revision,
     locked,
+    offline,
     vacant,
+    s.capabilities?.buy,
+    s.capabilities?.explore,
+    s.capabilities?.travel,
     s.protocol?.rules.version,
+    s.nextRuleBlock,
   ])
   useEffect(() => {
     if (!visiting && here !== undefined) locate(here)
@@ -410,10 +420,9 @@ function Board({
   useEffect(() => {
     if (visiting || !s.last || last.current === s.last[0]) return
     last.current = s.last[0]
-    const won =
-      s.deployment === 28
-        ? discoveries(s)
-        : s.plots.filter((p) => p.round === last.current && p.discoverer === s.owner)
+    const won = s.capabilities?.roundStatus
+      ? discoveries(s)
+      : s.plots.filter((p) => p.round === last.current && p.discoverer === s.owner)
     reset()
     if (!won.length) {
       say(s.latest?.round === last.current && s.latest.state === 3 ? l.roundExpired : l.noDiscovery)
@@ -437,15 +446,27 @@ function Board({
         ids.length <= s.batch &&
         selected.length === ids.length &&
         selected.every((p) => ['priority', 'available'].includes(state(p)))
-      : !s.pending.length && !selected.length && (!s.deadline || s.block < s.deadline))
+      : ids.length <= surveyLimit &&
+        !s.pending.length &&
+        !selected.length &&
+        (!s.deadline || s.block < s.deadline))
+  const total = (buying ? s.buyTotals : s.exploreTotals)?.[ids.length]
+  const ruleChange =
+    !buying && !s.deadline && s.nextRuleBlock != null && s.block + s.window > s.nextRuleBlock
+  const unavailable =
+    !expired &&
+    !(buying && buyingPending) &&
+    (total === undefined || ruleChange || !(buying ? s.capabilities?.buy : s.capabilities?.explore))
+  const moveUnavailable = !s.capabilities?.travel || !s.protocol?.rules.travel
   const action = expired ? 'expire' : buying ? 'buy' : 'explore'
   async function transact(request: Request = quote?.action ?? action) {
-    if (offline || busy) return
+    if (offline || busy || (request === 'move' && moveUnavailable)) return
     if (request === 'buy' && buyingPending) {
       review(undefined)
       openStats(true)
       return
     }
+    if ((request === 'buy' || request === 'explore') && unavailable) return
     const destination = request === 'move' ? quote?.trip?.path.at(-1) : undefined
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
@@ -454,6 +475,7 @@ function Board({
     say('')
     try {
       if (!quote) {
+        const check = quoteScope()
         const trip =
           request === 'move'
             ? await prepareTravel(
@@ -463,7 +485,7 @@ function Board({
                 ids[0]!,
                 via.at(-1) === ids[0] ? via.slice(0, -1) : via,
               )
-            : request === 'buy' && s.deployment === 28
+            : request === 'buy' && s.capabilities?.purchaseReceipt
               ? await preparePurchase(client, s, ids)
               : request === 'explore' && s.position
                 ? await prepareTravel(client, s, ids, undefined, via)
@@ -471,6 +493,7 @@ function Board({
         if (request === 'move' && !trip) return
         const offer =
           trip ?? (await client.quote(request as GenesisAction, ids, s.round, undefined, s))
+        check()
         review({
           ...offer,
           trip,
@@ -490,14 +513,15 @@ function Board({
         wait({ kind: request, phase }),
       )
       reset()
-      if (receipt.action === 24 && receipt.state === 0 && receipt.paid !== '0') say(travel.partial)
+      if (arrivedOnly(receipt)) say(travel.partial)
       else if (request === 'move')
         say(receipt.state === 2 ? l.confirmed : l.rejected, receipt, destination)
       else if (request === 'prepare') say(l.prepared)
       else if (resource) say((resource === 'wood' ? l.wood : l.ore) + ' +1')
       else if (action === 'buy') {
         say(
-          purchaseSummary(locale, receipt) ?? (s.deployment === 28 ? l.pendingReceipt : l.bought),
+          purchaseSummary(locale, receipt) ??
+            (s.capabilities?.purchaseReceipt ? l.pendingReceipt : l.bought),
           receipt,
         )
       }
@@ -718,7 +742,7 @@ function Board({
       )}
       <div className="wild-title journey-title">
         <small>
-          VARA　/　{s.active === 65536 ? 'GENESIS' : l.matrix}{' '}
+          VARA　/　{s.active < s.cap ? 'GENESIS' : l.matrix}{' '}
           <span data-stage={stage}>
             {stage === 'newcomer' ? (direct ? t.walletReady : t.signedIn) : g[stage]}
           </span>{' '}
@@ -799,14 +823,21 @@ function Board({
               {b.residents}　{s.population} · {b.place}　{s.habitable}
             </span>
             <span>
-              {l.explored}　<b>{s.plots.length}</b> / {s.active.toLocaleString(locale)}
+              {l.explored}　<b>{s.plots.length.toLocaleString(locale)}</b>
+              {s.active < s.cap && ` / ${s.active.toLocaleString(locale)}`}
             </span>
             <span>
               {l.cap}　{s.cap.toLocaleString(locale)}
             </span>
             <span>
-              {l.burn}　{s.burn} TVARA
+              {l.burn}　{feeAmount(locale, s.burn)}
             </span>
+            {s.protocol && (
+              <span>
+                {l.rules} v{s.protocol.rules.version}
+                {s.nextRuleBlock != null && ` · ${l.nextRules} #${s.nextRuleBlock}`}
+              </span>
+            )}
             {s.owner && (
               <span>
                 {l.inventory}　{l.wood} {s.wood} · {l.ore} {s.ore}
@@ -817,7 +848,7 @@ function Board({
                 {l.recent} ·{' '}
                 {purchase
                   ? purchase
-                  : s.latest.action === 24 && s.latest.state === 0 && s.latest.paid !== '0'
+                  : arrivedOnly(s.latest)
                     ? travel.partial
                     : [l.rejected, l.pending, l.confirmed, l.refund][s.latest.state]}
                 {!purchase && s.latest.paid !== '0' && ' −' + s.latest.paid + ' TVARA'}
@@ -1211,7 +1242,12 @@ function Board({
                 (quote.action === 'buy' ||
                   quote.action === 'explore' ||
                   quote.action === 'move') ? (
-                  <PurchaseQuote trip={quote.trip} locale={locale} action={quote.action} />
+                  <PurchaseQuote
+                    trip={quote.trip}
+                    locale={locale}
+                    action={quote.action}
+                    rules={s.protocol?.rules}
+                  />
                 ) : (
                   quote && (
                     <div>
@@ -1219,13 +1255,15 @@ function Board({
                         ? recipe
                         : harvest
                           ? (quote.action === 'wood' ? l.gatherWood : l.gatherOre) + ' × 1'
-                          : quote.action === 'expire'
-                            ? ''
-                            : quote.action === 'buy'
-                              ? l.split
-                              : l.reserve}
+                          : quote.action === 'buy' || quote.action === 'explore'
+                            ? (quote.action === 'buy' ? l.saleFee : l.surveyFee) +
+                              ' · ' +
+                              feeSplit(locale, s.protocol?.rules, quote.action, quote.value)
+                            : ''}
                       <br />
                       {l.gas} {quote.reserve} TVARA　{!quote.canPay && l.low}
+                      <br />
+                      {travel.total} {feeAmount(locale, quote.maximum)}
                     </div>
                   )
                 )}
@@ -1256,7 +1294,7 @@ function Board({
                           </button>
                         ) : (
                           focus.id !== (via.at(-1) ?? here) &&
-                          via.length < 256 && (
+                          via.length < s.protocol.rules.stepLimit && (
                             <button
                               disabled={busy || offline}
                               onClick={() => {
@@ -1274,9 +1312,13 @@ function Board({
                         (focus.id !== here || via.length > 0) &&
                         ids.length === 1 &&
                         !quote && (
-                          <button disabled={busy || offline} onClick={() => void transact('move')}>
+                          <button
+                            disabled={busy || offline || moveUnavailable}
+                            onClick={() => void transact('move')}
+                          >
                             <Navigation aria-hidden="true" />
                             {travel.move}
+                            {moveUnavailable && ` · ${l.unavailable}`}
                           </button>
                         )}
                       {s.person && !enabled && (canGather || canPrepare) && !valid && !expired && (
@@ -1290,6 +1332,7 @@ function Board({
                           disabled={
                             busy ||
                             offline ||
+                            (enabled && !quote && unavailable) ||
                             (!!quote &&
                               (offline ||
                                 !quote.canPay ||
@@ -1317,9 +1360,9 @@ function Board({
                                 ? l.pending
                                 : expired
                                   ? l.expire
-                                  : buying
-                                    ? l.buy + ' · ' + s.buyTotals[ids.length] + ' TVARA'
-                                    : l.explore + ' · ' + s.exploreTotals[ids.length] + ' TVARA'}
+                                  : (buying ? l.buy : l.explore) +
+                                    ' · ' +
+                                    feeAmount(locale, unavailable ? undefined : total)}
                         </button>
                       )}
                     </>

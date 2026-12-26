@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   gameNetwork,
   openWilderness,
   type GenesisClient,
   type GenesisSnapshot,
-} from '@myaiworld/vara/wallet'
+} from '@myaiworld/vara/game'
 import { direct } from '../../app/direct'
 import type { Game } from '../../app/useGame'
-import { orderHistory, purchaseSummary } from './travel'
+import { arrivedOnly, orderHistory, purchaseSummary, travelCopy } from './travel'
 import { genesisCopy } from './copy'
 import type { Locale } from '../../i18n'
 export type Live = {
@@ -114,6 +114,41 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
   }
 }
 
+// A completed RPC must not restore a quote discarded during a rule or account change.
+export function useQuoteScope(client: GenesisClient, s: GenesisSnapshot, offline: boolean) {
+  const epoch = useRef(0)
+  useLayoutEffect(() => {
+    return () => {
+      epoch.current++
+    }
+  }, [
+    client,
+    s.owner,
+    s.person?.serial,
+    s.person?.controllerVersion,
+    s.position?.revision,
+    offline,
+    s.protocol?.world,
+    s.capabilities?.birth,
+    s.capabilities?.buy,
+    s.capabilities?.explore,
+    s.capabilities?.travel,
+    s.capabilities?.say,
+    s.protocol?.rules.speechCooldown,
+    s.protocol?.rules.speechProofTtl,
+    s.protocol?.rules.digest,
+    s.protocol?.rules.version,
+    s.nextRuleBlock,
+    s.transfers.outgoing?.ticket,
+  ])
+  return () => {
+    const started = epoch.current
+    return () => {
+      if (started !== epoch.current) throw Error('QUOTE_CHANGED')
+    }
+  }
+}
+
 export function useOrderNotice(s: GenesisSnapshot, locale: Locale) {
   const [notice, say] = useState('')
   const [result, setResult] = useState<GenesisSnapshot['latest']>()
@@ -125,7 +160,11 @@ export function useOrderNotice(s: GenesisSnapshot, locale: Locale) {
     if (!receipt || receipt.nonce !== waitingFor || receipt.state === 1) return
     track(undefined)
     setResult(receipt)
-    say(purchaseSummary(locale, receipt) ?? (receipt.state === 2 ? l.confirmed : l.rejected))
+    say(
+      arrivedOnly(receipt)
+        ? travelCopy(locale).partial
+        : (purchaseSummary(locale, receipt) ?? (receipt.state === 2 ? l.confirmed : l.rejected)),
+    )
   }, [s.latest, waitingFor, locale])
   return {
     result,

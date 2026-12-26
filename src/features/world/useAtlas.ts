@@ -1,5 +1,5 @@
 import { direct } from '../../app/direct'
-import { gameConfig, watchNetwork } from '@myaiworld/vara/wallet'
+import { gameConfig, watchNetwork } from '@myaiworld/vara/game'
 import { useEffect, useState } from 'react'
 import type {
   WorldConfig,

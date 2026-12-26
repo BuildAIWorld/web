@@ -1,3 +1,4 @@
+import { sample as officialSample } from '@myaiworld/assets/node'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -42,10 +43,7 @@ const encode = (value: unknown) => Buffer.from(JSON.stringify(value))
 const sample = (id: string) =>
   landscapePart(
     readFileSync(
-      new URL(
-        '../node_modules/@myaiworld/assets/system/' + (id === 'ground' ? 'terrain' : 'resources') + '/' + id + '.json',
-        import.meta.url,
-      ),
+      officialSample(id === 'ground' ? 'terrain' : 'resources', id),
     ),
     id,
   )
@@ -279,7 +277,7 @@ test('a failing view rolls both surface and canopy back and teardown clears snap
 
 const peak = (name: string) =>
   mountainModel(
-    readFileSync(new URL('../node_modules/@myaiworld/assets/system/terrain/' + name + '.json', import.meta.url)),
+    readFileSync(officialSample('terrain', name)),
   )
 const spire = peak('spire'),
   mesa = peak('mesa')

@@ -20,7 +20,7 @@ import { OriginDialog } from '../src/features/genesis/OriginDialog'
 import { WorldStatus } from '../src/ui/WorldStatus'
 import { BirthArrival } from '../src/features/genesis/Birth'
 import { LandVisit } from '../src/features/genesis/LandVisit'
-import { formatVara, worldId } from '@myaiworld/vara/wallet'
+import { formatVara, worldId } from '@myaiworld/vara/game'
 import { PurchaseQuote, PurchaseReceipt } from '../src/features/genesis/PurchaseQuote'
 import { Wilderness } from '../src/features/genesis/Wilderness'
 import { genesisCopy } from '../src/features/genesis/copy'
@@ -426,6 +426,7 @@ async function verifyWalletSheet(
       live: {
         s: {
           owner: accounts[0]!.address,
+          capabilities: { handover: true },
           transfers: { incoming, ttl: 600, minted: incoming.length > 0 },
           handoverFee: '1',
           handoverShare: '0.5',
@@ -464,8 +465,9 @@ async function verifyWalletSheet(
             from: accounts[owned ? 0 : 1]!.address,
             bundle: { name: 'Island', wood: 24, ore: 8, priority: 1, land: 2 },
             reserve: '0.01',
-            escrow: '1',
-            share: '0.5',
+            escrow: '2.5',
+            share: '0.625',
+            maximum: action === 'offer' ? '2.51' : '0.01',
             canPay: true,
             submit: async () => {
               submissions++
@@ -572,6 +574,13 @@ async function verifyWalletSheet(
     )
     flushSync(() => target.dispatchEvent(new Event('input', { bubbles: true })))
     await waitFor('.handover-info', () => get('.sign').click())
+    const transfer = get('.transfer-fee').textContent!
+    verify(
+      transfer.includes('0.625') &&
+        transfer.includes('1.875') &&
+        get('.resident-transfer').textContent!.includes('2.51 TVARA'),
+      locale + ' quoted escrow shares and payer maximum',
+    )
     verify(
       step() === '2' &&
         dialog.scrollWidth <= dialog.clientWidth &&
@@ -926,7 +935,19 @@ function WalkFixture() {
       block: 47073,
       plots: corridor,
       transfers: {},
-      deployment: 28,
+      deployment: 29,
+      capabilities: {
+        travel: true,
+        explore: true,
+        buy: true,
+        birth: true,
+        handover: true,
+        say: true,
+        purchaseReceipt: true,
+        roundStatus: true,
+        climate: true,
+        neighbors: true,
+      },
       buyTotals: [],
       ...(ownedView && { owner: accounts[0]!.address, person: resident, position: corridor[3] }),
     },
@@ -972,7 +993,19 @@ function previewArrival() {
       transfers: {},
       wood: 0,
       ore: 0,
-      deployment: 28,
+      deployment: 29,
+      capabilities: {
+        travel: true,
+        explore: true,
+        buy: true,
+        birth: true,
+        handover: true,
+        say: true,
+        purchaseReceipt: true,
+        roundStatus: true,
+        climate: true,
+        neighbors: true,
+      },
     },
     loadParcel: async () => (await import('../src/engine/parcelScene')).mountParcel,
   } as unknown as ComponentProps<typeof LandVisit>
@@ -1045,12 +1078,13 @@ function verifyPurchaseQuote() {
     canPay: true,
   }
   for (const locale of Object.keys(messages) as Locale[]) {
-    const render = (quote: typeof trip, action: 'move' | 'buy' = 'buy') =>
+    const rules = { buyBurnBps: 2375, exploreBurnBps: 10000, travelBurnBps: 0 }
+    const render = (quote: typeof trip, action: 'move' | 'buy' | 'explore' = 'buy') =>
       flushSync(() =>
         root.render(
           <div className="wild">
             <div className="wild-card">
-              <PurchaseQuote action={action} locale={locale} trip={quote} />
+              <PurchaseQuote action={action} locale={locale} trip={quote} rules={rules} />
             </div>
           </div>,
         ),
@@ -1073,7 +1107,9 @@ function verifyPurchaseQuote() {
     help.focus()
     flushSync(() => help.click())
     verify(
-      get('.purchase-tip').matches(':modal') && get('.purchase-tip').textContent!.includes('50%'),
+      get('.purchase-tip').matches(':modal') &&
+        get('.purchase-tip').textContent!.includes('23.75%: 0.2375') &&
+        get('.purchase-tip').textContent!.includes('100%: 0.00025'),
       locale + ' fee help',
     )
     flushSync(() => backdrop())
@@ -1096,7 +1132,17 @@ function verifyPurchaseQuote() {
       quote.querySelectorAll('dd').length === 2 && !quote.querySelector(':scope > p'),
       'fare and network only',
     )
-    verify(!get('.purchase-tip').textContent!.includes('50%'), 'no land split on commute')
+    flushSync(() => help.click())
+    verify(!get('.purchase-tip').textContent!.includes('23.75%'), 'no land split on commute')
+    flushSync(() => backdrop())
+    render(trip, 'explore')
+    flushSync(() => help.click())
+    verify(
+      get('.purchase-tip').textContent!.includes('100%: 1') &&
+        get('.purchase-tip').textContent!.includes('100%: 0.00025'),
+      locale + ' separate survey and fare splits',
+    )
+    flushSync(() => backdrop())
     const receipt = {
       refund: '1',
       purchase: {
@@ -1167,6 +1213,7 @@ function atlasFixture() {
       elevation: 1,
       until: 0,
       owner: [0, 1, 5, 6, 10, 11].includes(i) ? account : [3, 4, 9].includes(i) ? 'B' : undefined,
+      mask: 15,
       sale: i === 14 || (panel && (i === 13 || i === 7)),
     }
   })
@@ -1174,12 +1221,37 @@ function atlasFixture() {
   const route = [7, 6, 1, 2, 3, 8, 9].map((i) => plots[i]!.id)
   const model = Number(parameters.get('model') || 7)
   const s = {
-    deployment: 28,
-    active: 65536,
+    deployment: 29,
+    capabilities: {
+      travel: true,
+      explore: true,
+      buy: true,
+      birth: true,
+      handover: true,
+      say: true,
+      purchaseReceipt: true,
+      roundStatus: true,
+      climate: true,
+      neighbors: true,
+    },
+    worldVersion: 4,
+    protocol: {
+      rules: parameters.has('changed')
+        ? { version: 2, stepLimit: 256, travel: 200000000n }
+        : {
+            version: 1,
+            stepLimit: 256,
+            travel: 100000000n,
+            buyBurnBps: 5000,
+            travelBurnBps: 10000,
+            exploreBurnBps: 10000,
+          },
+    },
+    active: 39765626880,
     block: 1,
     plots,
     centers: [id],
-    cap: 65536,
+    cap: 39765626880,
     side: 256,
     owner: account,
     population: 1,
@@ -1190,9 +1262,11 @@ function atlasFixture() {
     batch: 4,
     wood: 0,
     ore: 0,
-    buyTotals: [0, 1, 2],
-    exploreTotals: [0, 1, 2, 3, 4],
-    surveyLimit: 4,
+    buyTotals: parameters.has('changed') ? [] : ['0', '1', '2', '3', '4'],
+    exploreTotals: parameters.has('changed')
+      ? []
+      : Array.from({ length: 11 }, (_, i) => String(i / 100)),
+    surveyLimit: 10,
   }
   const client = {
     conditions: async () =>
@@ -1231,8 +1305,9 @@ function atlasFixture() {
       targets: number[],
       mode?: string,
     ) => {
+      if (parameters.has('slow')) await new Promise((resolve) => setTimeout(resolve, 900))
       const buy = mode === 'buy'
-      const deposit = buy ? BigInt(targets.length) * 1000000000000n : 0n
+      const deposit = BigInt(targets.length) * (buy ? 1000000000000n : 10000000000n)
       const reserve = buy ? 3451490337200n : 0n
       return {
         origin: s.position,
@@ -1273,6 +1348,7 @@ function atlasFixture() {
   }
   function SurveyFixture() {
     const [revision, advance] = useState(1)
+    const [changed, changeRules] = useState(false)
     const tile = revision % 2 ? id : route.at(-1)!
     const [phase, setPhase] = useState(parameters.has('survey') ? 'waiting' : 'none')
     const cells = [
@@ -1323,11 +1399,32 @@ function atlasFixture() {
       locale: messages[locale] ? locale : 'zh-Hans',
       birthDraft: { current: undefined },
       game: { wallet: { connection: {}, player: {} }, route: {} },
-      world: { failed: phase === 'offline', live: { s: snapshot, client } },
+      world: {
+        failed: phase === 'offline',
+        live: {
+          s: changed
+            ? {
+                ...snapshot,
+                protocol: { rules: { version: 2, stepLimit: 256, travel: 200000000n } },
+                buyTotals: [],
+                exploreTotals: [],
+              }
+            : snapshot,
+          client,
+        },
+      },
     } as unknown as ComponentProps<typeof Wilderness>
     return (
       <>
         <Wilderness {...props} />
+        {parameters.has('slow') && (
+          <button
+            style={{ position: 'absolute', top: 8, left: 8, zIndex: 5 }}
+            onClick={() => changeRules(true)}
+          >
+            切换规则
+          </button>
+        )}
         {parameters.has('actor') && (
           <button
             style={{ position: 'absolute', top: 8, left: 8, zIndex: 5 }}

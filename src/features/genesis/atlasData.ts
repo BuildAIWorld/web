@@ -1,4 +1,4 @@
-import { worldId, worldPoint, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldId, worldPoint, type GenesisSnapshot } from '@myaiworld/vara/game'
 
 export type Plot = GenesisSnapshot['plots'][number]
 export type Point = { x: number; z: number }

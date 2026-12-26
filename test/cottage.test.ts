@@ -1,3 +1,4 @@
+import { sample as officialSample } from '@myaiworld/assets/node'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -18,7 +19,7 @@ const record = {
 
 test('preview limits apply before drawing, including duplicate keys and scaled geometry', () => {
   assert.deepEqual(
-    preview(readFileSync(new URL('../node_modules/@myaiworld/assets/system/buildings/cottage-1.json', import.meta.url))),
+    preview(readFileSync(officialSample('buildings', 'cottage-1'))),
     cottage,
   )
   for (const text of [

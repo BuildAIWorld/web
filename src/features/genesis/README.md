@@ -18,7 +18,7 @@ Pass ground and ore styles only to revealed cells. Detailed maps use the [tile r
 
 ## Position and exploration
 
-The resident certificate retains the birthplace. The atlas starts at the finalized location when available. [Travel planning](travel.ts) reads only revealed natural surfaces, caches entry costs per client and passes an explicit Game Core path and signed targets to the SDK. Keep selection order, enforce separate limits and never treat a camera jump as a move. The contract caps each move at 256 steps. [Travel history](TravelLog.tsx) reads the most recent journey and local order reference, including per-target decisions and payment evidence. Reopening a wallet or changing identity invalidates pending quotes.
+The resident certificate retains the birthplace. The atlas starts at the finalized location when available. [Travel planning](travel.ts) reads only revealed natural surfaces, caches immutable surfaces per client and recalculates entry costs from the finalized travel base and passes an explicit Game Core path and signed targets to the SDK. Keep selection order, enforce separate limits and never treat a camera jump as a move. The contract caps each move at 256 steps. [Travel history](TravelLog.tsx) reads the most recent journey and local order reference, including per-target decisions and payment evidence. Reopening a wallet or changing identity invalidates pending quotes.
 
 [Climate](climate.ts) samples revealed plots within four cells of the active location using one finalized block. [useClimate](useClimate.ts) discards obsolete reads and feeds the shared environment subscription. Catalogs control which seasonal layers are available. The local game clock never uses the device timezone. The travel UI accepts ordered waypoints, reprices each step and draws the quoted path before signing.
 
@@ -34,9 +34,9 @@ The active plot shows bed elevation and relief from SurfaceAt. Confirm the perma
 
 [Neighborhood.tsx](Neighborhood.tsx) provides the plot roster, recent messages, paging and per-world local muting in [LandVisit.tsx](LandVisit.tsx). Speech requires a reviewed quote and controller signature. The separate Message program exposes the ledger proof time and height. A queued transaction is pending until a matching public record appears with the same serial, controller epoch, plot, position revision and text. Results can remain unknown after a disconnect or history eviction. Never automatically resubmit. Text is public, limited to 180 UTF-8 bytes and displayed literally. Walking locally cannot grant speaking rights. Older ledgers without the service only show residents.
 
-The explicit DEV wallet build supplies deployment 28 through the same game client interface. The map, climate, neighbors, transfer fee notice and conversation controls accept this deployment. Use the DEV build described in the [Web guide](../../../README.md#local-foundation-build) and run `npm run check` for the standard client.
+[The DEV client](../../../README.md#local-foundation-build) uses the game SDK snapshot's capabilities, step limit, prices and actual speech windows. Only diagnostics show the deployment number. A missing capability disables the dependent action. Preserve zero prices. Changing connections or accounts invalidates unfinished quotes.
 
-For deployment 28, show partial arrival only when the combined receipt retained a positive fare. A rejection with a full refund leaves the resident at the original position.
+Show partial arrival only when the combined receipt retained a positive fare. A rejection with a full refund leaves the resident at the original position.
 
 [Shared controls](../../ui/README.md#shared-controls) — Birth uses shared fields and inline options. Transfer, services and neighborhood panels keep their own values and action handlers.
 
@@ -58,7 +58,7 @@ During a walk, the engine reports each edge crossing. Wilderness replaces the pl
 
 [Travel](travel.ts) plans the least-cost known route from the recorded position for both [map](Wilderness.tsx) and [3D](LandVisit.tsx) purchases. The quote lists route, fare and deposit. Read the order after confirmation to distinguish valid arrival, per-plot sale failures and refunds. For interrupted settlement recheck the original pending order before signing a zero-deposit continuation.
 
-[Order history](travel.ts) stores the latest observed survey and purchase nonce separately for each v28 world and payer. Browser storage is optional. [Transaction details](TravelLog.tsx) reread those references at the displayed final block, check their action and distinguish a refund due from the SDK's delivery evidence. The player must initiate any recovery. [Snapshot polling](useGenesis.ts) keeps the last complete map read-only during stock delivery. Only the finalized map and the resident serial identify discoveries.
+[Order history](travel.ts) stores the latest observed survey and purchase nonce separately for each verified world and payer. Browser storage is optional. [Transaction details](TravelLog.tsx) reread those references at the displayed final block, check their action and distinguish a refund due from the SDK's delivery evidence. The player must initiate any recovery. [Snapshot polling](useGenesis.ts) keeps the last complete map read-only during stock delivery. Only the finalized map and the resident serial identify discoveries.
 
 LandVisit uses the shared owned tone only when titleState returns mine. Its collapsible card groups the parcel stock, residents, confirmed location and commute callback. Short screens start collapsed. The help button toggles movement hints. ResidentPanel displays the character inventory from the live snapshot. Use the [owned fixtures](../../../test/README.md) to check the two quantities independently.
 
@@ -81,3 +81,9 @@ The resident plot card in [Wilderness](Wilderness.tsx) shares a top-right CloseB
 [Transaction labels](transaction.ts) combine the requested action with quote preparation, wallet signing, SDK submission and finalized receipt lookup. Wilderness and LandVisit use PendingAction and keep original amounts. TravelLog recovery only reports submission. [PurchaseQuote](PurchaseQuote.tsx) also renders commute and survey routes, with deposits omitted for commute. PurchaseReceipt reads structured purchase results from useOrderNotice for immediate and nonce-matched late receipts. Refunds shown here are due amounts. Check payment delivery separately in TravelLog.
 
 The shared receipt shows a commute endpoint from the submitted route and the SDK paid amount only for standalone travel (action 23, state 2). useOrderNotice retains the endpoint through a nonce-matched late result. Neither receipt treats the pre-signing network reserve as actual gas.
+
+## World v4 pricing and availability
+
+[Wilderness](Wilderness.tsx) uses the full capacity and verified neighbour masks, including outside the original 256-square grid. Selection is limited by remaining capacity and survey size. The stats panel shows the rule version and scheduled change height. [Quote scope](useGenesis.ts) discards late replies after a rule, controller or location change. The SDK rechecks the call before signing.
+
+[Fee displays](fees.ts) use base units and separate business splits from network reserves. Missing splits and ledger totals are unavailable, not zero. Missing sale or survey prices disable the corresponding actions on the map and in [LandVisit](LandVisit.tsx); pending receipts stay accessible. A zero travel base cannot fund a standalone move. Missing speech windows disable sending, not reading. Bond terms are dynamic in the unmounted services view.

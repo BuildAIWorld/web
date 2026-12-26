@@ -1,4 +1,4 @@
-import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/wallet'
+import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n'
 import { naturalSurface } from './travel.js'
 import type { Plot } from './atlasData'
@@ -48,7 +48,7 @@ export async function sampleConditions(
   signal: AbortSignal,
 ) {
   const home = s.plots.find((p) => p.id === anchor)
-  if (!home || ![22, 23, 28].includes(s.deployment)) return
+  if (!home || !s.capabilities?.climate) return
   const nearby = s.plots.filter((p) => Math.abs(p.x - home.x) <= 4 && Math.abs(p.z - home.z) <= 4)
   const environment = []
   let current: Conditions | undefined

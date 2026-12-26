@@ -5,9 +5,8 @@ import {
   worldId,
   worldPoint,
   type GenesisClient,
-  type openFoundationGame,
   type GenesisSnapshot,
-} from '@myaiworld/vara/wallet'
+} from '@myaiworld/vara/game'
 
 // A revealed natural surface is permanent within a verified world and model version.
 type Surface = NonNullable<Awaited<ReturnType<GenesisClient['surface']>>>
@@ -25,17 +24,23 @@ export async function naturalSurface(
   return surface
 }
 
-type FoundationGame = Awaited<ReturnType<typeof openFoundationGame>>
-type Latest = Awaited<ReturnType<FoundationGame['snapshot']>>['latest']
 export function releaseAt(latest: GenesisSnapshot['latest']) {
-  return (latest as Latest)?.releaseAt
+  return latest?.releaseAt
 }
 export function purchaseOf(latest: GenesisSnapshot['latest']) {
-  return (latest as Latest)?.purchase
+  return latest?.purchase
 }
 
 type Receipt = NonNullable<GenesisSnapshot['latest']>
 type Language = keyof typeof genesisCopy
+export function arrivedOnly(receipt: Receipt) {
+  return (
+    receipt.action === 24 &&
+    receipt.state === 0 &&
+    ('arrivedOnly' in receipt ? receipt.arrivedOnly === true : receipt.paid !== '0')
+  )
+}
+
 export function purchaseSummary(locale: Language, receipt: Receipt) {
   const p = purchaseOf(receipt)
   if (!p) return
@@ -57,11 +62,13 @@ export function purchaseSummary(locale: Language, receipt: Receipt) {
 }
 
 export function surveyPhase(
-  s: Pick<GenesisSnapshot, 'block' | 'deadline' | 'window' | 'deployment'>,
+  s: Pick<GenesisSnapshot, 'block' | 'deadline' | 'window'> & {
+    capabilities: Pick<GenesisSnapshot['capabilities'], 'roundStatus'>
+  },
   locale: Language,
 ) {
   const l = genesisCopy[locale]
-  if (s.deployment !== 28 || !s.deadline || s.block < s.deadline) return l.queued
+  if (!s.capabilities?.roundStatus || !s.deadline || s.block < s.deadline) return l.queued
   if (s.block >= s.deadline + s.window) return l.roundExpired
   return s.block < s.deadline + 2 ? purchaseCopy(locale).sampling : l.settling
 }
@@ -80,7 +87,7 @@ export function discoveries(s: Pick<GenesisSnapshot, 'plots' | 'last' | 'person'
 export function orderHistory() {
   const memory = new Map<string, string>()
   return (s: GenesisSnapshot) => {
-    if (s.deployment !== 28 || !s.owner || !s.protocol?.world) return {}
+    if (!s.capabilities?.purchaseReceipt || !s.owner || !s.protocol?.world) return {}
     function reference(kind: 'survey' | 'buy', actions: number[]) {
       const name = ['game-order', s.protocol!.world, s.owner, kind].join('/')
       const row = s.latest
@@ -102,11 +109,15 @@ export function orderHistory() {
   }
 }
 async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
+  const base = s.protocol?.rules.travel
+  if (!s.capabilities?.travel || typeof base !== 'bigint' || !s.protocol?.rules.stepLimit)
+    throw Error('WORLD_RULES')
   const map = new Map<number, bigint>()
   for (let i = 0; i < s.plots.length; i += 6) {
     await Promise.all(
       s.plots.slice(i, i + 6).map(async (p) => {
-        map.set(p.id, surfaceFee(await naturalSurface(client, s.at, p)))
+        const surface = await naturalSurface(client, s.at, p)
+        map.set(p.id, surfaceFee(surface, base))
       }),
     )
   }
@@ -117,13 +128,18 @@ export async function preparePurchase(
   s: GenesisSnapshot,
   targets: number[],
 ) {
-  if (!s.position || s.deployment !== 28) throw Error('POSITION_REQUIRED')
-  const { path, fare } = planPurchase(await fareMap(client, s), s.position.id, targets)
-  const current = client as unknown as FoundationGame
-  return current.quoteTravel(s, path, fare, targets, 'buy')
+  if (!s.position) throw Error('POSITION_REQUIRED')
+  if (!s.capabilities?.buy) throw Error('WORLD_RULES')
+  const { path, fare } = planPurchase(
+    await fareMap(client, s),
+    s.position.id,
+    targets,
+    s.protocol.rules.stepLimit,
+  )
+  return client.quoteTravel(s, path, fare, targets, 'buy')
 }
 export function resumePurchase(client: GenesisClient, nonce: string) {
-  return (client as unknown as FoundationGame).resumePurchase(nonce)
+  return client.resumePurchase(nonce)
 }
 
 export async function prepareTravel(
@@ -134,6 +150,8 @@ export async function prepareTravel(
   via: readonly number[] = [],
 ) {
   if (!s.position) throw Error('POSITION_REQUIRED')
+  if (targets.length && !s.capabilities?.explore) throw Error('WORLD_RULES')
+  if (targets.length && s.plots.length + targets.length > s.cap) throw Error('INVALID_TARGETS')
   const known = new Set(s.plots.map((p) => p.id))
   const frontier = new Set(openFrontier(s.plots).map((p) => worldId(p.x, p.z)))
   const choices = surveyChoices(known, frontier, targets, s.cap)
@@ -145,7 +163,7 @@ export async function prepareTravel(
     choices,
     via,
   )
-  if (steps > 256) throw Error('TOO_FAR')
+  if (steps > s.protocol.rules.stepLimit) throw Error('TOO_FAR')
   return client.quoteTravel(s, path, fare, targets)
 }
 

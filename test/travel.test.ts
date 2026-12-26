@@ -1,7 +1,7 @@
 import { progressLabel } from '../src/features/genesis/transaction.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldId, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/game'
 import {
   prepareTravel,
   preparePurchase,
@@ -17,6 +17,8 @@ test('only revealed surfaces feed the quote and walking never changes the origin
   const plots = [0, 1].map((id) => ({ id, x: id - 128, z: -128, mask: 2 }))
   const s = {
     plots,
+    capabilities: { travel: true, explore: true },
+    protocol: { rules: { travel: 100000000n, stepLimit: 256 } },
     cap: 39765626880,
     position: { id: 0, revision: 4 },
     at: '0x' + 'ab'.repeat(32),
@@ -46,9 +48,81 @@ test('only revealed surfaces feed the quote and walking never changes the origin
   assert.equal(s.position?.id, 0)
 })
 
+test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity', async () => {
+  const start = worldId(126, 0),
+    edge = worldId(127, 0),
+    outer = worldId(128, 0)
+  const s = {
+    deployment: 29,
+    capabilities: {
+      travel: true,
+      explore: true,
+      buy: true,
+      birth: true,
+      handover: true,
+      say: true,
+      purchaseReceipt: true,
+      roundStatus: true,
+      climate: true,
+      neighbors: true,
+    },
+    worldVersion: 4,
+    cap: 4,
+    position: { id: start },
+    plots: [start, edge].map((id, i) => ({ id, x: 126 + i, z: 0, mask: 2, elevation: 1 })),
+    protocol: { rules: { stepLimit: 256, travel: 200n } },
+  } as unknown as GenesisSnapshot
+  let reads = 0
+  const client = {
+    surface: async () => {
+      reads++
+      return { terrain: 1, water: 0, heightDm: 0, reliefDm: 0, mixed: false, forest: 0 }
+    },
+    quoteTravel: async (_: unknown, path: number[], fare: bigint) => ({ path, fare }),
+  } as unknown as GenesisClient
+  assert.deepEqual(await prepareTravel(client, s, [outer, worldId(129, 0)]), {
+    path: [start, edge],
+    fare: 200n,
+  })
+  const updated = { ...s, protocol: { rules: { stepLimit: 256, travel: 400n } } } as GenesisSnapshot
+  assert.equal((await prepareTravel(client, updated, [], edge)).fare, 400n)
+  assert.equal(reads, 2)
+  const limited = {
+    ...s,
+    deployment: 999,
+    capabilities: { ...s.capabilities, buy: false, explore: false },
+  }
+  await assert.rejects(preparePurchase(client, limited, [start]), /WORLD_RULES/)
+  await assert.rejects(prepareTravel(client, limited, [outer]), /WORLD_RULES/)
+  assert.equal((await prepareTravel(client, limited, [], edge)).fare, 200n)
+  await assert.rejects(
+    prepareTravel(client, { ...s, capabilities: { ...s.capabilities, travel: false } }, [], edge),
+    /WORLD_RULES/,
+  )
+  await assert.rejects(prepareTravel(client, { ...s, cap: 2 }, [outer]), /INVALID_TARGETS/)
+  await assert.rejects(prepareTravel(client, s, [worldId(128, 1)]), /INVALID_TARGETS/)
+  await assert.rejects(
+    prepareTravel(client, { ...s, protocol: undefined } as unknown as GenesisSnapshot, [], edge),
+    /WORLD_RULES/,
+  )
+})
+
 test('buy uses the recorded position and every selected cell, including a free zero-step visit', async () => {
   const s = {
-    deployment: 28,
+    deployment: 29,
+    capabilities: {
+      travel: true,
+      explore: true,
+      buy: true,
+      birth: true,
+      handover: true,
+      say: true,
+      purchaseReceipt: true,
+      roundStatus: true,
+      climate: true,
+      neighbors: true,
+    },
+    protocol: { rules: { stepLimit: 256, travel: 200000000n } },
     position: { id: 1, revision: 9 },
     plots: [0, 1, 2, 4].map((id) => ({ id, elevation: 1 })),
   } as unknown as GenesisSnapshot
@@ -76,13 +150,13 @@ test('buy uses the recorded position and every selected cell, including a free z
   })
   const trip = await preparePurchase(client, s, [0, 2])
   assert.deepEqual(trip.path, [1, 0, 1, 2])
-  assert.equal(trip.fare, 300000000n)
+  assert.equal(trip.fare, 600000000n)
   await assert.rejects(preparePurchase(client, s, [4]), /UNREACHABLE/)
 })
 
-test('v28 uses finalized round heights and the permanent discoverer, never a wallet alias', () => {
+test('SDK uses finalized round heights and the permanent discoverer, never a wallet alias', () => {
   const phase = (block: number) =>
-    surveyPhase({ deployment: 28, deadline: 275, window: 8, block }, 'zh-Hans')
+    surveyPhase({ capabilities: { roundStatus: true }, deadline: 275, window: 8, block }, 'zh-Hans')
   assert.match(phase(274), /登记成功/)
   assert.equal(phase(275), '跨块取样')
   assert.equal(phase(276), '跨块取样')
@@ -152,7 +226,19 @@ test('recover the original survey and purchase across other orders, scoped by pa
     ({
       at: 'final',
       owner,
-      deployment: 28,
+      deployment: 29,
+      capabilities: {
+        travel: true,
+        explore: true,
+        buy: true,
+        birth: true,
+        handover: true,
+        say: true,
+        purchaseReceipt: true,
+        roundStatus: true,
+        climate: true,
+        neighbors: true,
+      },
       protocol: { world },
       latest: { action, nonce },
     }) as unknown as GenesisSnapshot

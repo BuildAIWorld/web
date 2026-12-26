@@ -9,3 +9,5 @@
 [pages.tsx](pages.tsx) is the static map entry for Vite pages mode. It supplies the public site URL and a preview notice instead of mounting continent routes.
 
 Both entries use the [shared UI modules](ui/README.md#shared-components). The static preview uses Dialog directly. Keep [wallet views](features/auth/README.md#components) in the continent workflow to preserve the offline preview and lazy entry.
+
+Network selection uses the published Vara game entry. DEV bindings are supplied at build time.

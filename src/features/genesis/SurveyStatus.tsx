@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { drawHourglass } from '@myaiworld/assets/models.js'
-import { worldPoint, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldPoint, type GenesisSnapshot } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n'
 import { surveyPhase } from './travel'
 
@@ -86,7 +86,7 @@ export function SurveyStatus({
             {close} #{s.deadline}
           </span>
         )}
-        {s.deployment === 28 && !!s.deadline && (
+        {s.capabilities?.roundStatus && !!s.deadline && (
           <span>
             {end} #{s.deadline + 2}
           </span>

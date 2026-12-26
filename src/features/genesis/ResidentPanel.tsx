@@ -25,7 +25,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import type { PlayerSession } from '@myaiworld/protocol'
-import { worldPoint, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldPoint, type GenesisSnapshot } from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { Balance } from '../auth/Balance'

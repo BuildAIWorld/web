@@ -13,23 +13,23 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.0.0",
+    "@myaiworld/assets": "file:myaiworld-assets-1.0.0.tgz",
+    "@myaiworld/game-core": "0.3.0",
     "@myaiworld/protocol": "0.2.0",
+    "@myaiworld/vara": "1.0.0",
     "earcut": "^3.2.5",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "@myaiworld/vara": "file:myaiworld-vara-0.2.0.tgz",
-    "@myaiworld/game-core": "0.2.0",
-    "@myaiworld/assets": "file:myaiworld-assets-0.2.0.tgz"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.0",
-    "vite": "^8.0.0",
-    "@types/node": "^24.0.0",
+    "tsx": "^4.23.0",
     "typescript": "~5.9.3",
-    "tsx": "^4.23.0"
+    "vite": "^8.0.0"
   },
   "version": "0.2.0"
 }

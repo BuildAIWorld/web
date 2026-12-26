@@ -3,11 +3,12 @@ import { PendingAction } from '../../ui/feedback'
 import { Button, Checkbox, Input } from '../../ui/controls'
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
-import type { GenesisClient, Handover } from '@myaiworld/vara/wallet'
+import type { GenesisClient, Handover } from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
 import { serial } from './Birth'
-import { ceremony } from './ceremonyCopy'
+import { feeAmount, feeSplit } from './fees'
+import { travelCopy } from './travel'
 import { genesisCopy, quoteNotice } from './copy'
 import { transferCopy } from './transferCopy'
 import type { Live } from './useGenesis'
@@ -38,15 +39,20 @@ export function ResidentTransfer({
   const panel = useRef<HTMLDivElement>(null)
   const [target, setTarget] = useState('')
   const [quote, review] = useState<Quote>()
-  const feeCopy = ceremony[locale]
+  const escrow = quote ? quote.escrow : s.handoverFee
   const feeInfo = (
     <div className="transfer-fee">
       <strong>
-        {c.fee} <span>{quote?.escrow ?? s.handoverFee} TVARA</span>
+        {c.fee} <span>{feeAmount(locale, escrow)}</span>
       </strong>
       <span>
-        {feeCopy.project} {quote?.share ?? s.handoverShare} · {feeCopy.sink}{' '}
-        {quote?.share ?? s.handoverShare} TVARA
+        {feeSplit(
+          locale,
+          s.protocol?.rules,
+          'transfer',
+          escrow,
+          quote ? quote.share : s.handoverShare,
+        )}
       </span>
       <p>{quote?.action === 'accept' ? c.sponsored : c.escrow}</p>
     </div>
@@ -73,12 +79,24 @@ export function ResidentTransfer({
     confirm(false)
     setSigning(false)
     setTarget('')
-  }, [client, s.person?.serial, s.protocol?.rules.version])
+  }, [
+    client,
+    offline,
+    wallet.connection,
+    s.owner,
+    s.person?.serial,
+    s.person?.controllerVersion,
+    s.protocol?.rules.version,
+    s.capabilities?.handover,
+  ])
   const ready = wallet.connection && !offline && !busy
   const valid =
     quote &&
     (quote.action === 'offer'
-      ? s.person?.serial === quote.serial && !outgoing && !s.pending.length
+      ? s.capabilities?.handover &&
+        s.person?.serial === quote.serial &&
+        !outgoing &&
+        !s.pending.length
       : quote.action === 'cancel'
         ? outgoing?.ticket === quote.ticket
         : offers.some((o) => o.ticket === quote.ticket))
@@ -206,7 +224,9 @@ export function ResidentTransfer({
           )}
           {!moving && <p>{c.refund}</p>}
           <p>
-            {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
+            {l.gas} {feeAmount(locale, quote.reserve)} {!quote.canPay && l.low}
+            <br />
+            {travelCopy(locale).total} {feeAmount(locale, quote.maximum)}
           </p>
           <div className="actions">
             <Button
@@ -281,7 +301,7 @@ export function ResidentTransfer({
               />
               <Button
                 className="sign"
-                disabled={!ready || !target.trim()}
+                disabled={!ready || !s.capabilities?.handover || !target.trim()}
                 onClick={() => preview({ action: 'offer', target, serial: s.person!.serial })}
               >
                 {c.preview}

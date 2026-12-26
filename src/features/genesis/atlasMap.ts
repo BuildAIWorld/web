@@ -6,7 +6,7 @@ import { replacement } from '../../app/sceneResources.js'
 import { watchScene } from '../../app/sceneTrees.js'
 import { atmosphereAt } from '../world/sky'
 import type { WorldSky } from '../../app/scene'
-import type { GenesisClient } from '@myaiworld/vara/wallet'
+import type { GenesisClient } from '@myaiworld/vara/game'
 import { terrain, sunlight } from '@myaiworld/assets/mapArt.js'
 import {
   drawTile,
@@ -17,7 +17,7 @@ import {
   type TreeAppearance,
   builtInTree,
 } from '@myaiworld/assets/models.js'
-import { worldId, worldPoint, openFrontier, type GenesisSnapshot } from '@myaiworld/vara/wallet'
+import { worldId, worldPoint, openFrontier, type GenesisSnapshot } from '@myaiworld/vara/game'
 import { atlasStride, cell, surveyView, residentMarkers, type Plot, type Point } from './atlasData'
 import { fog, surface } from './atlasFog'
 
@@ -42,7 +42,9 @@ function index(s: GenesisSnapshot, playing: boolean) {
     sector.ctx.fillStyle = cover(terrain(p), titleState(p, s.block, s.owner))
     sector.ctx.fillRect(p.x - x, p.z - z, 1, 1)
   }
-  const frontier = new Set(playing ? openFrontier(s.plots).map((p) => worldId(p.x, p.z)) : [])
+  const frontier = new Set(
+    playing && tiles.size < s.cap ? openFrontier(s.plots).map((p) => worldId(p.x, p.z)) : [],
+  )
   return {
     tiles,
     sectors,
@@ -52,6 +54,7 @@ function index(s: GenesisSnapshot, playing: boolean) {
     mobile: !!s.position,
     centers: s.centers.map(worldPoint),
     side: s.side,
+    margin: Math.min(s.surveyLimit, Math.max(0, s.cap - tiles.size)),
     cap: s.cap,
   }
 }
@@ -344,7 +347,7 @@ export function mountAtlas(
             g.fillStyle = '#b1fff2'
             g.fillRect(a + zoom * 0.36, b + zoom * 0.5 - 1, zoom * 0.28, 2)
             g.fillRect(a + zoom * 0.5 - 1, b + zoom * 0.36, 2, zoom * 0.28)
-          } else if (Math.max(Math.abs(u + 0.5), Math.abs(v + 0.5)) < 128) {
+          } else {
             g.strokeStyle = '#92ffff12'
             g.lineWidth = 1
             g.strokeRect(a, b, zoom, zoom)
@@ -493,7 +496,7 @@ export function mountAtlas(
       render()
     } else if (!fingers.size) {
       const spring = (v: number, dim: number) => {
-        const b = Math.max(0, data.side / 2 + 5 - (dim * 0.13) / zoom)
+        const b = Math.max(0, data.side / 2 + data.margin + 5 - (dim * 0.13) / zoom)
         const edge = clamp(v, -b, b)
         return reduced || Math.abs(v - edge) * zoom < 0.2 ? edge : edge + (v - edge) * 0.76
       }
@@ -585,7 +588,10 @@ export function mountAtlas(
     hover = undefined
     fingers.set(e.pointerId, p)
     const move = (v: number, d: number, dim: number) => {
-      const excess = Math.max(0, Math.abs(v) - Math.max(0, data.side / 2 + 5 - (dim * 0.13) / zoom))
+      const excess = Math.max(
+        0,
+        Math.abs(v) - Math.max(0, data.side / 2 + data.margin + 5 - (dim * 0.13) / zoom),
+      )
       return v + d / zoom / (1 + (excess * zoom) / 48)
     }
     x = move(x, prev.x - p.x, width)
@@ -655,7 +661,7 @@ export function mountAtlas(
       render()
     },
     weather(client: GenesisClient, snapshot: GenesisSnapshot) {
-      if ([22, 23, 28].includes(snapshot.deployment)) {
+      if (snapshot.capabilities?.climate) {
         forecast = { client, at: snapshot.at }
         schedule()
       } else {

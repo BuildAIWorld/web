@@ -20,14 +20,17 @@ import {
   type GenesisSnapshot,
   type GenesisClient,
   type Appearance,
-} from '@myaiworld/vara/wallet'
+} from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { loadPortrait, type PortraitView } from '../../app/scenePortrait'
 import { messages, type Locale } from '../../i18n'
 import { BirthplaceThumbnail } from '@myaiworld/assets/interface.js'
 import { birthCopy } from './birthCopy'
 import { genesisCopy, quoteNotice } from './copy'
+import { useQuoteScope } from './useGenesis'
 import { ceremony } from './ceremonyCopy'
+import { feeAmount, feeSplit } from './fees'
+import { travelCopy } from './travel'
 import './birth.css'
 import './ceremony.css'
 
@@ -191,6 +194,7 @@ export function Birth({
     t = messages[locale],
     l = genesisCopy[locale]
   const [draft, set] = useState(initial)
+  const quoteScope = useQuoteScope(client, s, offline)
   const c = ceremony[locale]
   const [gallery, book] = useState(false)
   const [phase, setPhase] = useState<Phase>('edit')
@@ -205,7 +209,7 @@ export function Birth({
   const person = s.person
   const { name, model, gender, tile } = person ?? draft
   const selected = s.plots.find((p) => p.id === tile)
-  const allowed = !!selected && isBirthplace(selected)
+  const allowed = !!s.capabilities?.birth && !!selected && isBirthplace(selected)
   const places = s.plots.filter(isBirthplace)
   const confirmed = !!person
   const forming = signing && phase !== 'signature' && !person
@@ -222,7 +226,7 @@ export function Birth({
   useEffect(() => {
     // An unsigned quote closes over the original RPC connection.
     offer(undefined)
-  }, [client, s.protocol?.rules.version])
+  }, [client, s.protocol?.rules.version, s.nextRuleBlock])
   useEffect(() => {
     if (!forming) return
     delay(false)
@@ -267,7 +271,10 @@ export function Birth({
       if (!review?.canPay) {
         accept(undefined)
         setPhase('quoting')
-        offer(await client.quote('birth', [tile], s.round, draft, s))
+        const check = quoteScope()
+        const next = await client.quote('birth', [tile], s.round, draft, s)
+        check()
+        offer(next)
         setPhase('edit')
         return
       }
@@ -333,14 +340,16 @@ export function Birth({
       </div>
       <div>
         <span>{c.fee}</span>
-        <b>{s.birthFee} TVARA</b>
+        <b>{feeAmount(locale, review?.value)}</b>
       </div>
-      <small>
-        {c.project} {s.birthShare} · {c.sink} {s.birthShare} TVARA
-      </small>
+      <small>{feeSplit(locale, s.protocol?.rules, 'birth', review?.value, s.birthShare)}</small>
       <div>
         <span>{c.reserved}</span>
-        <b>{review?.reserve} TVARA</b>
+        <b>{feeAmount(locale, review?.reserve)}</b>
+      </div>
+      <div>
+        <span>{travelCopy(locale).total}</span>
+        <b>{feeAmount(locale, review?.maximum)}</b>
       </div>
       <small>{c.locked}</small>
     </div>
@@ -474,7 +483,11 @@ export function Birth({
                 <Button onClick={() => offer(undefined)}>{c.edit}</Button>
                 <Button
                   className="wild-go"
-                  disabled={offline || (review.canPay && acceptedQuote !== review.nonce)}
+                  disabled={
+                    offline ||
+                    !s.capabilities?.birth ||
+                    (review.canPay && acceptedQuote !== review.nonce)
+                  }
                   onClick={() => void register()}
                 >
                   {review.canPay ? b.sign : c.retry}
@@ -524,9 +537,15 @@ export function Birth({
               <small>
                 {b.note}
                 <br />
-                {c.fee} {s.birthFee} TVARA · {c.locked}
+                {c.fee} {feeAmount(locale, s.birthFee)} · {c.locked}
+                <br />
+                {feeSplit(locale, s.protocol?.rules, 'birth', s.birthFee, s.birthShare)}
               </small>
-              {(!allowed || error) && <span role="alert">{!allowed ? b.invalid : error}</span>}
+              {(!allowed || error) && (
+                <span role="alert">
+                  {!s.capabilities?.birth ? l.unavailable : !allowed ? b.invalid : error}
+                </span>
+              )}
               {wallet.player && !wallet.connection ? (
                 <Reconnect {...{ wallet, locale }} />
               ) : (

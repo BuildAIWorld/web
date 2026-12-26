@@ -12,7 +12,7 @@ import {
   Sprout,
   Trees,
 } from 'lucide-react'
-import { isBirthplace, worldPoint } from '@myaiworld/vara/wallet'
+import { isBirthplace, worldPoint } from '@myaiworld/vara/game'
 import { messages, type Locale } from '../../i18n'
 import { ceremony } from './ceremonyCopy'
 import { genesisCopy } from './copy'

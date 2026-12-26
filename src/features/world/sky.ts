@@ -1,5 +1,5 @@
-import type { GenesisClient } from '@myaiworld/vara/wallet'
-import { worldId } from '@myaiworld/vara/wallet'
+import type { GenesisClient } from '@myaiworld/vara/game'
+import { worldId } from '@myaiworld/vara/game'
 import type { WorldSky } from '../../app/scene.js'
 
 export async function atmosphereAt(

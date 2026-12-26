@@ -4,7 +4,7 @@ import { routePath } from '../src/app/direct.js'
 import { arrivals } from '../src/features/genesis/neighbors.js'
 import { blockReads } from '../src/features/genesis/blockReads.js'
 import { received } from '../src/features/genesis/Neighborhood.js'
-import type { GenesisClient } from '@myaiworld/vara/wallet'
+import type { GenesisClient } from '@myaiworld/vara/game'
 
 test('slow reads finish before catching up to the newest finalized block', async () => {
   const queue = blockReads<number>()

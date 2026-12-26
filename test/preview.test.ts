@@ -1,3 +1,4 @@
+import { installOfficial, inspectOfficial, packer, sample } from '@myaiworld/assets/node'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
@@ -12,42 +13,39 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { installOfficial, inspectOfficial } from '@myaiworld/assets/schemas/official.mjs'
 import { previewOfficial } from './preview.js'
 
-const cwd = fileURLToPath(new URL('./', import.meta.resolve('@myaiworld/assets/package.json')))
 function temp(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), 'official-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   return dir
 }
-function pack(name: string, ...args: string[]) {
-  execFileSync(process.execPath, ['schemas/pack' + name + '.mjs', ...args], { cwd })
+function pack(name: Parameters<typeof packer>[0], ...args: string[]) {
+  execFileSync(process.execPath, [packer(name), ...args])
 }
-const house = 'system/buildings/cottage-1.json'
-const pond = 'default=system/terrain/lake.json'
+const house = sample('buildings', 'cottage-1')
+const pond = 'default=' + sample('terrain', 'lake')
 function batch(dir: string, version = '1') {
-  pack('-group', version, dir, 'first=' + house, 'second=' + house)
-  pack('-water', version, dir, pond)
+  pack('group', version, dir, 'first=' + house, 'second=' + house)
+  pack('water', version, dir, pond)
 }
 
 test('offline samples use the final bytes for all official catalogs and install exactly those files', (t) => {
   const stage = temp(t),
     target = temp(t)
   batch(stage)
-  pack('', house, '1', stage)
-  pack('-trees', 'system/resources/tree-green.json', '1', stage)
-  pack('-models', '1', stage, 'pine=system/resources/pine.json')
-  pack('-models', '--seasonal', '1', stage, 'maple=system/resources/maple-seasonal.json')
+  pack('cottage', house, '1', stage)
+  pack('trees', sample('resources', 'tree-green'), '1', stage)
+  pack('models', '1', stage, 'pine=' + sample('resources', 'pine'))
+  pack('models', '--seasonal', '1', stage, 'maple=' + sample('resources', 'maple-seasonal'))
   pack(
-    '-landscape',
+    'landscape',
     '1',
     stage,
-    'ground=system/terrain/ground.json',
-    'slate=system/resources/slate.json',
+    'ground=' + sample('terrain', 'ground'),
+    'slate=' + sample('resources', 'slate'),
   )
-  pack('-mountains', '1', stage, 'spire=system/terrain/spire.json')
+  pack('mountains', '1', stage, 'spire=' + sample('terrain', 'spire'))
   writeFileSync(join(stage, 'ignored.js'), 'throw Error("never include")')
   const report = previewOfficial(stage)
   assert.deepEqual(previewOfficial(stage), report)
@@ -81,11 +79,11 @@ test('a changed preview, stale last group or bad content cannot advance the firs
     target = temp(t)
   batch(stage)
   const first = inspectOfficial(stage)
-  pack('-water', '2', stage, pond)
+  pack('water', '2', stage, pond)
   assert.throws(() => installOfficial(stage, target, first.digest), /digest mismatch/)
   assert.deepEqual(readdirSync(target), [])
   const { digest } = inspectOfficial(stage)
-  pack('-water', '2', target, pond)
+  pack('water', '2', target, pond)
   const existing = readdirSync(target)
   assert.throws(() => installOfficial(stage, target, digest), /Increase revision for water/)
   assert.deepEqual(readdirSync(target), existing)

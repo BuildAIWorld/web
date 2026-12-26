@@ -2,11 +2,12 @@ import { Disclosure } from '../../ui/display'
 import { Button, Input, CloseButton } from '../../ui/controls'
 import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { MessagesSquare, VolumeX, Volume2 } from 'lucide-react'
-import type { GenesisClient, PublicLine } from '@myaiworld/vara/wallet'
+import type { GenesisClient, PublicLine } from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
-import type { Live } from './useGenesis'
+import { useQuoteScope, type Live } from './useGenesis'
 import type { Walker } from './neighbors'
+import { genesisCopy } from './copy'
 import { useBlockRead } from './blockReads'
 
 const copy = {
@@ -22,7 +23,7 @@ const copy = {
     'Confirmed',
     'Cancelled or rejected',
     'Unknown result. Check history.',
-    'Wait five blocks between messages.',
+    'Wait {blocks} blocks between messages.',
     'Insufficient balance',
     'Mute / unmute',
     'Fee limit',
@@ -41,7 +42,7 @@ const copy = {
     '已确认',
     '已取消或被拒绝',
     '结果未知，请核对记录',
-    '两次发言需间隔 5 个区块',
+    '两次发言需间隔 {blocks} 个区块',
     '余额不足',
     '屏蔽或取消屏蔽',
     '预估费用上限',
@@ -60,7 +61,7 @@ const copy = {
     '已確認',
     '已取消或被拒絕',
     '結果未知，請核對紀錄',
-    '兩次發言需間隔 5 個區塊',
+    '兩次發言需間隔 {blocks} 個區塊',
     '餘額不足',
     '封鎖或解除',
     '預估費用上限',
@@ -79,7 +80,7 @@ const copy = {
     '確認済み',
     '取消または拒否',
     '結果不明。履歴を確認',
-    '投稿間隔は5ブロックです',
+    '投稿間隔は{blocks}ブロックです',
     '残高不足',
     'ミュート切替',
     '手数料上限',
@@ -98,7 +99,7 @@ const copy = {
     '확인됨',
     '취소 또는 거절',
     '결과 미상. 기록 확인',
-    '5블록 후 다시 작성하세요',
+    '{blocks}블록 후 다시 작성하세요',
     '잔액 부족',
     '숨김 전환',
     '예상 수수료 한도',
@@ -141,6 +142,7 @@ export function useNeighborhood(
   const [pending, track] = useState<Offer>()
   const [state, notify] = useState<number>()
   const current = useRef(id)
+  const quoteScope = useQuoteScope(client, s, offline)
   useLayoutEffect(() => {
     current.current = id
     history(false)
@@ -168,10 +170,21 @@ export function useNeighborhood(
     } catch {}
   }
   const atHome = s.position?.id === id && !!s.person
-  const ready = atHome && !offline && !!wallet.connection && !s.transfers.outgoing
+  const rules = s.protocol?.rules
+  const windowsMissing = !s.capabilities?.say || !rules?.speechCooldown || !rules.speechProofTtl
+  const ready =
+    atHome && !offline && !!wallet.connection && !s.transfers.outgoing && !windowsMissing
   useEffect(() => {
     review(undefined)
-  }, [client, ready, s.person?.controllerVersion, s.position?.revision])
+  }, [
+    client,
+    ready,
+    s.person?.controllerVersion,
+    s.position?.revision,
+    rules?.version,
+    rules?.speechCooldown,
+    rules?.speechProofTtl,
+  ])
   function merge(page: PublicLine[]) {
     show((old) =>
       [...new Map([...old, ...page].map((r) => [r.seq, r])).values()]
@@ -197,7 +210,7 @@ export function useNeighborhood(
                 !received(pending, page)
               ) {
                 const end = page.at(-1)!
-                if (end.seq <= pending.last + 1 || end.block < pending.until - 60) break
+                if (end.seq <= pending.last + 1) break
                 const more = await client.messages(s.at, id, end.seq)
                 if (!more.length) break
                 page.push(...more)
@@ -231,7 +244,9 @@ export function useNeighborhood(
     let sent = false
     try {
       if (!quote) {
+        const check = quoteScope()
         const offer = await client.quoteSpeech(s, id, draft)
+        check()
         if (current.current === id) review(offer)
         return
       }
@@ -244,7 +259,10 @@ export function useNeighborhood(
       if (current.current === id) track(quote)
     } catch (e) {
       if (current.current !== id) return
-      notify(sent || String(e).includes('TIMEOUT') ? 10 : String(e).includes('COOLDOWN') ? 11 : 9)
+      if (sent || String(e).includes('TIMEOUT')) notify(10)
+      else if (String(e).includes('COOLDOWN')) notify(11)
+      else if (String(e).includes('QUOTE_CHANGED')) notify(17)
+      else notify(9)
     } finally {
       wait(false)
     }
@@ -330,10 +348,15 @@ export function useNeighborhood(
               )}
             </>
           ) : (
-            <span>{t[6]}</span>
+            <span>{atHome && windowsMissing ? genesisCopy[locale].quoteChanged : t[6]}</span>
           )}
           <output>
-            {state !== undefined && t[state]} {failed && t[16]}
+            {state === 17
+              ? genesisCopy[locale].quoteChanged
+              : state === 11
+                ? t[11].replace('{blocks}', String(rules?.speechCooldown ?? '—'))
+                : state !== undefined && t[state]}{' '}
+            {failed && t[16]}
           </output>
           {rows.map((r) => (
             <article key={r.seq}>

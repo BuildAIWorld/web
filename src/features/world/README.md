@@ -17,3 +17,5 @@ The globe starts with a CSS horizon and a stable header, clock and selection row
 [Shared controls](../../ui/README.md#shared-controls) — The primary Button starts the map transition immediately. The departing controls become inert while fading out. Map navigation appears separately to avoid overlap on phones.
 
 [Atlas](Atlas.tsx) labels the [shared MapToolbar](../../ui/README.md#shared-components) in the selected language. Keep camera commands and compass interaction in the map. Check narrow layouts with both the public preview tag and the game header.
+
+The game SDK supplies finality and sky data for direct play. Pages stays offline.

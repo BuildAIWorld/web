@@ -1,3 +1,4 @@
+import { sample as officialSample } from '@myaiworld/assets/node'
 import { loadVillage } from '../src/engine/cottage.js'
 import { collection } from '@myaiworld/assets/schemas/collection.mjs'
 import { test } from 'node:test'
@@ -10,7 +11,7 @@ import type { Bodies } from '../src/app/sceneResourceCache.js'
 import { stage, resourceFeed, replacement } from '../src/app/sceneResources.js'
 
 function sample(n: number) {
-  const source = new URL('../node_modules/@myaiworld/assets/system/buildings/cottage-' + n + '.json', import.meta.url)
+  const source = officialSample('buildings', 'cottage-' + n)
   const text = JSON.stringify(preview(readFileSync(source)))
   return { text, length: text.length, sha256: createHash('sha256').update(text).digest('hex') }
 }

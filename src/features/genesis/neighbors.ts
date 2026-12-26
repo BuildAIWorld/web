@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useBlockRead } from './blockReads'
-import type { Neighbor, GenesisClient } from '@myaiworld/vara/wallet'
+import type { Neighbor, GenesisClient } from '@myaiworld/vara/game'
 import type { Live } from './useGenesis'
 
 export type Walker = Neighbor & { route?: number[]; start?: number }
@@ -34,7 +34,7 @@ export function useNeighbors({ client, s }: Live, visit?: number) {
   const previous = useRef(loaded)
   useBlockRead({ client, s }, visit, {
     async load(signal) {
-      if (![23, 28].includes(s.deployment) || !s.population) return []
+      if (!s.capabilities?.neighbors || !s.population) return []
       const home = s.plots.find((p) => p.id === visit)
       const view = home
         ? s.plots.filter((p) => Math.max(Math.abs(home.x - p.x), Math.abs(home.z - p.z)) <= 1)

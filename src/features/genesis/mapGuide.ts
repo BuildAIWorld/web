@@ -1,4 +1,4 @@
-import { isBirthplace } from '@myaiworld/vara/wallet'
+import { isBirthplace } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n/index.js'
 
 export function mapStage(loggedIn: boolean, resident: boolean, connected: boolean) {
