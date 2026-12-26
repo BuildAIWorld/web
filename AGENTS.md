@@ -4,11 +4,11 @@
 
 ## 合约更新顺序
 
-按[发布顺序](../docs/requirements/technical/README.md#合约与客户端发布顺序)执行。先更新 docs 并经用户确认，再改 blockchain 合约，测试通过后部署到目标链并在 GitHub 发布对应版本。两项完成后才改 SDK，验证通过后发布到 npm。确认新包可安装后，Web 与 Council 才分别更新依赖，按接口或语义变化适配。上一步未通过不得提前进入下一步。签名、部署、推送和发布须有明确授权。
+按[发布顺序](../docs/requirements/technical/README.md#合约与客户端发布顺序)执行。先更新 docs 并经用户确认，再改 blockchain 合约，测试通过后部署到目标链并在 GitHub 发布对应版本。两项完成后才改 SDK，测试通过后按下文 GitHub Actions 流程发布。npm 回读通过后，受影响的 Web、Council 和 world-node 分别锁版、适配接口或语义变化并回归。上一步未通过不得提前进入下一步。签名、部署、推送和发布须有明确授权。
 
 受影响时先升级已发布的 SDK 和锁文件，再按公开业务协议差异调整调用、交互和测试。兼容时只升级依赖并复验报价、签名和回执。不得读取链仓源码或 dist、复制 ABI 或按部署号决定业务能力。
 
-每条链只维护一个版本化 SDK 包。Web 使用 /game，Council 使用 /council，world-node 后续使用 /node。三个入口按同一版本发布，各消费仓独立锁定、升级与验收，未迁移的节点保留原归档。
+每条链只维护一个版本化 SDK 包。Web 使用 /game，Council 使用 /council，world-node 使用 /node。三个入口按同一版本发布，各消费仓独立锁定、升级与验收，仅历史检出按原清单重建。
 
 ## 业务 SDK 与素材发布顺序
 
@@ -16,6 +16,12 @@
 
 素材需求或格式变更先更新 docs 并确认。制作后校验授权、规范和摘要，预览最终字节、验收并发布版本化内容，保留可回退版本。兼容的动态纯数据只切换已审核清单，禁止执行投稿代码。内置模型、纹理代码或接口变化再更新 assets SDK，禁止将私人原件和组织投稿打入 npm。
 
-两类 SDK 均须独立构建、测试、审包并在空项目验证安装及类型。经授权发布 npm，复验注册表包后受影响应用才能分别锁定版本、适配并回归。禁止新增兄弟源码、dist 或本地归档依赖。候选包只用于隔离验证，旧应用在迁移前保留原锁。发布、部署与推送单独授权。
+两类 SDK 均须独立构建、测试、审包并在空项目验证安装及类型。经授权由 GitHub Actions 发布到 npm，回读通过后受影响应用才能分别锁定版本、适配并回归。禁止新增兄弟源码、dist 或本地归档依赖。候选包只用于隔离验证，旧应用在迁移前保留原锁。发布、部署与推送单独授权。
 
-Web、Council 和官网从 npm 精确锁定 @myaiworld/assets，提交对应锁文件。升级前核验正式归档摘要和独立安装，应用 CI 不检出素材仓制包。历史 game.json 与 world-node 继续保留原归档。
+Web、Council 和官网从 npm 精确锁定 @myaiworld/assets，提交对应锁文件。升级前核验正式归档摘要和独立安装，应用 CI 不检出素材仓制包。当前 world-node 与 Web 对齐 npm 版本，仅历史 game.json 检出保留旧包重建路径。
+
+## npm 自动发布
+
+按 [OPS-0020](../docs/development/devops/README.md#ops-0020) 执行。上游通过受保护标签（`protocol-vX.Y.Z`、`game-core-vX.Y.Z`、`vara-sdk-vX.Y.Z`、`assets-sdk-vX.Y.Z`）触发 GitHub Actions 的 `publish.yml`，使用 npm Trusted Publishing（OIDC）。普通推送、PR 和只读演练不会发包。本仓只消费正式包。
+
+升级前确认对应版本的 `verify` 已通过，核对 npm 精确版本、SHA-512 和独立安装。回读未通过时保留旧锁，禁止改用本地归档或兄弟仓源码。更新 `package.json` 和 `package-lock.json`，按公开接口变化适配，运行 `npm ci --ignore-scripts` 和 `npm run check`。复验静态构建、Pages 构建及玩家入口。推送 main 会触发 Pages 部署，须先确认推送和部署授权。
