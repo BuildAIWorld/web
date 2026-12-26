@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js'
 import { Scene } from '@babylonjs/core/scene.js'
 import { explorer } from '../src/engine/character.js'
 import { headTarget } from '../src/engine/portraitGaze.js'
@@ -40,4 +42,51 @@ test('portrait gazes toward the cursor, stays within neck limits and yields to a
   }
   assert.ok(Math.abs(headTarget(200, 0, Math.PI).yaw) === 0)
   assert.ok(Math.abs(headTarget(0, 0, 2 * Math.PI - 0.36).yaw - neutral.yaw) < 1e-6)
+})
+
+test('articulated clothing meets in world space at both elbows and knees', (t) => {
+  const engine = new NullEngine()
+  const scene = new Scene(engine)
+  function edge(mesh: AbstractMesh, y: number) {
+    const positions = mesh.getVerticesData('position')!
+    const indices: number[] = []
+    for (let i = 0; i < positions.length; i += 3)
+      if (Math.abs(positions[i + 1]! - y) < 1e-6) indices.push(i)
+    assert.ok(indices.length >= 10)
+    return () => {
+      const world = mesh.computeWorldMatrix(true)
+      const data = mesh.getVerticesData('position')!
+      return indices.map((i) => Vector3.TransformCoordinates(Vector3.FromArray(data, i), world))
+    }
+  }
+  try {
+    const actor = explorer(scene, 1)
+    if (!actor.articulated) return t.skip('Requires the articulated SDK')
+    const joints = scene.meshes
+      .filter((m) => m.name === 'forearm' || m.name === 'shin')
+      .map((m) => ({
+        upper: edge(m.parent as AbstractMesh, m.position.y),
+        lower: edge(m, 0),
+      }))
+    assert.equal(joints.length, 4)
+    for (let i = 0; i < 72; i++) {
+      const phase = (i * Math.PI) / 18
+      const swim = Number(i >= 54)
+      actor.pose(i / 30, phase, i < 18 ? 'wave' : undefined, i >= 36, 1, [], {
+        moving: 1,
+        air: 0,
+        water: swim,
+        swim,
+        crouch: 0,
+      })
+      for (const joint of joints) {
+        const upper = joint.upper(),
+          lower = joint.lower()
+        assert.equal(upper.length, lower.length)
+        for (const a of upper) assert.ok(lower.some((b) => Vector3.Distance(a, b) < 1e-6))
+      }
+    }
+  } finally {
+    engine.dispose()
+  }
 })

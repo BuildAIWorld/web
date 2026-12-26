@@ -130,3 +130,7 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
 Run `node test/verify-dev.mjs` to load the direct Vite configuration and check a finalized game snapshot on loopback before starting the preview.
+
+## Movement and terrain
+
+Open [the roaming sample](roam.html) in a local Vite build. [roam.ts](roam.ts) mounts the actual parcel scene with synthetic public terrain and no wallet. The articulated candidate adds jump and swimming. Use A and D for a side view, Shift to run, Space to jump and the river selector to compare strokes, open water and full ice. Switch characters, zoom, swap seasons, return to a landmark and toggle survey. Verify that returning to the same scene restores the mesh and material counts. The [parcel tests](parcel.test.ts) also exercise distance, jump recovery, coast sampling and walking, sprinting and stopping at 24, 60 and 120 updates per second. [Character tests](character.test.ts) compare matching elbow and knee vertices in world space with the articulated SDK. Check the character picker at 152 pixels per cell for hat clipping and verify a steady camera during a full step on level ground.

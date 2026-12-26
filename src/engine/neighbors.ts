@@ -95,7 +95,9 @@ export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: bool
       figure.root.rotation.y = !animate || row.speech ? Math.PI - 0.38 : Math.atan2(dx, dz)
       figure.pose(
         time,
-        animate && u < 1 ? k * Math.PI * 4 : 0,
+        animate && u < 1
+          ? (k * Math.hypot(dx, dz) * radius * 2 * Math.PI) / figure.stride(false)
+          : 0,
         animate && row.speech ? 'wave' : undefined,
         false,
         1,
@@ -107,6 +109,13 @@ export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: bool
           figure.root.scaling.y,
           floor,
         ),
+        {
+          moving: animate ? Math.min(1, phase * 6, (1 - u) * 16) : 0,
+          air: 0,
+          water: 0,
+          swim: 0,
+          crouch: 0,
+        },
       )
       const p = Vector3.Project(
         new Vector3(x, floor + (stationary ? 1 : 2.2), z),

@@ -1,3 +1,4 @@
+import { immersion, locomotion } from '../src/engine/locomotion.js'
 import { test } from 'node:test'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 import { Scene } from '@babylonjs/core/scene.js'
@@ -246,4 +247,85 @@ test('parcel taps intersect the same translated facets used for walking, includi
   assert.equal(hit.plot, hill)
   assert(Math.abs(surface.sample(point.x - 16, point.z).height - point.y) < 1e-6)
   assert.equal(terrainHit(ray, [plain]), undefined)
+})
+
+test('stride follows accepted movement, stays level through rebasing and settles on collision', () => {
+  const actor = locomotion((run) => (run ? 2 : 1))
+  const a = actor.advance(0.04, 0.25, 0, 0)
+  assert.equal(a.phase, Math.PI / 2)
+  actor.speed(0.24, true)
+  const b = actor.advance(0.04, 0.5, 0, 0)
+  assert.equal(b.phase, Math.PI)
+  for (let i = 0; i < 6; i++) actor.advance(0.04, 0, 0, 0)
+  const idle = actor.advance(0.04, 0, 0, 0)
+  assert.equal(idle.phase, b.phase)
+  assert.equal(idle.moving, 0)
+  assert(!idle.active)
+})
+test('one launch per landing, elevation-aware touchdown and jump into water', () => {
+  const actor = locomotion(() => 1)
+  for (const target of [0, 0.4, -0.36]) {
+    actor.reset()
+    assert(actor.jump(0, 0))
+    let high = 0
+    for (let i = 0; i < 75; i++) {
+      const state = actor.advance(1 / 60, 0.025, i > 15 ? target : 0, target < 0 ? 1 : 0)
+      if (i < 35) assert(!actor.jump(target, 0))
+      if (i === 23 && target < 0) assert.equal(state.swim, 0)
+      high = Math.max(high, state.rise)
+      if (i === 74) {
+        assert.equal(state.rise, 0)
+        assert.equal(state.crouch, 0)
+        assert.equal(state.swim, Number(target < 0))
+        assert.equal(actor.jump(target, state.water), target >= 0)
+      }
+    }
+    assert(high > 0.4)
+  }
+})
+test('visible coast and full ice control immersion on either side of a rebase', () => {
+  const land = { ...plot, x: 0, z: 0, elevation: 1 }
+  const river = { ...plot, x: 1, z: 0, id: 112, elevation: -2 }
+  const near = surroundings([land, river], river).parcels
+  const far = surroundings([land, river], land).parcels
+  assert.equal(immersion(near, -8, 0, false), 0)
+  const shallow = immersion(near, -7, 0, false)
+  assert(shallow > 0 && shallow < 1)
+  assert.equal(immersion(far, 9, 0, false), shallow)
+  assert.equal(immersion(near, 0, 0, false), 1)
+  assert.equal(immersion(near, 0, 0, true), 0)
+})
+
+test('walking and sprinting use one continuous cadence at different frame rates', () => {
+  for (const rate of [24, 60, 120]) {
+    const actor = locomotion((run) => (run ? 2.28 : 1.52))
+    const dt = 1 / rate
+    for (const run of [false, true, false]) {
+      let last = run ? 0 : 1
+      for (let i = 0; i < rate / 4; i++) {
+        const speed = actor.speed(dt, run)
+        const state = actor.advance(dt, speed * dt, 0, 0)
+        assert.ok(run ? state.runWeight >= last : state.runWeight <= last)
+        assert.ok(Math.abs(speed - (2 + 2.2 * state.runWeight)) < 1e-8)
+        last = state.runWeight
+      }
+      assert.equal(last, Number(run))
+      let previous = actor.advance(0, 0, 0, 0).phase
+      let steps = 0,
+        distance = 0
+      for (let i = 0; i < rate; i++) {
+        const d = actor.speed(dt, run) * dt
+        distance += d
+        const state = actor.advance(dt, d, 0, 0)
+        steps += ((state.phase - previous + 4 * Math.PI) % (4 * Math.PI)) / Math.PI
+        previous = state.phase
+      }
+      assert.ok(Math.abs(distance - (run ? 4.2 : 2)) < 1e-6)
+      assert.ok(Math.abs(steps - (run ? 3.68 : 2.63)) < 0.01)
+      const brake = actor.advance(dt, 0, 0, 0)
+      assert.ok(brake.moving > 0 && brake.moving < 1)
+      assert.equal(brake.phase, previous)
+      assert.equal(actor.advance(0.21, 0, 0, 0).moving, 0)
+    }
+  }
 })

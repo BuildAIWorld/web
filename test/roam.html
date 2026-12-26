@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1,viewport-fit=cover"
+  />
+  <title>居民与地貌 · 漫游测试</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #abcfd7;
+      color: #fff;
+      font:
+        14px system-ui,
+        sans-serif;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      outline: none;
+    }
+    header,
+    aside,
+    footer {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px #092d4233;
+      background: #0e303fee;
+      backdrop-filter: blur(14px);
+    }
+    header {
+      left: 18px;
+      top: 18px;
+      padding-left: 17px;
+      gap: 16px;
+    }
+    aside {
+      right: 18px;
+      top: 18px;
+    }
+    footer {
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      gap: 8px;
+      padding: 7px 10px;
+    }
+    small {
+      font-size: 12px;
+      color: #ace8db;
+      display: block;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+    b {
+      font-size: 17px;
+      letter-spacing: 0.8px;
+    }
+    button,
+    select {
+      font: 600 14px system-ui;
+      color: #f1ffff;
+      border: 0;
+      border-radius: 9px;
+      background: #204554;
+      padding: 9px 12px;
+      cursor: pointer;
+      min-height: 39px;
+    }
+    button:hover,
+    select:hover {
+      background: #386572;
+    }
+    button[aria-pressed='true'] {
+      background: #86efce;
+      color: #103b39;
+    }
+    #view {
+      color: #ffe3a0;
+    }
+    footer span {
+      font-size: 13px;
+      padding: 0 6px;
+    }
+    a {
+      color: #d5fff3;
+      padding: 0 9px;
+      text-decoration: none;
+    }
+    #load {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      background: #113848dc;
+      border-radius: 12px;
+      padding: 12px 20px;
+    }
+    @media (max-width: 820px) {
+      header,
+      aside,
+      footer {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        gap: 4px;
+      }
+      header {
+        padding: 5px 7px 5px 12px;
+        top: 10px;
+        gap: 5px;
+      }
+      aside {
+        top: 74px;
+      }
+      footer {
+        bottom: 15px;
+        max-width: 98vw;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      footer span {
+        display: none;
+      }
+      button,
+      select {
+        font-size: 13px;
+        padding: 8px;
+      }
+      small {
+        font-size: 10px;
+      }
+      b {
+        font-size: 15px;
+      }
+      header div {
+        min-width: 93px;
+      }
+    }
+    @media (max-width: 530px) {
+      header,
+      aside,
+      footer {
+        gap: 3px;
+        padding: 5px;
+        max-width: 98vw;
+      }
+      header div {
+        min-width: 0;
+      }
+      small {
+        display: none;
+      }
+      header b {
+        font-size: 13px;
+        padding: 4px;
+      }
+      aside {
+        top: 66px;
+      }
+      button,
+      select {
+        padding: 7px;
+        font-size: 12px;
+      }
+      footer a {
+        font-size: 12px;
+        padding: 4px;
+      }
+    }
+    @media (max-height: 500px) and (min-width: 760px) {
+      header,
+      aside {
+        transform: none;
+        left: 8px;
+        right: auto;
+        top: 7px;
+      }
+      aside {
+        left: auto;
+        right: 8px;
+      }
+      footer {
+        bottom: 8px;
+      }
+    }
+  </style>
+  <canvas id="screen" tabindex="0" aria-label="本地漫游样地"></canvas>
+  <header>
+    <div><small>本地样地</small><b id="location">松林</b></div>
+    <button id="start">林间</button><button id="sand">沙漠</button><button id="shore">游泳</button
+    ><button id="ridge">雪山</button><button id="view">俯瞰</button>
+  </header>
+  <aside>
+    <select id="actor" aria-label="角色"></select
+    ><select id="season" aria-label="季节">
+      <option value="spring">春天</option>
+      <option selected value="summer">夏天</option>
+      <option value="autumn">秋天</option>
+      <option value="winter">冬天</option></select
+    ><select id="water" aria-label="水域">
+      <option value="river">河流</option>
+      <option value="lake">湖泊</option>
+      <option value="sea">浅海</option>
+      <option value="ocean">深海</option></select
+    ><select id="ice" aria-label="冰量">
+      <option value="0">无冰</option>
+      <option value="5000">半冰</option>
+      <option value="10000">满冰</option>
+    </select>
+  </aside>
+  <footer>
+    <span>WASD 移动 · Shift 跑步 · Space 跳跃 · 拖动环视</span><button id="wood">伐木</button
+    ><button id="ore">采矿</button><button id="prepare">整地</button
+    ><a href="http://127.0.0.1:4177/#/vara">返回游戏 ↗</a>
+  </footer>
+  <div id="load">加载居民与地貌…</div>
+  <script type="module" src="./roam.ts"></script>
+</html>

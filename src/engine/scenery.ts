@@ -12,7 +12,7 @@ import {
 } from '@myaiworld/assets/models.js'
 import { SIDE, type Parcel, type Node } from '../app/sceneParcel'
 
-export type SceneClock = { time: number; wind: number }
+export type SceneClock = { time: number; wind: number; wake?: Four }
 type Four = [number, number, number, number]
 
 // Keep Babylon's vertex colours, fog, atmosphere and occlusion fading. The
@@ -39,10 +39,16 @@ class SurfacePlugin extends MaterialPluginBase {
     return 'ParcelSurfaceMotion'
   }
   getCustomCode(type: string) {
-    return type === 'vertex' ? surfaceMotion.vertex : surfaceMotion.fragment
+    if (type === 'vertex') return surfaceMotion.vertex
+    const hooks = surfaceMotion.fragment
+    const wake =
+      'swimmer' in surfaceMotion && typeof surfaceMotion.swimmer === 'string'
+        ? surfaceMotion.swimmer
+        : ''
+    return { ...hooks, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: hooks.CUSTOM_FRAGMENT_UPDATE_DIFFUSE + wake }
   }
   getUniforms() {
-    const names = ['artAnchor', 'artEdges', 'artClock']
+    const names = ['artAnchor', 'artEdges', 'artClock', 'artWake']
     const fallback = names.map((n) => 'uniform vec4 ' + n + ';').join('\n')
     return {
       ubo: names.map((name) => ({ name, size: 4, type: 'vec4' })),
@@ -52,6 +58,7 @@ class SurfacePlugin extends MaterialPluginBase {
   }
   bindForSubMesh(buffer: UniformBuffer) {
     buffer.updateFloat4('artClock', this.clock.time, ...this.origin, this.clock.wind)
+    buffer.updateFloat4('artWake', ...(this.clock.wake ?? ([0, 0, 0, 0] as Four)))
     buffer.updateFloat4('artAnchor', ...this.anchor)
     buffer.updateFloat4('artEdges', ...this.edges)
   }

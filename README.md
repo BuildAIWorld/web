@@ -55,3 +55,5 @@ Run `npm --prefix ../my-ai-world run preview:direct` to use the existing DEV wor
 ## Local foundation build
 
 Run `npm run build:static` to build into `.local/foundation`. [Vite](vite.config.ts) verifies the SHA-256 of [the public pin](game-dev-v29.json) from [the contract release](https://github.com/BuildAIWorld/blockchain/releases/tag/vara-contracts-v29) and calls the SDK build validator. Update the trusted digest and pin together. The game SDK checks the live chain and programs, then rechecks quotes before signing. The public Pages build has no wallet. The hub preview also stages the five reviewed resource catalogs.
+
+The [local movement sample](test/README.md#movement-and-terrain) exercises player motion with synthetic plots. Local ground travel uses 2 m/s while walking and 4.2 m/s while running. New actions require the optional articulated asset rig. The pinned registry version uses the original four-part pose. Test candidates in an isolated build without changing the release lock.

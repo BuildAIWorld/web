@@ -189,9 +189,19 @@ async function renderSheet() {
     camera.orthoBottom = -size * 2
     for (let i = 0; i < 24; i++) {
       const actor = explorer(scene, i + 1)
-      actor.root.position.set((2.5 - (i % 6)) * size, (1.5 - Math.floor(i / 6)) * size - 0.94, 0)
       actor.root.rotation.y = -0.25
       actor.pose(0)
+      // Keep the shared baseline. A tall hat must not bleed into the cell above.
+      actor.face.computeWorldMatrix(true)
+      const top = actor.face.getBoundingInfo().boundingBox.maximumWorld.y
+      const baseline = 0.94
+      const room = size / 2 + baseline - 0.08
+      if (top > room) actor.root.scaling.scaleInPlace(room / top)
+      actor.root.position.set(
+        (2.5 - (i % 6)) * size,
+        (1.5 - Math.floor(i / 6)) * size - baseline,
+        0,
+      )
     }
     await scene.whenReadyAsync()
     scene.render()

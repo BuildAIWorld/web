@@ -1,4 +1,4 @@
-import { bindScenery, footOffsets, terrainHit } from './scenery'
+import { bindScenery, footOffsets, terrainHit, type SceneClock } from './scenery'
 import { neighbors } from './neighbors'
 import type { NeighborFigure } from '../app/sceneParcel'
 import { replacement } from '../app/sceneResources.js'
@@ -31,6 +31,7 @@ import { parcelStream } from './parcelStream'
 
 import { atmosphere } from './official/weather'
 import { explorer } from './character'
+import { immersion, locomotion } from './locomotion'
 type Pick = (node?: Node) => void
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export function mountParcel(
@@ -55,13 +56,14 @@ export function mountParcel(
   camera.maxZ = 150
   camera.fov = 0.8
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const clock = motion ? { time: 0, wind: 1 } : undefined
+  const clock: SceneClock | undefined = motion ? { time: 0, wind: 1 } : undefined
   const stream = parcelStream(scene, streamFailure, clock)
   const heading = { x: 0, z: 1 }
   let pending: Parcel | undefined
   let signature = ''
   let home = parcels.find((p) => !p.dx && !p.dz)!
   const walker = explorer(scene, model)
+  const gait = locomotion(walker.stride)
   const crowd = neighbors(scene, canvas, motion)
   const sky = atmosphere(
     scene,
@@ -182,6 +184,8 @@ export function mountParcel(
           destination.z -= pending.dz
         }
       } else {
+        gait.reset()
+        groundY = pos.y
         pos.set(0, parcelSurface(next, land).sample(0, 0).height, 0)
         blur()
       }
@@ -226,15 +230,33 @@ export function mountParcel(
     pitch = 0.91,
     distance = 1,
     dirty = true,
-    phase = 0
+    travelled = 0
   let destination: { x: number; z: number } | undefined
   const keys = new Set<string>()
   const inputLocked = () =>
     locked() ||
     !!document.querySelector('dialog[open]') ||
     !!document.activeElement?.closest('input, textarea, select, [contenteditable=true]')
+  function waterDepth() {
+    if (!walker.articulated || home.elevation > 0) return 0
+    const frozen = land?.environment?.get(home.x + ',' + home.z)?.waterIce === 10000
+    return immersion(parcels, pos.x, pos.z, frozen)
+  }
   const down = (e: KeyboardEvent) => {
     if (inputLocked() || e.metaKey || e.altKey || e.ctrlKey) return
+    if (e.code === 'Space') {
+      if (
+        !walker.articulated ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        document.activeElement?.closest('button, a, [role=button], [contenteditable]')
+      )
+        return
+      e.preventDefault()
+      if (!e.repeat && !keys.has(e.code) && gait.jump(groundY, waterDepth())) dirty = true
+      keys.add(e.code)
+      return
+    }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.add(e.code)
     if (
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(
@@ -255,8 +277,9 @@ export function mountParcel(
   window.addEventListener('keyup', up)
   window.addEventListener('blur', blur)
   const pos = walker.root.position
-  const step = (dt: number) => {
-    if (pending || (!destination && !keys.size && !phase)) return
+  const step = (dt: number, metresPerSecond: number) => {
+    travelled = 0
+    if (pending || (!destination && !keys.size)) return
     if (inputLocked()) {
       blur()
       return
@@ -269,14 +292,9 @@ export function mountParcel(
     const len = Math.hypot(dx, dz)
     if (len < 0.03) {
       destination = undefined
-      if (phase) {
-        phase = 0
-        dirty = true
-      }
       return
     }
-    const running = keys.has('ShiftLeft') || keys.has('ShiftRight')
-    const speed = Math.min((running ? 6.6 : 3.65) * dt, len) / len
+    const speed = Math.min(metresPerSecond * dt, len) / len
     heading.x = dx / len
     heading.z = dz / len
     const prevX = pos.x,
@@ -289,10 +307,8 @@ export function mountParcel(
     if (crossing) {
       pending = crossing
       select()
-      visit(crossing)
     } else if (prevX === pos.x && prevZ === pos.z) {
       destination = undefined
-      phase = 0
       dirty = true
       return
     }
@@ -306,27 +322,47 @@ export function mountParcel(
       pos.z = n.z + (b * min) / d
       if (destination && Math.hypot(pos.x - prevX, pos.z - prevZ) < 0.004) destination = undefined
     }
-    const turn = Math.atan2(dx, dz) - walker.root.rotation.y
-    walker.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 18)
-    phase += dt * (running ? 14 : 9)
+    travelled = Math.hypot(pos.x - prevX, pos.z - prevZ)
+    if (travelled < 0.0001 && !crossing) return
+    const turn = Math.atan2(pos.x - prevX, pos.z - prevZ) - walker.root.rotation.y
+    walker.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 16))
+    if (crossing) visit(crossing)
 
     dirty = true
   }
+  let groundY = pos.y
   function render() {
     if (stream.next(trees, land)) dirty = true
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05)
-    step(dt)
+    const run = keys.has('ShiftLeft') || keys.has('ShiftRight')
+    step(dt, gait.speed(dt, run))
     const surface = parcelSurface(home, land)
     const here = surface.sample(pos.x, pos.z)
     const floor = here.height
-    if (surface.sloped || (floor === 0 && pos.y >= 0)) pos.y = floor
-    else if (pos.y !== floor) {
-      pos.y =
-        Math.abs(floor - pos.y) < 0.002 ? floor : pos.y + (floor - pos.y) * Math.min(1, dt * 14)
+    if (surface.sloped || (floor === 0 && groundY >= 0)) groundY = floor
+    else if (groundY !== floor) {
+      groundY =
+        Math.abs(floor - groundY) < 0.002
+          ? floor
+          : groundY + (floor - groundY) * Math.min(1, dt * 14)
       dirty = true
     }
     const t = (performance.now() - startTime) / 1000
-    if (clock) clock.time = t
+    const action = gait.advance(dt, travelled, groundY, waterDepth())
+    if (action.active || (motion && action.water > 0)) dirty = true
+    const lift = action.rise * (motion ? 1 : 0.32)
+    pos.y = groundY + lift
+    shade.position.y = -lift / walker.root.scaling.y
+    shade.visibility = (0.48 * (1 - action.water)) / (1 + lift)
+    if (clock) {
+      clock.time = t
+      clock.wake = [
+        home.x * SIDE + pos.x,
+        home.z * SIDE + pos.z,
+        walker.root.rotation.y,
+        action.water * (0.28 + 0.72 * action.moving),
+      ]
+    }
     if (gesture && t > until) {
       gesture = undefined
       dirty = true
@@ -335,7 +371,7 @@ export function mountParcel(
       const spread = Math.max(0, 1 - t / 2.4) ** 1.4
       const reveal = Math.min(1, Math.max(0, (t - 0.3) / 1.15))
       for (const mesh of walker.root.getChildMeshes())
-        mesh.visibility = (mesh === shade ? 0.48 : 1) * reveal
+        mesh.visibility = (mesh === shade ? shade.visibility : 1) * reveal
       if (t >= 2.4) {
         sparks.dispose(false, true)
       } else {
@@ -353,17 +389,27 @@ export function mountParcel(
       const forward = here.dx * Math.sin(yaw) + here.dz * Math.cos(yaw)
       shade.rotation.x = -Math.atan(forward)
       shade.rotation.z = Math.atan(across)
-      const run = keys.has('ShiftLeft') || keys.has('ShiftRight')
       const feet = footOffsets(surface, pos.x, pos.z, yaw, walker.root.scaling.y, floor)
       const duration = gesture === 'wave' ? 2.4 : 1.6
       const weight = Math.max(0, Math.min(1, (until - t) * 5, (t - until + duration) * 7))
       walker.pose(
         motion ? t : 0,
-        motion ? phase : 0,
+        motion ? (action.moving ? action.phase : 0) : 0,
         motion ? gesture : undefined,
-        run,
+        action.runWeight > 0.5,
         weight,
         feet,
+        {
+          ...action,
+          moving: motion ? action.moving : 0,
+          ground: surface.sloped
+            ? (side, front) => {
+                const x = pos.x + side * Math.cos(yaw) + front * Math.sin(yaw)
+                const z = pos.z - side * Math.sin(yaw) + front * Math.cos(yaw)
+                return (surface.sample(x, z).height - floor) / walker.root.scaling.y
+              }
+            : undefined,
+        },
       )
       if ((follow && motion) || gesture) dirty = true
     }
@@ -377,7 +423,11 @@ export function mountParcel(
     const ratio = Math.max(0.2, canvas.clientWidth / Math.max(1, canvas.clientHeight))
     const radius = distance * (follow ? 6.5 : Math.max(32, 32 / ratio))
     // Both cameras share the walker's origin shift. Survey stays level over water.
-    const target = new Vector3(pos.x, follow ? pos.y + 1.1 : 0, pos.z)
+    const target = new Vector3(
+      pos.x,
+      follow ? groundY + 1.1 + (motion ? 0.21 * lift : 0) - 0.57 * action.water : 0,
+      pos.z,
+    )
     camera.position.set(
       target.x + radius * Math.cos(pitch) * Math.sin(angle),
       target.y + radius * Math.sin(pitch),

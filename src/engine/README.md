@@ -43,3 +43,9 @@ The focused parcel passes survey visibility to the fifth argument of the Assets 
 [Atlas relief](atlasRelief.ts) caches the district by local position, terrain, resources and tenure. A separate locator rotates above the origin. Reduced motion uses a static pose. Disposal cancels the render frame and releases the scene. Check by dragging the preview in [the atlas fixture](../../test/README.md#atlas).
 
 [Atlas actor](atlasActor.ts) renders one explorer on a transparent 160 × 160 canvas. The orthographic camera positions the feet at 78% of the canvas height. Pass heading and stride phase to show, omit the heading to settle into atlasRest, and call hide while offscreen. Check with the [actor fixture](../../test/README.md#atlas-actor).
+
+[portrait.ts](portrait.ts) measures the posed head in the selection sheet and scales down tall designs within their cells while preserving the foot baseline.
+
+### Articulated motion
+
+[character.ts](character.ts) attaches meshes supplied by the optional resident rig to a Babylon parent. The optional seam callback binds matching end rings to the half rotation of the joint, updating the two position buffers only when the bend changes. The original four-part SDK remains supported. [locomotion.ts](locomotion.ts) advances gait from the horizontal distance after collision resolution, before a parcel rebase. Call speed once per update before resolving collisions. The 230 ms transition between 2 and 4.2 m/s also drives the stride and arm swing. Movement blends in over 160 ms and settles over 200 ms. Space starts one world-height arc outside interactive controls. The shadow follows the underlying surface. A revealed shoreline blends wading into swimming and the optional wake uniform uses original world coordinates. Full ice disables immersion. Water depth is visual and has no influence on travel. Check [the fixture](../../test/README.md#movement-and-terrain) with both camera modes and reduced motion.
