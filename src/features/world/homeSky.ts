@@ -1,22 +1,16 @@
 import { direct } from '../../app/direct'
-import { gameNetwork } from '@myaiworld/vara/game'
-import type { NetworkStatus } from '@myaiworld/protocol'
-import { openWilderness, type GenesisClient } from '@myaiworld/vara/game'
-import { read } from '../../app/network'
+import { createGameClient, gameConfig, type GenesisClient } from '@myaiworld/vara/game'
 import type { WorldSky } from '../../app/scene'
 import { atmosphereAt } from './sky'
 
 export function watchSky(show: (sky?: WorldSky) => void) {
+  if (!direct) return
   let active = true,
     client: GenesisClient | undefined,
     timer: number
   async function refresh() {
     try {
-      const genesisHash = direct
-        ? gameNetwork.genesis
-        : (await read<NetworkStatus>('networks/vara')).genesisHash
-      if (!active) return
-      const reader = (client = await openWilderness(genesisHash))
+      const reader = (client = await createGameClient({ environment: gameConfig.environment }))
       if (!active) return
       const frame = await atmosphereAt(reader, await reader.finalizedHash())
       if (active) show(frame)

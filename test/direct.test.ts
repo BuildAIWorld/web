@@ -1,3 +1,5 @@
+import { directCondition } from '@myaiworld/vara/networks'
+import config from '../vite.config.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { routePath } from '../src/app/direct.js'
@@ -113,4 +115,30 @@ test('a wallet submission or another resident’s identical message cannot confi
     { block: 80 },
   ])
     assert(!received(q, [{ ...line, ...change }]))
+})
+
+test('only the direct build selects the SDK world and rejects invalid overrides', async () => {
+  assert(typeof config === 'function')
+  const build = (mode: string) => config({ command: 'build', mode })
+  const original = process.env
+  try {
+    process.env = { ...original }
+    delete process.env.VARA_NETWORK
+    delete process.env.VARA_WORLD
+    delete process.env.MAW_FOUNDATION
+    const condition = directCondition('dev')
+    assert.ok((await build('direct')).resolve?.conditions?.includes(condition))
+    process.env.VARA_NETWORK = 'dev'
+    assert.ok(!(await build('production')).resolve?.conditions?.includes(condition))
+    assert.ok(!(await build('pages')).resolve?.conditions?.includes(condition))
+    for (const network of ['', 'unknown', 'test', 'main']) {
+      process.env.VARA_NETWORK = network
+      assert.throws(() => build('direct'), /NETWORK_UNSUPPORTED|WORLD_UNCONFIGURED/)
+    }
+    process.env.VARA_NETWORK = 'dev'
+    process.env.VARA_WORLD = 'retired'
+    assert.throws(() => build('direct'), /world override/)
+  } finally {
+    process.env = original
+  }
 })

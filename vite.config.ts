@@ -1,32 +1,20 @@
-import { createHash } from 'node:crypto'
-import { validateDeployment } from '@myaiworld/vara/node'
-import { readFileSync } from 'node:fs'
+import { directCondition } from '@myaiworld/vara/networks'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { icons } from '@myaiworld/assets/node'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
-
-function devWorld() {
-  const data = readFileSync(new URL('./game-dev-v29.json', import.meta.url))
-  if (
-    createHash('sha256').update(data).digest('hex') !==
-    'e478cd3d9030de1440e88d81efa24b7f78749f52e9eb81edfd67bc056a63ec63'
-  )
-    throw Error('Untrusted DEV game configuration')
-  return validateDeployment(JSON.parse(data.toString()), 'game').world
-}
+import { defaultClientConditions, defineConfig } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const apiHost = '127.0.0.1:' + (process.env.PORT || '3001')
-  const network = process.env.VARA_NETWORK || 'dev'
-  const foundation = mode === 'direct' && network === 'dev'
+  const foundation = mode === 'direct'
   if (process.env.MAW_FOUNDATION === '1' && !foundation)
     throw Error('Foundation requires a direct DEV build')
-  if (mode === 'direct' && !foundation) throw Error('This SDK only supports local DEV')
+  if (foundation && process.env.VARA_WORLD !== undefined) throw Error('Unexpected world override')
+  const condition = foundation ? directCondition(process.env.VARA_NETWORK ?? 'dev') : undefined
   return {
-    define: foundation ? { __foundationWorld: JSON.stringify(devWorld()) } : undefined,
+    resolve: condition ? { conditions: [...defaultClientConditions, condition] } : undefined,
     build:
       mode === 'direct'
         ? {

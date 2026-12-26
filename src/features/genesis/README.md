@@ -34,7 +34,7 @@ The active plot shows bed elevation and relief from SurfaceAt. Confirm the perma
 
 [Neighborhood.tsx](Neighborhood.tsx) provides the plot roster, recent messages, paging and per-world local muting in [LandVisit.tsx](LandVisit.tsx). Speech requires a reviewed quote and controller signature. The separate Message program exposes the ledger proof time and height. A queued transaction is pending until a matching public record appears with the same serial, controller epoch, plot, position revision and text. Results can remain unknown after a disconnect or history eviction. Never automatically resubmit. Text is public, limited to 180 UTF-8 bytes and displayed literally. Walking locally cannot grant speaking rights. Older ledgers without the service only show residents.
 
-[The DEV client](../../../README.md#local-foundation-build) uses the game SDK snapshot's capabilities, step limit, prices and actual speech windows. Only diagnostics show the deployment number. A missing capability disables the dependent action. Preserve zero prices. Changing connections or accounts invalidates unfinished quotes.
+[The DEV client](../../../README.md#local-foundation-build) opens `createGameClient` with the SDK environment and optional player. It uses the game SDK snapshot's capabilities, step limit, prices and actual speech windows. Only diagnostics show the deployment number. A missing capability disables the dependent action. Preserve zero prices. Changing connections or accounts invalidates unfinished quotes.
 
 Show partial arrival only when the combined receipt retained a positive fare. A rejection with a full refund leaves the resident at the original position.
 
