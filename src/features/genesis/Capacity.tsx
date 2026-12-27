@@ -1,7 +1,16 @@
 import { useState } from 'react'
 import type { GenesisSnapshot } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n'
-import { surveyAllowance } from './travel'
+import { exactPurchaseLimit } from '@myaiworld/game-core'
+import { surveyAllowance, travelCopy } from './travel'
+
+const orderedRoute = {
+  en: 'The route follows your selection order. Change the order or split the purchase to shorten it.',
+  'zh-Hans': '将按选地顺序通勤。可调整顺序或分单购买以缩短路线。',
+  'zh-Hant': '將按選地順序通勤。可調整順序或分單購買以縮短路線。',
+  ja: '選択した順に移動します。順番を変えるか、購入を分けると経路を短くできます。',
+  ko: '선택한 순서대로 이동합니다. 순서를 바꾸거나 나누어 구매해 경로를 줄일 수 있습니다.',
+}
 
 const copy = {
   en: [
@@ -114,6 +123,10 @@ export function Capacity({
           {purchase} {s.batch}
         </span>
       )}
+      {!!s.protocol?.rules.stepLimit && (
+        <span>{travelCopy(locale).steps} ≤ {s.protocol.rules.stepLimit}</span>
+      )}
+      {buying && count !== undefined && count > exactPurchaseLimit && <b>{orderedRoute[locale]}</b>}
       {count !== undefined &&
         (count > max || (count > 0 && initialMax !== max) ? (
           <b>{changed}</b>

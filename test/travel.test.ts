@@ -59,7 +59,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
     edge = worldId(127, 0),
     outer = worldId(128, 0)
   const s = {
-    deployment: 30,
+    deployment: 31,
     capabilities: {
       travel: true,
       explore: true,
@@ -116,7 +116,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
 
 test('buy uses the recorded position and every selected cell, including a free zero-step visit', async () => {
   const s = {
-    deployment: 30,
+    deployment: 31,
     capabilities: {
       travel: true,
       explore: true,
@@ -168,6 +168,19 @@ test('buy uses the recorded position and every selected cell, including a free z
   assert.ok(order.every((id) => all.path.includes(id)))
   await assert.rejects(preparePurchase(client, { ...grid, batch: 7 }, order), /INVALID_TARGETS/)
   await assert.rejects(preparePurchase(client, s, [4]), /UNREACHABLE/)
+  const extended = {
+    ...s,
+    batch: 1024,
+    plots: Array.from({ length: 15 }, (_, id) => ({ ...s.plots[0]!, id })),
+  }
+  const targets = [2, 0, ...Array.from({ length: 11 }, (_, i) => i + 3)]
+  const exact = await preparePurchase(client, { ...extended, batch: 12 }, targets.slice(0, 12))
+  assert.equal(exact.path.length - 1, 13)
+  const planned = await preparePurchase(client, extended, targets)
+  assert.deepEqual(planned.path, [1, 2, 1, 0, ...Array.from({ length: 13 }, (_, i) => i + 1)])
+  await assert.rejects(preparePurchase(client, { ...extended, batch: 12 }, targets), /INVALID_TARGETS/)
+  const shorter = { ...extended, protocol: { rules: { ...s.protocol.rules, stepLimit: 15 } } }
+  await assert.rejects(preparePurchase(client, shorter as GenesisSnapshot, targets), /TOO_FAR/)
 })
 
 test('SDK uses finalized round heights and the permanent discoverer, never a wallet alias', () => {
@@ -242,7 +255,7 @@ test('recover the original survey and purchase across other orders, scoped by pa
     ({
       at: 'final',
       owner,
-      deployment: 30,
+      deployment: 31,
       capabilities: {
         travel: true,
         explore: true,

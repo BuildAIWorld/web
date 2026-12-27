@@ -1,4 +1,5 @@
-import { key, planPurchase, planRoute, surfaceFee, surveyChoices } from '@myaiworld/game-core'
+import { selectedRoute } from './purchaseRoute.js'
+import { key, planRoute, surfaceFee, surveyChoices } from '@myaiworld/game-core'
 import { genesisCopy } from './copy.js'
 import {
   openFrontier,
@@ -128,11 +129,12 @@ export function surveyAllowance(s: GenesisSnapshot) {
 }
 
 // Only transfer public map data. The client, wallet and final quote stay on this thread.
-export async function purchaseRoute(...args: Parameters<typeof planPurchase>) {
-  if (args[0].size < 1024 || typeof Worker === 'undefined') return planPurchase(...args)
+export async function purchaseRoute(...args: Parameters<typeof selectedRoute>) {
+  if ((args[0].size < 1024 && args[2].length <= 8) || typeof Worker === 'undefined')
+    return selectedRoute(...args)
   const worker = new Worker(new URL('./purchase.worker.ts', import.meta.url), { type: 'module' })
   try {
-    return await new Promise<ReturnType<typeof planPurchase>>((resolve, reject) => {
+    return await new Promise<ReturnType<typeof selectedRoute>>((resolve, reject) => {
       worker.onmessage = ({ data }) =>
         data.route ? resolve(data.route) : reject(Error(data.error))
       worker.onerror = worker.onmessageerror = () => reject(Error('UNREACHABLE'))

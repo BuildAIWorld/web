@@ -945,7 +945,7 @@ function WalkFixture() {
       plots: corridor,
       limits: sampleLimits,
       transfers: {},
-      deployment: 30,
+      deployment: 31,
       capabilities: {
         travel: true,
         explore: true,
@@ -1004,7 +1004,7 @@ function previewArrival() {
       limits: sampleLimits,
       wood: 0,
       ore: 0,
-      deployment: 30,
+      deployment: 31,
       capabilities: {
         travel: true,
         explore: true,
@@ -1232,7 +1232,7 @@ function atlasFixture() {
   const route = [7, 6, 1, 2, 3, 8, 9].map((i) => plots[i]!.id)
   const model = Number(parameters.get('model') || 7)
   const s = {
-    deployment: 30,
+    deployment: 31,
     capabilities: {
       travel: true,
       explore: true,

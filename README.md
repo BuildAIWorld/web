@@ -44,6 +44,8 @@ After installation, run `VITE_WEBSITE_URL=https://buildaiworld.github.io/ npm ru
 
 ## Local travel build
 
+The direct build uses the same Vara 4.0.0 DEV world as Council. A wallet selects a player on that world. It cannot select an older deployment.
+
 The player client consumes `@myaiworld/vara/game` and `@myaiworld/game-core`. The app pins `@myaiworld/protocol` directly for shared types. Keep the SDK’s own exact dependencies intact when updating the lockfile. Upgrade and test the registry versions independently of Council. The browser never imports another checkout.
 
 ## Standalone Vara game

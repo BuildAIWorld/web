@@ -546,7 +546,7 @@ function Board({
       }
       say(
         error instanceof Error &&
-          ['UNREACHABLE', 'TOO_FAR', 'SPLIT_BATCH', 'INVALID_TARGETS'].includes(error.message)
+          ['UNREACHABLE', 'TOO_FAR', 'SPLIT_BATCH', 'INVALID_TARGETS', 'INVALID_ITINERARY'].includes(error.message)
           ? travel.unreachable
           : (quoteNotice(l, error) ?? l.failed),
       )
