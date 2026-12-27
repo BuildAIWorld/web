@@ -259,6 +259,27 @@
 .visit-offer span {
   font-size: 13px;
 }
+/* Keep the title and signing action in view when the itinerary grows. */
+.visit-bottom[data-map-tray]:has(> .wild-card) {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(100dvh - var(--visit-top) - 4dvh);
+  overflow: visible;
+}
+.visit-bottom > .wild-card {
+  max-height: inherit;
+  text-align: left;
+}
+.visit-bottom > .wild-card:has(.plot-head) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.visit-bottom .plot-head + .purchase-quote {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.visit-bottom .purchase-heading > .ui-icon {
+  box-shadow: none;
+  backdrop-filter: none;
+}
 @media (max-width: 740px), (max-width: 960px) and (max-height: 480px) {
   .visit {
     --visit-top: calc(max(8px, env(safe-area-inset-top)) + 54px);
@@ -444,5 +465,40 @@
   }
   .visit-zoom {
     grid-template-columns: repeat(3, var(--ui-touch));
+  }
+  .visit:has(.visit-bottom > .wild-card) .visit-zoom {
+    grid-template-columns: var(--ui-touch);
+  }
+  .visit-bottom[data-map-tray]:has(> .wild-card) {
+    left: auto;
+    right: calc(max(10px, env(safe-area-inset-right)) + var(--ui-touch) + 8px);
+    transform: none;
+    width: min(52vw, 496px);
+    max-height: calc(100dvh - var(--visit-top) - 6px);
+  }
+  .visit-bottom > .wild-card:has(.plot-head) {
+    padding-block: 5px 7px;
+    gap: 4px;
+  }
+}
+@media (max-height: 400px) {
+  .visit-bottom .plot-head + .purchase-quote {
+    padding-top: 3px;
+    gap: 3px;
+  }
+  .visit-bottom .purchase-fees > div {
+    padding: 4px 5px;
+    gap: 3px;
+  }
+  .visit-bottom .purchase-limit {
+    margin-top: 0;
+  }
+  .visit-bottom .purchase-quote [role='alert'] {
+    order: -1;
+  }
+}
+@media (max-width: 630px) and (max-height: 400px) {
+  .visit-bottom .purchase-fees dt svg {
+    display: none;
   }
 }

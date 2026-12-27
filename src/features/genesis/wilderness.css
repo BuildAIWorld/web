@@ -609,6 +609,16 @@
   max-height: 16dvh;
   overflow-y: auto;
 }
+/* Fit whole rows of selected plots above the action, including the 8px gap. */
+.wild-card:has(.plot-capacity) > .wild-chips {
+  --row-step: 44px;
+  max-height: calc(round(nearest, 16dvh + 8px, var(--row-step)) - 8px);
+}
+@media (max-width: 740px), (max-height: 560px), (pointer: coarse) {
+  .wild-card:has(.plot-capacity) > .wild-chips {
+    --row-step: calc(var(--ui-touch) + 8px);
+  }
+}
 
 .atlas-self-glow {
   position: absolute;
@@ -697,6 +707,26 @@
 }
 .plot-capacity strong {
   color: #86ecce;
+}
+.wild-card .plot-capacity {
+  width: 100%;
+  text-align: left;
+}
+.capacity-selection {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+.capacity-selection span {
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #ffda94;
+  background: #ffbd4a1c;
 }
 .plot-capacity b {
   flex-basis: 100%;

@@ -115,6 +115,8 @@ Open [the plot fixture](ui.html?panel#atlas) on Vite. Select a red flag for a si
 
 ## Purchase quote
 
+Open the [3D purchase fixture](ui.html?visit&demo#atlas) and choose Buy. Expand the route, open fee help and press Escape. Check that the itinerary stays open, then confirm the simulated purchase. The arrival card sits above the action bar. Close it and check that gathering still opens the separate offer. Compare [zero steps](ui.html?visit&demo&here#atlas), [already sold](ui.html?visit&demo&sold#atlas), [low balance](ui.html?visit&low#atlas) and [no itinerary](ui.html?visit&legacy#atlas). Only the demo itinerary simulates settlement. Other offers in this fixture are preview-only. Use `locale=en` or another supported locale and check the signing action at 568 × 320.
+
 The browser suite checks five locales, quote precision, route disclosure, help dismissal and focus, replacement, insufficient funds and a zero-step purchase. In [the simulated map](ui.html?panel#atlas), select the bottom-right plot and choose Buy to inspect the quote. Add its left neighbor before quoting to test multiple purchases, or select the occupied center plot to buy in place. [Low balance](ui.html?panel&low#atlas) disables confirmation. No wallet or transaction is used. The simulated submit function always rejects.
 
 ## Map transaction progress
@@ -135,6 +137,10 @@ Run `node test/verify-dev.mjs` to check the direct Vite export condition and rea
 
 Open [the roaming sample](roam.html) in a local Vite build. [roam.ts](roam.ts) mounts the actual parcel scene with synthetic public terrain and no wallet. The installed SDK provides jumping and swimming. Use A and D for a side view, Shift to run, Space to jump and the river selector to compare strokes, open water and full ice. Switch characters, zoom, swap seasons, return to a landmark and toggle survey. Verify that returning to the same scene restores the mesh and material counts. The [parcel tests](parcel.test.ts) also exercise distance, jump recovery, coast sampling and walking, sprinting and stopping at 24, 60 and 120 updates per second. [Character tests](character.test.ts) compare matching elbow and knee vertices in world space with the articulated SDK. Check the character picker at 152 pixels per cell for hat clipping and verify a steady camera during a full step on level ground.
 
+## Selection limits
+
 Use [the quota fixture](ui.html?panel&quota#atlas) to select two purchasable plots. Activate 60/64 and check that both remain selected, the new purchase limit is one and confirmation is unavailable. Round statistics show four entries left. [Travel tests](travel.test.ts) exercise 20-cell surveys, eight-target quotes, exhausted capacity and lower limits.
+
+The browser suite checks the selection count, full indicator, replacement hint, excess count and quote state in five languages. In [the two-plot fixture](ui.html?panel&small&demo#atlas), select two adjacent plus signs and try a third. Repeat with the center plot and the two plots at the bottom right. Check that the third click leaves the selection and price intact, keeps statistics closed and shows one hint. Deselect a plot, choose another and open the quote. Check the information button separately. In [the full round](ui.html?panel&empty#atlas), click a plus sign to check the zero-allowance message without an order.
 
 [Travel tests](travel.test.ts) cover twelve-target exact search, larger orders in selection order, and rejection when a route or order exceeds the current limit.

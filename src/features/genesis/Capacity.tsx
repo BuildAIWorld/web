@@ -3,6 +3,50 @@ import type { GenesisSnapshot } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n'
 import { exactPurchaseLimit } from '@myaiworld/game-core'
 import { surveyAllowance, travelCopy } from './travel'
+import { genesisCopy } from './copy'
+
+export const noSurvey = {
+  en: 'No exploration requests are available right now.',
+  'zh-Hans': '当前无法申报探索，请稍后再试。',
+  'zh-Hant': '目前無法申報探索，請稍後再試。',
+  ja: '現在、探索を申請できません。',
+  ko: '지금은 탐사를 신청할 수 없습니다.',
+}
+
+const limits = {
+  en: {
+    survey: 'Limit reached',
+    buy: 'Order limit reached',
+    swap: 'Plot not added. Deselect a plot to choose another.',
+    reduce: (max: number, extra: number) => `New limit: ${max}. Deselect ${extra} to continue.`,
+  },
+  'zh-Hans': {
+    survey: '已达本次上限',
+    buy: '已达单笔上限',
+    swap: '未添加。先点已选地块取消，再选新地块。',
+    reduce: (max: number, extra: number) => `本次最多可选 ${max} 格，请取消 ${extra} 格。`,
+  },
+  'zh-Hant': {
+    survey: '已達本次上限',
+    buy: '已達單筆上限',
+    swap: '未新增。要更換地塊，請先點選已選地塊取消選取。',
+    reduce: (max: number, extra: number) => `本次最多可選 ${max} 格，請取消 ${extra} 格。`,
+  },
+  ja: {
+    survey: '今回の上限に達しました',
+    buy: '購入上限に達しました',
+    swap: '追加できません。別の区画を選ぶには、選択済みの区画をタップして解除してください。',
+    reduce: (max: number, extra: number) =>
+      `上限は${max}区画です。${extra}区画の選択を解除してください。`,
+  },
+  ko: {
+    survey: '이번 탐사 한도 도달',
+    buy: '주문 한도 도달',
+    swap: '추가되지 않았습니다. 다른 토지를 선택하려면 선택한 토지를 눌러 해제하세요.',
+    reduce: (max: number, extra: number) =>
+      `최대 ${max}칸까지 선택할 수 있습니다. ${extra}칸을 해제하세요.`,
+  },
+}
 
 const orderedRoute = {
   en: 'The route follows your selection order. Change the order or split the purchase to shorten it.',
@@ -17,8 +61,8 @@ const copy = {
     'Per resident',
     'Residents',
     'Entries',
-    'Left',
-    'You can request',
+    'Round remaining',
+    'Request limit',
     'Purchase',
     'Selected',
     'Limits changed. Check your selection.',
@@ -28,8 +72,8 @@ const copy = {
     '每人上限',
     '参与人数',
     '本轮格次',
-    '剩余',
-    '本次可报',
+    '本轮剩余',
+    '本次最多可选',
     '单笔购地',
     '已选',
     '额度已变，请重新核对所选地块。',
@@ -39,8 +83,8 @@ const copy = {
     '每人上限',
     '參與人數',
     '本輪格次',
-    '剩餘',
-    '本次可報',
+    '本輪剩餘',
+    '本次最多可選',
     '單筆購地',
     '已選',
     '額度已變，請重新核對所選地塊。',
@@ -50,7 +94,7 @@ const copy = {
     '1人の上限',
     '参加者',
     '申請総数',
-    '残り',
+    '今ラウンドの残り',
     '今回申請可能',
     '購入上限',
     '選択中',
@@ -61,7 +105,7 @@ const copy = {
     '개인 한도',
     '참여 인원',
     '신청 수',
-    '잔여',
+    '이번 라운드 잔여',
     '신청 가능',
     '구매 한도',
     '선택',
@@ -76,27 +120,40 @@ export function Capacity({
   buying,
   count,
   choose,
+  selecting,
+  blocked,
 }: {
   s: GenesisSnapshot
   locale: Locale
   buying?: boolean
   count?: number
   choose?: boolean
+  selecting?: boolean
+  blocked?: boolean
 }) {
   const [personal, residents, entries, left, available, purchase, selected, changed, prompt] =
     copy[locale]
   const { round, playersUsed, entriesUsed, remaining } = s.limits
   const allowance = surveyAllowance(s)
   const max = buying ? s.batch : allowance
+  const label = limits[locale]
+  const action = genesisCopy[locale]
+  const full = selecting && max > 0 && count === max
   // The selection key changes only when the player changes plots or switches modes.
   const [initialMax] = useState(max)
   return (
     <div className="plot-capacity" aria-live="polite">
-      {count !== undefined && (
-        <strong>
-          {selected} {count}/{max}
-        </strong>
+      {count !== undefined && (count > 0 || max > 0) && (
+        <div className="capacity-selection">
+          <strong>
+            {selecting && (buying ? action.buy : action.explore) + ' · '}
+            {selected} {count}/{max}
+          </strong>
+          {full && <span>{buying ? label.buy : label.survey}</span>}
+        </div>
       )}
+      {full && blocked && <b>{label.swap}</b>}
+      {count !== undefined && count > max && <b>{label.reduce(max, count - max)}</b>}
       {!buying && (
         <>
           <span>
@@ -111,14 +168,14 @@ export function Capacity({
           <span>
             {left} {remaining}
           </span>
-          {s.person && (
+          {s.person && !selecting && (
             <strong>
               {available} {allowance}
             </strong>
           )}
         </>
       )}
-      {buying !== false && (
+      {buying !== false && !selecting && (
         <span>
           {purchase} {s.batch}
         </span>
@@ -128,7 +185,7 @@ export function Capacity({
       )}
       {buying && count !== undefined && count > exactPurchaseLimit && <b>{orderedRoute[locale]}</b>}
       {count !== undefined &&
-        (count > max || (count > 0 && initialMax !== max) ? (
+        (count > 0 && count <= max && initialMax !== max ? (
           <b>{changed}</b>
         ) : (
           choose && count === 0 && <b>{prompt}</b>

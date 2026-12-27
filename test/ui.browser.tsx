@@ -20,8 +20,10 @@ import { OriginDialog } from '../src/features/genesis/OriginDialog'
 import { WorldStatus } from '../src/ui/WorldStatus'
 import { BirthArrival } from '../src/features/genesis/Birth'
 import { LandVisit } from '../src/features/genesis/LandVisit'
+import { parseRoute } from '../src/app/routes'
 import { formatVara, worldId } from '@myaiworld/vara/game'
 import { PurchaseQuote, PurchaseReceipt } from '../src/features/genesis/PurchaseQuote'
+import { Capacity } from '../src/features/genesis/Capacity'
 import { Wilderness } from '../src/features/genesis/Wilderness'
 import { genesisCopy } from '../src/features/genesis/copy'
 import '../src/features/genesis/ceremony.css'
@@ -1208,9 +1210,46 @@ function verifyPurchaseQuote() {
   }
 }
 
+function verifySelectionLimits() {
+  const snapshot = {
+    limits: sampleLimits,
+    plots: [],
+    cap: 100,
+    surveyLimit: 20,
+    surveyAvailable: 4,
+    batch: 12,
+  } as unknown as ComponentProps<typeof Capacity>['s']
+  for (const locale of Object.keys(messages) as Locale[]) {
+    for (const buying of [true, false]) {
+      const max = buying ? snapshot.batch : snapshot.surveyAvailable
+      const render = (count: number, blocked = false, selecting = true) =>
+        flushSync(() =>
+          root.render(
+            <Capacity key={max} s={snapshot} {...{ locale, buying, count, blocked, selecting }} />,
+          ),
+        )
+      render(max)
+      verify(get('.capacity-selection strong').textContent!.includes(max + '/' + max), 'live limit')
+      verify(!!get('.capacity-selection span'), locale + ' full')
+      render(max, true)
+      verify(!!get('.plot-capacity b'), locale + ' swap')
+      render(max - 1)
+      verify(!get('.capacity-selection span') && !get('.plot-capacity b'), 'deselect')
+      render(max + 3)
+      verify(get('.plot-capacity b').textContent!.includes('3'), 'excess selection')
+      render(max, true, false)
+      verify(!get('.capacity-selection span') && !get('.plot-capacity b'), 'quote')
+    }
+  }
+}
+
 function atlasFixture() {
   const locale = parameters.get('locale') as Locale
-  const panel = parameters.has('panel')
+  const visit = parameters.has('visit')
+  const small = parameters.has('small')
+  const empty = parameters.has('empty')
+  const legacy = visit && parameters.has('legacy')
+  const panel = visit || parameters.has('panel')
   const account = panel ? '0x' + 'ab'.repeat(32) : 'A'
   const plots = Array.from({ length: 15 }, (_, i) => {
     const x = (i % 5) - 38
@@ -1219,6 +1258,8 @@ function atlasFixture() {
       x,
       z,
       id: worldId(x, z),
+      initial: [6, 4],
+      prepared: false,
       wood: 6,
       ore: 4,
       elevation: 1,
@@ -1240,7 +1281,7 @@ function atlasFixture() {
       birth: true,
       handover: true,
       say: true,
-      purchaseReceipt: true,
+      purchaseReceipt: !legacy,
       roundStatus: true,
       climate: true,
       neighbors: true,
@@ -1262,6 +1303,7 @@ function atlasFixture() {
     block: 1,
     plots,
     centers: [id],
+    originPopulation: [1],
     cap: 39765626880,
     side: 256,
     owner: account,
@@ -1270,16 +1312,16 @@ function atlasFixture() {
     position: { id, revision: 1 },
     transfers: { incoming: [] },
     pending: [],
-    batch: 8,
-    limits: sampleLimits,
-    surveyAvailable: 20,
+    batch: small ? 2 : 8,
+    limits: empty ? { ...sampleLimits, remaining: 0, entriesUsed: 64 } : sampleLimits,
+    surveyAvailable: empty ? 0 : small ? 2 : 20,
     wood: 0,
     ore: 0,
     buyTotals: parameters.has('changed') ? [] : Array.from({ length: 9 }, (_, i) => String(i)),
     exploreTotals: parameters.has('changed')
       ? []
       : Array.from({ length: 21 }, (_, i) => String(i / 100)),
-    surveyLimit: 20,
+    surveyLimit: small ? 2 : 20,
   }
   const client = {
     conditions: async () =>
@@ -1311,6 +1353,11 @@ function atlasFixture() {
       mixed: false,
       forest: 0,
     }),
+    // Preview the unchanged non-itinerary controls without enabling submission.
+    quote: async (action: string) => {
+      const value = action === 'buy' ? '1' : '0'
+      return { value, reserve: '0', maximum: value, canPay: false }
+    },
     quoteTravel: async (
       _: unknown,
       path: number[],
@@ -1340,18 +1387,21 @@ function atlasFixture() {
             progress(phase)
           }
           await new Promise((resolve) => setTimeout(resolve, 1200))
+          const sold = buy && parameters.has('sold')
+          if (visit && buy) root.render(<SurveyFixture arrived={path.at(-1)!} />)
           return {
             action: buy ? 2 : targets.length ? 24 : 23,
-            paid: formatVara(fare + deposit),
+            ids: sold ? [] : targets,
+            paid: formatVara(sold ? fare : fare + deposit),
             state: 2,
-            refund: '0',
+            refund: sold ? formatVara(deposit) : '0',
             purchase: buy
               ? {
                   arrived: true,
                   end: path.at(-1),
                   unit: '1',
                   fare: formatVara(fare),
-                  cells: targets.map((id) => ({ id, reason: 0 })),
+                  cells: targets.map((id) => ({ id, reason: sold ? 3 : 0 })),
                 }
               : undefined,
           }
@@ -1359,11 +1409,18 @@ function atlasFixture() {
       }
     },
   }
-  function SurveyFixture() {
+  function SurveyFixture({ arrived }: { arrived?: number }) {
+    const [path, navigate] = useState(
+      visit
+        ? parameters.has('here')
+          ? '/vara/land/-36/-83/walk'
+          : '/vara/land/-35/-82/walk'
+        : '/vara',
+    )
     const [revision, advance] = useState(1)
     const [changed, changeRules] = useState(false)
     const [reduced, reduce] = useState(false)
-    const tile = revision % 2 ? id : route.at(-1)!
+    const tile = arrived ?? (revision % 2 ? id : route.at(-1)!)
     const [phase, setPhase] = useState(parameters.has('survey') ? 'waiting' : 'none')
     const cells = [
       [-36, -85],
@@ -1379,6 +1436,11 @@ function atlasFixture() {
               ...s,
               at: String(revision),
               block: revision,
+              plots: plots.map((p) =>
+                p.id === arrived
+                  ? { ...p, sale: false, owner: parameters.has('sold') ? 'B' : account }
+                  : p,
+              ),
               position: { id: tile, revision },
               person: { ...s.person, tile },
             }
@@ -1412,7 +1474,12 @@ function atlasFixture() {
     const props = {
       locale: messages[locale] ? locale : 'zh-Hans',
       birthDraft: { current: undefined },
-      game: { wallet: { connection: {}, player: {} }, route: {} },
+      game: {
+        wallet: { connection: {}, player: {} },
+        route: parseRoute(path),
+        navigate,
+        loadParcel: loadWalk,
+      },
       world: {
         failed: phase === 'offline',
         live: {
@@ -1512,6 +1579,7 @@ async function run() {
     if (location.hash === '#walk') return root.render(<WalkFixture />)
     if (location.hash === '#arrival') return previewArrival()
     verifyPurchaseQuote()
+    verifySelectionLimits()
     verifyArrival()
     verifyConnection()
     await verifyControls()

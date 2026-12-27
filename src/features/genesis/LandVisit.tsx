@@ -1,13 +1,13 @@
 import { progressLabel, type Operation } from './transaction'
-import { PurchaseReceipt } from './PurchaseQuote'
+import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
 import { createPortal } from 'react-dom'
 import { WorldStatus } from '../../ui/WorldStatus'
 import { guide } from './mapGuide'
 import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
-import { Button, IconButton, Panel, Text } from '../../ui/controls'
+import { Button, CloseButton, IconButton, Panel, Text } from '../../ui/controls'
 import { surfaceLabel, weatherLabel, type Conditions } from './climate'
-import { travelCopy, purchaseCopy, preparePurchase, purchaseSummary } from './travel'
+import { travelCopy, preparePurchase, purchaseSummary } from './travel'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import {
   ArrowLeft,
@@ -24,7 +24,7 @@ import {
   LocateFixed,
   CircleHelp,
 } from 'lucide-react'
-import { worldPoint, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/game'
+import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/game'
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
@@ -250,8 +250,7 @@ export function LandVisit({
   useLayoutEffect(() => controls.current?.refresh(parcels), [parcels])
   useEffect(() => controls.current?.residents(figures), [figures])
   const state = titleState(plot, s.block, s.owner)
-  const travel = travelCopy(locale),
-    buyText = purchaseCopy(locale)
+  const travel = travelCopy(locale)
   const here = s.plots.find((p) => p.id === s.position?.id)
   const hasClimate = s.capabilities?.climate
   const ready = !offline && !!wallet.connection && !!s.person && !s.transfers.outgoing
@@ -323,6 +322,16 @@ export function LandVisit({
       wait(undefined)
     }
   }
+  const confirm = quote && (
+    <PendingAction
+      pending={busy}
+      className="wild-go"
+      disabled={!quote.canPay}
+      onClick={() => void order(quote.action)}
+    >
+      {operation ? progressLabel(locale, operation) : l.confirm + ' · ' + quote.value + ' TVARA'}
+    </PendingAction>
+  )
   const terrain = plot.elevation <= 0 ? l.water : plot.elevation >= 3 ? l.ridge : l.ground
   return (
     <section
@@ -483,11 +492,31 @@ export function LandVisit({
             {l.sceneError} · {l.retry}
           </button>
         )}
-        {notice && <PurchaseReceipt locale={locale} receipt={orderResult} fallback={notice} />}
+        {notice &&
+          (orderResult?.purchase ? (
+            <div className="wild-card">
+              <CloseButton aria-label={t.close} onClick={() => say('')} />
+              <PurchaseReceipt locale={locale} receipt={orderResult} fallback={notice} />
+            </div>
+          ) : (
+            <strong role="status">{notice}</strong>
+          ))}
         {operation && !quote ? (
           <PendingAction pending className="wild-go">
             <span role="status">{progressLabel(locale, operation)}</span>
           </PendingAction>
+        ) : quote?.trip && ready ? (
+          <div className="wild-card">
+            <CloseButton aria-label={t.close} disabled={busy} onClick={cancel} />
+            <div className="plot-head">
+              <div className="plot-title">
+                {l.buy}
+                <span>{key(plot)}</span>
+              </div>
+            </div>
+            <PurchaseQuote trip={quote.trip} locale={locale} rules={s.protocol?.rules} />
+            <div className="wild-actions">{confirm}</div>
+          </div>
         ) : quote && ready ? (
           <div className="visit-offer">
             <b>
@@ -497,29 +526,9 @@ export function LandVisit({
               {quote.action === 'prepare'
                 ? recipe
                 : quote.action === 'buy'
-                  ? l.saleFee +
-                    ' · ' +
-                    feeSplit(locale, s.protocol?.rules, 'buy', quote.trip?.deposit ?? quote.value)
+                  ? l.saleFee + ' · ' + feeSplit(locale, s.protocol?.rules, 'buy', quote.value)
                   : l[quote.action] + ' × 1'}
             </span>
-            {quote.trip && (
-              <>
-                <span>
-                  {travel.steps} {quote.trip.path.length - 1} · {travel.fare} {quote.trip.fare}{' '}
-                  TVARA · {buyText.deposit} {quote.trip.deposit} TVARA
-                </span>
-                <span>
-                  {travel.fare} · {feeSplit(locale, s.protocol?.rules, 'travel', quote.trip.fare)}
-                </span>
-                <details>
-                  <summary>
-                    {travel.route} · #{quote.trip.validBefore}
-                  </summary>
-                  {quote.trip.path.map((id) => key(worldPoint(id))).join(' → ')}
-                </details>
-                <span>{buyText.risk}</span>
-              </>
-            )}
             <span>
               {l.gas} {quote.reserve} TVARA {!quote.canPay && l.low}
             </span>
@@ -530,16 +539,7 @@ export function LandVisit({
               <button disabled={busy} onClick={cancel}>
                 {t.close}
               </button>
-              <PendingAction
-                pending={busy}
-                className="wild-go"
-                disabled={!quote.canPay}
-                onClick={() => void order(quote.action)}
-              >
-                {operation
-                  ? progressLabel(locale, operation)
-                  : l.confirm + ' · ' + quote.value + ' TVARA'}
-              </PendingAction>
+              {confirm}
             </div>
           </div>
         ) : (

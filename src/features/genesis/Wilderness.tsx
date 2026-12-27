@@ -8,7 +8,7 @@ import { direct } from '../../app/direct'
 import { useClimate } from './useClimate'
 import { surfaceLabel, weatherLabel } from './climate'
 import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
-import { Capacity } from './Capacity'
+import { Capacity, noSurvey } from './Capacity'
 import { TravelLog } from './TravelLog'
 import {
   arrivedOnly,
@@ -204,6 +204,7 @@ function Board({
   const [menu, openMenu] = useState<false | 'origins' | 'help'>(false)
   const [stats, openStats] = useState(false)
   const [ids, select] = useState<number[]>([])
+  const [blocked, setBlocked] = useState<'full' | 'empty'>()
   const [via, stops] = useState<number[]>([])
   const purchase = s.latest && purchaseSummary(locale, s.latest)
   const buyingPending =
@@ -213,6 +214,7 @@ function Board({
   const [operation, wait] = useState<Operation>()
   const busy = !!operation
   const quoteScope = useQuoteScope(client, s, offline)
+  const selectionCard = useRef<HTMLDivElement>(null)
   const actions = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (busy && operation?.kind !== 'resume') actions.current?.scrollIntoView({ block: 'nearest' })
@@ -253,6 +255,9 @@ function Board({
   }
   const surveyLimit = surveyAllowance(s)
   const selected = ids.map((id) => map.get(id)).filter((p): p is Plot => !!p)
+  const available = (p: Plot) => ['priority', 'available'].includes(state(p))
+  const forSale = selected.length === ids.length && selected.every(available)
+  useLayoutEffect(() => setBlocked(undefined), [ids, buying, surveyLimit, s.batch, quote])
   const labels = l
   const point = worldPoint
   function locate(id: number) {
@@ -290,14 +295,17 @@ function Board({
   }
   function choose(id: number, buy: boolean, origin?: Point) {
     if (busy || quote || (buy && !map.has(id))) return
-    if (
-      playing &&
-      !buy &&
-      (!ids.includes(id) || buying) &&
-      (buying ? !surveyLimit : ids.length >= surveyLimit)
-    ) {
-      openStats(true)
-      return
+    if (playing && (buying !== buy || !ids.includes(id))) {
+      const count = buying === buy ? ids.length : 0
+      const full = buy
+        ? !via.length && count >= s.batch && forSale && available(map.get(id)!)
+        : count >= surveyLimit
+      if (full) {
+        show(false)
+        selectionCard.current?.scrollTo({ top: 0 })
+        setBlocked(count ? 'full' : 'empty')
+        return
+      }
     }
     if (!s.owner) birthDraft.current = undefined
     say('')
@@ -316,7 +324,6 @@ function Board({
       select(buy ? [id] : [])
       return
     }
-    const available = (p: Plot) => ['priority', 'available'].includes(state(p))
     if (
       buy &&
       !ids.includes(id) &&
@@ -454,10 +461,7 @@ function Board({
   const valid =
     ids.length > 0 &&
     (buying
-      ? !via.length &&
-        ids.length <= s.batch &&
-        selected.length === ids.length &&
-        selected.every((p) => ['priority', 'available'].includes(state(p)))
+      ? !via.length && ids.length <= s.batch && forSale
       : ids.length <= surveyLimit &&
         !s.pending.length &&
         !selected.length &&
@@ -572,7 +576,7 @@ function Board({
   const focus = selected.at(-1)
   const info = result.length ? result : ids
   const single = ids.length === 1 && !result.length ? focus : undefined
-  const dismissible = via.length > 0 || info.length > 0 || notice || quote
+  const dismissible = via.length > 0 || info.length > 0 || notice || quote || blocked
   const added = via.length > 0 && notice === travel.added + ' ' + via.length
   const canGather =
     !via.length && focus && ids.length === 1 && ['public', 'mine'].includes(state(focus))
@@ -585,16 +589,7 @@ function Board({
     focus.elevation > 0 &&
     focus.elevation <= 3
   const recipe = l.prepare + ' · 2 ' + l.wood + ' + 1 ' + l.ore
-  const active = !!(
-    via.length ||
-    info.length ||
-    list ||
-    notice ||
-    quote ||
-    s.pending.length ||
-    expired ||
-    busy
-  )
+  const active = !!(dismissible || list || s.pending.length || expired || busy)
   const home = here !== undefined ? map.get(here) : undefined
   const destination =
     focus ?? (center !== undefined ? map.get(center) : undefined) ?? home ?? map.get(s.centers[0]!)
@@ -1036,7 +1031,7 @@ function Board({
           </div>
         ) : null}
         {s.person && !locked && active && (
-          <div className="wild-card">
+          <div className="wild-card" ref={selectionCard}>
             {(list || dismissible) && (
               <CloseButton
                 aria-label={t.close}
@@ -1101,6 +1096,7 @@ function Board({
                     )}
                   </div>
                 )}
+                {blocked === 'empty' && <strong role="status">{noSurvey[locale]}</strong>}
                 {(info.length > 0 || s.pending.length > 0) && (!buying || !via.length) && (
                   <Capacity
                     key={String(buying) + ids.join(',')}
@@ -1108,6 +1104,8 @@ function Board({
                     locale={locale}
                     buying={info.length ? buying : false}
                     count={ids.length}
+                    selecting={!quote && !busy && (buying ? forSale : !s.pending.length)}
+                    blocked={blocked === 'full'}
                     choose={result.length > s.batch}
                   />
                 )}
@@ -1266,7 +1264,7 @@ function Board({
                     )}
                   </div>
                 )}
-                {!info.length && !notice && !s.pending.length && <div>{l.hint}</div>}
+                {!info.length && !notice && !blocked && !s.pending.length && <div>{l.hint}</div>}
                 {quote?.trip &&
                 (quote.action === 'buy' ||
                   quote.action === 'explore' ||
