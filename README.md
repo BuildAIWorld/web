@@ -60,4 +60,4 @@ Run `npm run build:static` to build into `.local/foundation`. Only this direct m
 
 The [local movement sample](test/README.md#movement-and-terrain) exercises player motion with synthetic plots. Local ground travel uses 2 m/s while walking and 4.2 m/s while running. The pinned SDK supplies articulated clothing, jumping and swimming. Older rigs fall back to the four-part pose. Test candidates in an isolated build without changing the release lock.
 
-The standalone world reads survey capacity and purchase limits from the same finalized Vara 3 snapshot. The [map and travel guide](src/features/genesis/README.md#batch-limits) describes quote invalidation and route planning.
+The standalone world reads survey capacity, purchase size and travel distance from the same finalized Vara 4 snapshot. The [map and travel guide](src/features/genesis/README.md#batch-limits) describes quote invalidation and route planning.
