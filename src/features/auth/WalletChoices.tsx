@@ -1,7 +1,7 @@
 import { ChevronRight, Wallet, Check } from 'lucide-react'
 import type { WalletAccount } from '@myaiworld/protocol'
 import { messages, type Locale } from '../../i18n'
-import { atlasCopy, shortAddress } from '../world/copy'
+import { atlasCopy, fullAddress, shortAddress } from '../world/copy'
 import { walletName } from './session'
 import { OptionButton } from '../../ui/controls'
 import { CopyButton, EmptyState, InlineNotice } from '../../ui/feedback'
@@ -41,23 +41,27 @@ export function AccountAddress({
   locale,
   label,
   full = false,
+  raw = false,
   className,
 }: {
   value: string
   locale: Locale
   label?: string
   full?: boolean
+  raw?: boolean
   className?: string
 }) {
   const a = atlasCopy[locale]
+  const text = raw ? value : fullAddress(value)
+  const compact = raw ? label : shortAddress(value)
   return (
     <CopyButton
-      value={value}
+      value={text}
       className={className}
-      label={[a.copy, label, shortAddress(value)].filter(Boolean).join(' · ')}
+      label={[a.copy, label, raw ? undefined : compact].filter(Boolean).join(' · ')}
       copied={a.copied}
     >
-      <span dir="ltr">{full ? value : shortAddress(value)}</span>
+      <span dir="ltr">{raw || full ? text : compact}</span>
     </CopyButton>
   )
 }
@@ -88,12 +92,12 @@ export function AccountPicker({
           >
             <span>
               {a.name}
-              <code dir="ltr">{a.address}</code>
+              <code dir="ltr">{fullAddress(a.address)}</code>
             </span>
             {a.address === current ? <Check /> : <ChevronRight />}
           </OptionButton>
           <CopyButton
-            value={a.address}
+            value={fullAddress(a.address)}
             label={atlasCopy[locale].copy + ' · ' + shortAddress(a.address)}
             copied={atlasCopy[locale].copied}
           />

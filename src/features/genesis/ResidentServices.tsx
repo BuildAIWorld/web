@@ -13,7 +13,7 @@ import {
 } from '@myaiworld/vara/game'
 import type { Game } from '../../app/useGame'
 import { messages, type Locale } from '../../i18n'
-import { shortAddress } from '../world/copy'
+import { fullAddress, shortAddress } from '../world/copy'
 import { genesisCopy, quoteNotice } from './copy'
 import { transferCopy } from './transferCopy'
 import { serviceCopy } from './serviceCopy'
@@ -169,7 +169,7 @@ export function ResidentServices({
                           <b>
                             {o.role === 1 ? c.tech : 'G1'} · v{o.epoch}
                           </b>{' '}
-                          <span title={o.holder}>{shortAddress(o.holder)}</span>
+                          <span title={fullAddress(o.holder)}>{shortAddress(o.holder)}</span>
                           {o.change && (
                             <p>
                               #{String(o.pending)} → {shortAddress(o.change[2])} · #{o.change[5]} –

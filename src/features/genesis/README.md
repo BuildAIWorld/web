@@ -1,5 +1,7 @@
 # Unclaimed Lands
 
+Pass raw to the copy control for certificate fields and resident identifiers. The current wallet uses the complete Vara copy value. Compact office and landowner labels use the same SDK formatter.
+
 [ResidentPanel](ResidentPanel.tsx) keeps the full birth certificate visible in the profile. It shows the active player address below the serial. Only the proof disclosure shows the original birth signer. Both use the full address when copying. The birthplace thumbnail and coordinates share an unframed row with the return button.
 
 The resident profile reads the current plot ID, last location update block and location revision from the same position snapshot. The controller version belongs to the resident and may be unavailable. The proof list preserves complete, copyable identifiers.

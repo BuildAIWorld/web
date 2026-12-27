@@ -1,3 +1,4 @@
+import { address } from '@myaiworld/vara/game'
 import type { Locale } from '../../i18n/index.js'
 const en = {
   choose: 'Choose a continent',
@@ -118,7 +119,10 @@ export const atlasCopy: Record<Locale, typeof en> = {
   },
 }
 export const serial = (n: number) => '#' + String(n).padStart(6, '0')
-export const shortAddress = (s: string) => s.slice(0, 6) + '…' + s.slice(-5)
+// Keep the existing display fallback for offline labels that are not Vara accounts.
+export const fullAddress = (value: string) => address.isValid(value) ? address.toSS58(value) : value
+export const shortAddress = (value: string) =>
+  address.isValid(value) ? address.shorten(value) : value.slice(0, 6) + '…' + value.slice(-5)
 
 export const geography = {
   en: {

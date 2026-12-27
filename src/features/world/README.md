@@ -1,5 +1,7 @@
 # World entry and map
 
+The account display helpers in copy.ts delegate Vara conversion and shortening to @myaiworld/vara/game. Offline labels retain their existing abbreviation. Use these helpers only for account fields.
+
 Show continents, networks, country markers and navigation. Route chain queries through adapters. Displaying a map never submits a transaction.
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

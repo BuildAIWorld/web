@@ -1,5 +1,7 @@
 # Browser client tests
 
+[Direct tests](direct.test.ts) render synthetic SS58 and Hex wallet aliases and check that the same bytes in a proof field stay unchanged.
+
 The [browser suite](ui.html) runs the transfer walkthrough in all five locales and checks the inline keyboard cue and forced-color focus.
 
 ## Resident wallet

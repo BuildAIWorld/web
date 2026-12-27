@@ -88,7 +88,7 @@ function Proof({ person, locale }: { person: Resident; locale: Locale }) {
         {records.map(([label, value]) => (
           <div key={label}>
             <span>{label}</span>
-            <CopyValue value={value} label={label} locale={locale} full />
+            <CopyValue value={value} label={label} locale={locale} raw />
           </div>
         ))}
       </div>
@@ -133,7 +133,7 @@ function Identity({
             <span aria-label={b.gender}>{b.options[person.gender]}</span>
           </div>
           <div className="serial">
-            <CopyValue label={id} locale={locale} value={id} full />
+            <CopyValue label={id} locale={locale} value={id} raw />
           </div>
           <div className="profile-wallet">
             <Wallet aria-hidden="true" />

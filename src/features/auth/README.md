@@ -1,5 +1,7 @@
 # Account UI
 
+WalletChoices uses the SDK-backed fullAddress and shortAddress helpers for accounts. Copy and display the Vara SS58 value while selecting the original WalletAccount. Explicit raw fields preserve the bytes shown in resident certificates.
+
 Handle sign-in, wallet selection and feedback. The wallet adapter implements signing protocols. The server verifies identity.
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

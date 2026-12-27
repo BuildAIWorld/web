@@ -1,3 +1,7 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { AccountAddress } from '../src/features/auth/WalletChoices.js'
+import { fullAddress, shortAddress } from '../src/features/world/copy.js'
 import { directCondition } from '@myaiworld/vara/networks'
 import config from '../vite.config.js'
 import test from 'node:test'
@@ -7,6 +11,20 @@ import { arrivals } from '../src/features/genesis/neighbors.js'
 import { blockReads } from '../src/features/genesis/blockReads.js'
 import { received } from '../src/features/genesis/Neighborhood.js'
 import type { GenesisClient } from '@myaiworld/vara/game'
+
+test('wallet aliases share a Vara copy value while proof IDs remain verbatim', () => {
+  const hex = '0x' + '01'.repeat(32)
+  const alias = '5C62Ck4UrFPiBtoCmeSrgF7x9yv9mn38446dhCpsi2mLHiFT'
+  const vara = 'kGfZJkDUHHncRyq3XgSDGMo46fxfjugtiaAjWBwdA75XF4pRM'
+  for (const value of [hex, alias, vara]) {
+    assert.equal(fullAddress(value), vara)
+    assert.equal(shortAddress(value), 'kGfZJk…F4pRM')
+    const wallet = renderToStaticMarkup(createElement(AccountAddress, { value, locale: 'en' }))
+    assert.ok(wallet.includes(vara) && wallet.includes(shortAddress(value)))
+  }
+  const proof = renderToStaticMarkup(createElement(AccountAddress, { value: hex, locale: 'en', raw: true }))
+  assert.ok(proof.includes(hex) && !proof.includes(vara))
+})
 
 test('slow reads finish before catching up to the newest finalized block', async () => {
   const queue = blockReads<number>()
