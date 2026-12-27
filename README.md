@@ -4,7 +4,7 @@ The browser client handles maps, 3D scenes, input and wallet interactions. It lo
 
 ## Local setup
 
-Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.1.0` from npm with the committed lockfile. The build needs no separate artwork checkout. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
+Use Node.js 24.18.0 and npm 11.16.0. Install `@myaiworld/assets@1.1.1` from npm with the committed lockfile. The build needs no separate artwork checkout. Vite mounts only the official icons path exported by `@myaiworld/assets/node`.
 
 ```sh
 npm ci --ignore-scripts
