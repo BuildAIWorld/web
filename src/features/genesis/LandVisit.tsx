@@ -6,7 +6,7 @@ import { guide } from './mapGuide'
 import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
 import { Button, CloseButton, IconButton, Panel, Text } from '../../ui/controls'
-import { surfaceLabel, weatherLabel, type Conditions } from './climate'
+import { landform, surfaceLabel, weatherLabel, type Conditions } from './climate'
 import { travelCopy, preparePurchase, purchaseSummary } from './travel'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import {
@@ -257,7 +257,7 @@ export function LandVisit({
   useEffect(() => {
     if (s.transfers.outgoing) review(undefined)
   }, [s.transfers.outgoing?.ticket])
-  const gather = state === 'mine' || state === 'public'
+  const gather = state === 'mine' || state === 'available'
   const buy = state === 'available' || state === 'priority'
   const buyingPending =
     s.capabilities?.purchaseReceipt && s.latest?.action === 2 && s.latest.state === 1
@@ -332,7 +332,7 @@ export function LandVisit({
       {operation ? progressLabel(locale, operation) : l.confirm + ' · ' + quote.value + ' TVARA'}
     </PendingAction>
   )
-  const terrain = plot.elevation <= 0 ? l.water : plot.elevation >= 3 ? l.ridge : l.ground
+  const terrain = landform(plot.elevation, locale)
   return (
     <section
       className="visit"

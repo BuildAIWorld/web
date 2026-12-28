@@ -149,11 +149,13 @@ test('resident stride turns on the verified corner and stops at the destination'
   assert.equal(atlasStride([path[0]!], 0), undefined)
 })
 
-test('each atlas locale names every symbol and distinguishes listings from primary sales', () => {
+test('each atlas locale distinguishes unowned land, open sales and owner listings', () => {
   for (const copy of Object.values(genesisCopy)) {
     assert.ok(copy.legend.trim())
     assert.deepEqual(Object.keys(copy.landKey).sort(), Object.keys(atlasSymbols).sort())
     assert.equal(new Set(Object.values(copy.landKey)).size, 4)
+    assert.notEqual(copy.landKey.public, copy.available)
+    assert.notEqual(copy.priority, copy.available)
     assert.notEqual(copy.landKey.listed, copy.available)
   }
 })

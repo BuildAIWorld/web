@@ -1,5 +1,7 @@
 # My AI World · Web
 
+The [atlas](src/features/genesis/README.md) reads ABI 38 titles and priority deadlines with the published SDK. Run `npm run check` and verify the direct DEV build with `node test/verify-dev.mjs`.
+
 The browser client handles maps, 3D scenes, input and wallet interactions. It loads [system artwork](https://github.com/BuildAIWorld/assets/blob/main/system/README.md) on demand and calls the shared game rules and chain SDK. Display state cannot establish ownership. Never load organization submissions directly into the app.
 
 ## Local setup
@@ -44,7 +46,7 @@ After installation, run `VITE_WEBSITE_URL=https://buildaiworld.github.io/ npm ru
 
 ## Local travel build
 
-The direct build uses the same Vara 4.1.0 DEV world as Council. A wallet selects a player on that world. It cannot select an older deployment.
+The direct build uses the same Vara 7.0.0 DEV world as Council. A wallet selects a player on that world. It cannot select an older deployment.
 
 The player client consumes `@myaiworld/vara/game` and `@myaiworld/game-core`. The app pins `@myaiworld/protocol` directly for shared types. Keep the SDK’s own exact dependencies intact when updating the lockfile. Upgrade and test the registry versions independently of Council. The browser never imports another checkout.
 
@@ -60,4 +62,4 @@ Run `npm run build:static` to build into `.local/foundation`. Only this direct m
 
 The [local movement sample](test/README.md#movement-and-terrain) exercises player motion with synthetic plots. Local ground travel uses 2 m/s while walking and 4.2 m/s while running. The pinned SDK supplies articulated clothing, jumping and swimming. Older rigs fall back to the four-part pose. Test candidates in an isolated build without changing the release lock.
 
-The standalone world reads survey capacity, purchase size and travel distance from the same finalized Vara 4 snapshot. The [map and travel guide](src/features/genesis/README.md#batch-limits) describes quote invalidation and route planning.
+The standalone world reads survey capacity, purchase size and travel distance from the same finalized Vara 7 snapshot and uses Game Core 0.8.0 for routing. The [map and travel guide](src/features/genesis/README.md#batch-limits) describes quote invalidation and route planning.

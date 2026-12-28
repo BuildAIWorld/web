@@ -1,5 +1,7 @@
 # Browser client tests
 
+[Viewport tests](viewport.test.ts) check loaded bounds, global capacity, route rejection and SDK address lookup with key zero. Run `npm run check`.
+
 [Direct tests](direct.test.ts) render synthetic SS58 and Hex wallet aliases and check that the same bytes in a proof field stay unchanged.
 
 The [browser suite](ui.html) runs the transfer walkthrough in all five locales and checks the inline keyboard cue and forced-color focus.
@@ -101,7 +103,9 @@ Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repe
 
 ## Survey
 
-Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, settlement, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
+Run `node test/verify-dev.mjs` on the shared DEV to check terrain 5 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
+
+Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, waiting for the beacon proof, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
 
 ## Atlas actor
 
@@ -109,7 +113,7 @@ Open [model 7](ui.html?actor#atlas) on Vite. Use 模拟通勤 to replay the simu
 
 ## Atlas legend
 
-Open [the Chinese map](ui.html#atlas) or [the English map](ui.html?locale=en#atlas). The locale parameter also accepts zh-Hant, ja and ko. Check that all four symbols remain visible before selecting a plot, beneath the 3D preview and after closing it. At 375 × 667 verify that the controls clear the action card. Run the atlasData suite for localized labels.
+Open [the Chinese map](ui.html#atlas) or [the English map](ui.html?locale=en#atlas). The locale parameter also accepts zh-Hant, ja and ko. Check that unowned land and owner listings have separate labels. Check that all four symbols remain visible before selecting a plot, beneath the 3D preview and after closing it. At 375 × 667 verify that the controls clear the action card. Run the atlasData suite for localized labels.
 
 ## Plot card
 
@@ -133,7 +137,7 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
-Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check resolves the same SDK binding as Web and reports its RPC. No address file is required.
+Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 38, revision 7, the 400 million cell cap, deadline-based plots, Grid 2, terrain 6 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
 
 ## Movement and terrain
 

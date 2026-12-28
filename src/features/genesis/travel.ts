@@ -1,3 +1,4 @@
+import { coverage, inside, loadedChoices, revealed } from './atlasData.js'
 import { selectedRoute } from './purchaseRoute.js'
 import { key, planRoute, surfaceFee, surveyChoices } from '@myaiworld/game-core'
 import { genesisCopy } from './copy.js'
@@ -21,6 +22,7 @@ export async function naturalSurface(
   surfaces.set(client, cache)
   const surface = cache.get(p.id) ?? (await client.surface(at, p.id))
   if (!surface || surface.terrain !== p.elevation) throw Error('MISSING_SURFACE')
+  if (cache.size >= 8192) cache.delete(cache.keys().next().value!)
   cache.set(p.id, surface)
   return surface
 }
@@ -125,7 +127,7 @@ async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
   return map
 }
 export function surveyAllowance(s: GenesisSnapshot) {
-  return Math.max(0, Math.min(s.surveyAvailable, s.cap - s.plots.length))
+  return Math.max(0, Math.min(s.surveyAvailable, s.cap - revealed(s)))
 }
 
 // Only transfer public map data. The client, wallet and final quote stay on this thread.
@@ -177,9 +179,16 @@ export async function prepareTravel(
   if (targets.length && !s.capabilities?.explore) throw Error('WORLD_RULES')
   if (targets.length && (targets.length > surveyAllowance(s) || to !== undefined))
     throw Error('INVALID_TARGETS')
+  const bounds = coverage(s)
+  if (
+    [s.position.id, ...targets, ...via, ...(to === undefined ? [] : [to])].some(
+      (id) => !inside(bounds, worldPoint(id)),
+    )
+  )
+    throw Error('OUTSIDE_VIEWPORT')
   const known = new Set(s.plots.map((p) => p.id))
   const frontier = new Set(openFrontier(s.plots).map((p) => worldId(p.x, p.z)))
-  const choices = surveyChoices(known, frontier, targets, s.cap)
+  const choices = loadedChoices(bounds, surveyChoices(known, frontier, targets, s.cap))
   const map = await fareMap(client, s)
   const { path, fare, steps } = planRoute(
     map,

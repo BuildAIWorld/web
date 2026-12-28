@@ -7,6 +7,7 @@ import { sample, type Point, type Plot } from './atlasData'
 import { loadRelief, type Relief } from '../../app/sceneTerrain'
 import { messages, type Locale } from '../../i18n'
 import { genesisCopy } from './copy'
+import { landform } from './climate'
 import './atlas.css'
 
 const marks = ['mine', 'owned', 'public', 'listed'] as const
@@ -113,7 +114,7 @@ export function AtlasPreview({ plots, tile, viewer, block, origin, locale, close
         <CloseButton onClick={close} aria-label={messages[locale].close} />
       </div>
       <div>
-        <small>{tile.elevation <= 0 ? l.water : tile.elevation >= 3 ? l.ridge : l.ground}</small>
+        <small>{landform(tile.elevation, locale)}</small>
         <code>
           X {tile.x}　Z {tile.z}
         </code>

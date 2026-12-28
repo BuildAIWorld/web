@@ -6,8 +6,25 @@ import type { Plot } from './atlasData'
 export type Conditions = NonNullable<Awaited<ReturnType<GenesisClient['conditions']>>> & {
   surface?: Awaited<ReturnType<typeof naturalSurface>>
 }
+const landforms = {
+  en: ['River', 'Pool', 'Sea', 'Plain', 'Plateau', 'Slope', 'Steep slope'],
+  'zh-Hans': ['河流', '水池', '海域', '平原', '高原', '缓坡', '陡坡'],
+  'zh-Hant': ['河流', '水池', '海域', '平原', '高原', '緩坡', '陡坡'],
+  ja: ['川', '池', '海', '平原', '高原', '緩斜面', '急斜面'],
+  ko: ['강', '못', '바다', '평원', '고원', '완경사', '급경사'],
+}
+
+export function landform(elevation: number, locale: Locale) {
+  return landforms[locale][elevation + 2]
+}
+
 export function surfaceLabel({ surface }: Conditions) {
-  return surface ? surface.heightDm / 10 + ' m · Δ ' + surface.reliefDm / 10 + ' m' : ''
+  if (!surface) return ''
+  const bed = surface.heightDm / 10 + ' m · Δ ' + surface.reliefDm / 10 + ' m'
+  const flow = surface.flow
+  if (!flow?.outlet || flow.levelDm === null) return bed
+  const arrow = ['←', '→', '↑', '↓'][flow.outlet.side]
+  return `${bed} · ${flow.levelDm / 10} m ${arrow} ${flow.outlet.levelDm / 10} m`
 }
 export function appearance(
   plot: Pick<Plot, 'x' | 'z' | 'elevation'>,

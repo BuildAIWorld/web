@@ -11,7 +11,10 @@ import type { Game } from '../../app/useGame'
 import { arrivedOnly, orderHistory, purchaseSummary, travelCopy } from './travel'
 import { genesisCopy } from './copy'
 import type { Locale } from '../../i18n'
+import { windowAt } from './atlasData'
+type MapWindow = ReturnType<typeof windowAt>
 export type Live = {
+  pan?: (view: MapWindow) => void
   client: GenesisClient
   s: GenesisSnapshot
   history?: ReturnType<ReturnType<typeof orderHistory>>
@@ -29,7 +32,19 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
     delivery?: boolean
   }>()
   const [retry, attempt] = useState(0)
+  const view = useMemo(() => ({ current: undefined as MapWindow | undefined }), [scope])
   const request = useRef<() => void>(() => {})
+  function pan(next: MapWindow) {
+    const old = view.current
+    if (old && next.x === old.x && next.z === old.z && next.radius === old.radius) return
+    view.current = next
+    request.current()
+  }
+  useEffect(() => {
+    if (!route.plot) return
+    const [x, z] = route.plot.split(',').map(Number)
+    if (Number.isInteger(x) && Number.isInteger(z)) pan(windowAt(x!, z!, 32))
+  }, [route.plot, view])
   const online = direct && !!chain
   useEffect(() => {
     if (!online) {
@@ -54,9 +69,14 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
       try {
         client ??= await createGameClient({ environment: gameConfig.environment }, player)
         if (disposed) return client.close()
-        const s = await client.snapshot()
-        if (!disposed) {
-          set({ scope, live: { client, s, history: history(s) }, failed: false })
+        const target = view.current
+        const s = await client.snapshot(target)
+        if (!disposed && view.current === target) {
+          set({
+            scope,
+            live: { client, s, pan, history: history(s) },
+            failed: false,
+          })
         }
       } catch (error) {
         if (!disposed) {

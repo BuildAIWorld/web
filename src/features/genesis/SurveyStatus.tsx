@@ -6,11 +6,11 @@ import type { Locale } from '../../i18n'
 import { surveyPhase } from './travel'
 
 const words = {
-  en: ['Current', 'Closes', 'Sampling ends', 'Awaiting sync', 'Locate pending plots', 'plots'],
-  'zh-Hans': ['当前', '封单', '取样结束', '待同步', '定位全部等待地块', '格'],
-  'zh-Hant': ['目前', '封單', '取樣結束', '待同步', '定位全部等待地塊', '格'],
-  ja: ['現在', '締切', '抽選終了', '同期待ち', '登録済み区画を表示', '区画'],
-  ko: ['현재', '마감', '추첨 종료', '동기화 대기', '대기 중인 토지 보기', '칸'],
+  en: ['Current', 'Closes', 'Second sample', 'Awaiting sync', 'Locate pending plots', 'plots'],
+  'zh-Hans': ['当前', '封单', '二次取样', '待同步', '定位全部等待地块', '格'],
+  'zh-Hant': ['目前', '封單', '二次取樣', '待同步', '定位全部等待地塊', '格'],
+  ja: ['現在', '締切', '第2サンプル', '同期待ち', '登録済み区画を表示', '区画'],
+  ko: ['현재', '마감', '2차 표본', '동기화 대기', '대기 중인 토지 보기', '칸'],
 } as const
 
 export function SurveyStatus({

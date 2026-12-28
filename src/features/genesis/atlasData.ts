@@ -118,3 +118,35 @@ export function atlasStride(path: readonly number[], elapsed: number) {
     phase: Math.PI * 2 * progress * Math.min(1.5, (2 * duration) / (1000 * legs)),
   }
 }
+
+export function revealed(s: GenesisSnapshot) {
+  return s.revealed
+}
+export function coverage(s: GenesisSnapshot) {
+  return s.viewport
+}
+export function inside(bounds: ReturnType<typeof coverage>, { x, z }: Point) {
+  return !bounds || (x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ)
+}
+export function loadedChoices(bounds: ReturnType<typeof coverage>, choices: Set<number>) {
+  if (bounds) for (const id of choices) if (!inside(bounds, worldPoint(id))) choices.delete(id)
+  return choices
+}
+export function windowAt(x: number, z: number, span: number) {
+  const axis = (n: number) => Math.min(524287, Math.max(-524288, Math.floor(n)))
+  return { x: axis(x), z: axis(z), radius: Math.min(128, Math.max(8, Math.ceil(span / 2) + 4)) }
+}
+type AddressCodec = Pick<typeof import('@myaiworld/vara/game').plotGrid, 'plotCode' | 'plotPoint'>
+export function plotLookup({ plotGrid: { plotCode, plotPoint } }: { plotGrid: AddressCodec }) {
+  return {
+    code: (point: Point) => String(plotCode(point.x, point.z)),
+    find(code: string) {
+      try {
+        const p = plotPoint(code)
+        return worldId(p.x, p.z)
+      } catch {
+        return undefined
+      }
+    },
+  }
+}

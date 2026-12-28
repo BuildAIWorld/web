@@ -732,3 +732,19 @@
   flex-basis: 100%;
   color: #ffd692;
 }
+
+.wild-stats .plot-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plot-address input {
+  width: 11ch;
+  font: 600 14px monospace;
+  letter-spacing: 0.06em;
+  background: #041d30;
+  color: #baffef;
+  padding: 7px;
+  border: 1px solid #87ddd46b;
+  border-radius: 8px;
+}

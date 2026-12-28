@@ -6,7 +6,7 @@ import { CloseButton, IconButton } from '../../ui/controls'
 import { useNeighbors } from './neighbors'
 import { direct } from '../../app/direct'
 import { useClimate } from './useClimate'
-import { surfaceLabel, weatherLabel } from './climate'
+import { landform, surfaceLabel, weatherLabel } from './climate'
 import { PurchaseQuote, PurchaseReceipt } from './PurchaseQuote'
 import { Capacity, noSurvey } from './Capacity'
 import { TravelLog } from './TravelLog'
@@ -65,7 +65,7 @@ import type { Game } from '../../app/useGame'
 import { mountAtlas, type Atlas } from './atlasMap'
 import { AtlasLegend, AtlasPreview } from './AtlasPreview'
 import { SurveyStatus } from './SurveyStatus'
-import { pendingCells, removeVisit, type Point } from './atlasData'
+import { coverage, inside, plotLookup, revealed, pendingCells, removeVisit, type Point } from './atlasData'
 import { messages, type Locale } from '../../i18n'
 import { shortAddress } from '../world/copy'
 
@@ -158,9 +158,12 @@ function Board({
   client,
   s,
   history,
+  pan,
 }: Props & Live & { offline: boolean; initial: boolean }) {
   const l = genesisCopy[locale],
     t = messages[locale]
+  const grid = plotLookup(client)
+  const bounds = coverage(s)
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<Atlas | undefined>(undefined)
   const scale = useRef<HTMLOutputElement>(null)
@@ -382,8 +385,8 @@ function Board({
   }
   useLayoutEffect(() => {
     if (!showAtlas || !canvas.current || !scale.current) return
-    const view = mountAtlas(canvas.current, scale.current, s, playing, (...args) =>
-      onPick.current(...args),
+    const view = mountAtlas(
+      canvas.current, scale.current, s, playing, (...args) => onPick.current(...args), pan,
     )
     controls.current = view
     view.residents(people)
@@ -579,7 +582,7 @@ function Board({
   const dismissible = via.length > 0 || info.length > 0 || notice || quote || blocked
   const added = via.length > 0 && notice === travel.added + ' ' + via.length
   const canGather =
-    !via.length && focus && ids.length === 1 && ['public', 'mine'].includes(state(focus))
+    !via.length && focus && ids.length === 1 && ['available', 'mine'].includes(state(focus))
   const canPrepare =
     !via.length &&
     focus &&
@@ -702,7 +705,8 @@ function Board({
       </>
     ) : (
       <div className="wild-error">
-        {visitCopy[locale].unknown}
+        {inside(bounds, { x: Number(visiting.split(',')[0]), z: Number(visiting.split(',')[1]) })
+          ? visitCopy[locale].unknown : t.loadingMap}
         <button onClick={exit}>{l.map}</button>
       </div>
     )
@@ -796,7 +800,7 @@ function Board({
                 }}
               >
                 <Layers />
-                {l.land} <b>{mine.length}</b>
+                {l.land} <b title={bounds ? g.loadedArea : undefined}>{bounds ? '⌖ ' : ''}{mine.length}</b>
                 {rights.length > 0 && <em>+{rights.length}</em>}
               </button>
               <span title={l.wood}>
@@ -827,11 +831,30 @@ function Board({
         {stats && (
           <div className="wild-stats">
             <Capacity s={s} locale={locale} />
+            <form className="plot-address" onSubmit={event => {
+              event.preventDefault()
+              const field = event.currentTarget.elements.namedItem('code') as HTMLInputElement
+              const id = grid.find(field.value)
+              if (id === undefined || quote || busy) return
+              reset()
+              locate(id)
+              openStats(false)
+            }}>
+              <input name="code" aria-label={g.plotCode} required autoCapitalize="none"
+                autoComplete="off" spellCheck={false} onInput={event => {
+                  const field = event.currentTarget
+                  field.setCustomValidity(grid.find(field.value) === undefined ? g.plotCode : '')
+                }}
+                key={center} defaultValue={center !== undefined ? grid.code(point(center)) : ''}
+                placeholder={g.plotCode} />
+              <button disabled={busy || !!quote}>{g.view}</button>
+            </form>
+            {bounds && <span>{g.loadedArea} · X {bounds.minX}…{bounds.maxX} · Z {bounds.minZ}…{bounds.maxZ}</span>}
             <span>
               {b.residents}　{s.population} · {b.place}　{s.habitable}
             </span>
             <span>
-              {l.explored}　<b>{s.plots.length.toLocaleString(locale)}</b>
+              {l.explored}　<b>{revealed(s).toLocaleString(locale)}</b>
               {s.active < s.cap && ` / ${s.active.toLocaleString(locale)}`}
             </span>
             <span>
@@ -921,9 +944,9 @@ function Board({
                 </button>
                 <div>
                   <strong>
-                    {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground}　
+                    {landform(focus.elevation, locale)}　
                     <span className="chosen-coords">
-                      X {focus.x}　Z {focus.z}
+                      X {focus.x}　Z {focus.z}{' · ' + grid.code(focus)}
                     </span>
                   </strong>
                   <small>
@@ -1046,6 +1069,7 @@ function Board({
                     {l.wood} {s.wood} · {l.ore} {s.ore}
                   </span>
                 )}
+                {bounds && <span>{g.loadedArea} · X {bounds.minX}…{bounds.maxX} · Z {bounds.minZ}…{bounds.maxZ}</span>}
                 <div className="cells">
                   {[...rights, ...mine].map((p) => (
                     <button
@@ -1056,7 +1080,7 @@ function Board({
                         select([p.id])
                       }}
                     >
-                      {labels[state(p)]}　{key(p)}{' '}
+                      {labels[state(p)]}　{grid.code(p)}{' '}
                       {p.until > s.block && !p.owner ? ' · #' + p.until : ''}
                     </button>
                   ))}
@@ -1205,7 +1229,7 @@ function Board({
                             !!quote ||
                             (!!result.length &&
                               !!p &&
-                              (!p.sale || (!ids.includes(id) && ids.length >= s.batch)))
+                              (!available(p) || (!ids.includes(id) && ids.length >= s.batch)))
                           }
                           onClick={() => {
                             if (result.length)
@@ -1240,7 +1264,7 @@ function Board({
                     )}
                     <span>
                       <Mountain aria-hidden="true" />
-                      {focus.elevation <= 0 ? l.water : focus.elevation >= 3 ? l.ridge : l.ground}
+                      {landform(focus.elevation, locale)}
                       {climate?.surface && <small>{surfaceLabel(climate)}</small>}
                     </span>
                     <span>

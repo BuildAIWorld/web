@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/game'
 import {
   appearance,
+  landform,
+  surfaceLabel,
   sampleConditions,
   weatherLabel,
   type Conditions,
@@ -19,6 +21,23 @@ const conditions = {
     moisture: 5000,
   },
 } as Conditions
+
+test('river labels preserve bed elevation and show the measured outlet separately', () => {
+  assert.deepEqual(
+    [-2, -1, 0, 1, 2, 3, 4].map((e) => landform(e, 'zh-Hans')),
+    ['河流', '水池', '海域', '平原', '高原', '缓坡', '陡坡'],
+  )
+  const row = {
+    ...conditions,
+    surface: {
+      heightDm: 28,
+      reliefDm: 6,
+      flow: { kind: 6, levelDm: 26, outlet: { side: 3, levelDm: 25 } },
+    },
+  } as Conditions
+  assert.equal(surfaceLabel(row), '2.8 m · Δ 0.6 m · 2.6 m ↓ 2.5 m')
+  assert.equal(surfaceLabel(conditions), '')
+})
 
 test('chain local time, snow and water remain independent', () => {
   const land = { x: 3, z: 1, elevation: 4 }

@@ -1266,7 +1266,6 @@ function atlasFixture() {
       until: 0,
       owner: [0, 1, 5, 6, 10, 11].includes(i) ? account : [3, 4, 9].includes(i) ? 'B' : undefined,
       mask: 15,
-      sale: i === 14 || (panel && (i === 13 || i === 7)),
     }
   })
   const id = plots[7]!.id
@@ -1438,7 +1437,7 @@ function atlasFixture() {
               block: revision,
               plots: plots.map((p) =>
                 p.id === arrived
-                  ? { ...p, sale: false, owner: parameters.has('sold') ? 'B' : account }
+                  ? { ...p, owner: parameters.has('sold') ? 'B' : account }
                   : p,
               ),
               position: { id: tile, revision },
@@ -1467,7 +1466,6 @@ function atlasFixture() {
                   wood: 8,
                   ore: 0,
                   until: 0,
-                  sale: false,
                 })),
               ],
             }
@@ -1551,7 +1549,7 @@ function atlasFixture() {
           >
             <option value="waiting">等待揭晓</option>
             <option value="sampling">跨块取样</option>
-            <option value="settling">等待结算</option>
+            <option value="settling">等待信标证明</option>
             <option value="offline">断线</option>
             <option value="expired">超时</option>
             <option value="other">切换居民</option>

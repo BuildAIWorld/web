@@ -6,6 +6,7 @@ import {
   prepareTravel,
   preparePurchase,
   discoveries,
+  naturalSurface,
   orderHistory,
   purchaseSummary,
   releaseAt,
@@ -13,10 +14,21 @@ import {
 } from '../src/features/genesis/travel.js'
 import { readOrder } from '../src/features/genesis/TravelLog.js'
 
+test('a second world cannot reuse a cached river or its outlet at the same plot ID', async () => {
+  const client = (ports: number) =>
+    ({ surface: async () => ({ terrain: -2, ports }) }) as unknown as GenesisClient
+  const river = { id: 1, elevation: -2 }
+  const old = client(8)
+  assert.equal((await naturalSurface(old, 'first', river)).ports, 8)
+  assert.equal((await naturalSurface(client(2), 'second', river)).ports, 2)
+  await assert.rejects(naturalSurface(old, 'third', { ...river, elevation: 1 }), /MISSING_SURFACE/)
+})
+
 test('only revealed surfaces feed the quote and walking never changes the origin', async () => {
-  const plots = [0, 1].map((id) => ({ id, x: id - 128, z: -128, mask: 2 }))
+  const plots = [0, 1].map((id) => ({ id, x: id - 524288, z: -524288, mask: 2 }))
   const s = {
     plots,
+    revealed: plots.length,
     surveyAvailable: 20,
     capabilities: { travel: true, explore: true },
     protocol: { rules: { travel: 100000000n, stepLimit: 256 } },
@@ -54,12 +66,12 @@ test('only revealed surfaces feed the quote and walking never changes the origin
   assert.equal(s.position?.id, 0)
 })
 
-test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity', async () => {
+test('surface 6 crosses the genesis seam, reprices cached terrain and stops at capacity', async () => {
   const start = worldId(126, 0),
     edge = worldId(127, 0),
     outer = worldId(128, 0)
   const s = {
-    deployment: 31,
+    deployment: 37,
     capabilities: {
       travel: true,
       explore: true,
@@ -72,7 +84,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
       climate: true,
       neighbors: true,
     },
-    worldVersion: 4,
+    revealed: 2,
     cap: 4,
     surveyAvailable: 20,
     position: { id: start },
@@ -116,7 +128,7 @@ test('v4 crosses the genesis seam, reprices cached terrain and stops at capacity
 
 test('buy uses the recorded position and every selected cell, including a free zero-step visit', async () => {
   const s = {
-    deployment: 31,
+    deployment: 37,
     capabilities: {
       travel: true,
       explore: true,
@@ -189,7 +201,8 @@ test('SDK uses finalized round heights and the permanent discoverer, never a wal
   assert.match(phase(274), /登记成功/)
   assert.equal(phase(275), '跨块取样')
   assert.equal(phase(276), '跨块取样')
-  assert.equal(phase(277), '等待结算')
+  assert.equal(phase(277), '等待信标证明')
+  assert.equal(phase(282), '等待信标证明')
   assert.equal(phase(283), '本轮已超时')
   const s = {
     person: { serial: 25 },

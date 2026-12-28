@@ -124,11 +124,11 @@ export function OriginDialog({
                   <span className="origin-inventory">
                     <span title={l.wood}>
                       <TreePine size={13} aria-label={l.wood} />
-                      {wood}
+                      {p ? wood : '—'}
                     </span>
                     <span title={l.ore}>
                       <Pickaxe size={13} aria-label={l.ore} />
-                      {ore}
+                      {p ? ore : '—'}
                     </span>
                   </span>
                   <span className="origin-counts">
@@ -136,7 +136,7 @@ export function OriginDialog({
                       {c.born} {population[index]}
                     </span>
                     <span>
-                      {c.available} {available}
+                      {c.available} {p ? available : '—'}
                     </span>
                   </span>
                 </button>
