@@ -60,6 +60,10 @@ export class Geometry {
       this.data.positions = this.positions
       this.data.colors = this.colors
       this.data.indices = this.indices
+      // Ground carries shared normals. Later unlit cover and deposits only use baked colours.
+      if (Array.isArray(this.data.normals)) {
+        while (this.data.normals.length < this.positions.length) this.data.normals.push(0, 1, 0)
+      }
       this.data.applyToMesh(mesh)
       const mat = new StandardMaterial(name, scene)
       mesh.material = mat

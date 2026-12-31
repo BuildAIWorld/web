@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { type GenesisSnapshot, worldId } from '@myaiworld/vara/game'
+import { type GenesisSnapshot, openFrontier, worldId } from '@myaiworld/vara/game'
 import {
   coverage,
   inside,
@@ -43,4 +43,16 @@ test('game addresses are resolved only through the installed SDK', () => {
   })
   assert.equal(grid.find('bad'), undefined)
   assert.equal(grid.find('00000000'), worldId(-524288, -524288))
+})
+
+test('a shared edge across the initial map opens before the interior fills', () => {
+  for (const [x, next] of [[127, 128], [-128, -129]] as const) {
+    const edge = { id: worldId(x, 0), x, z: 0, mask: 15 }
+    const choices = new Set(openFrontier([edge]).map((p) => worldId(p.x, p.z)))
+    const visible = loadedChoices({ minX: x - 16, maxX: x + 16, minZ: -16, maxZ: 16 }, choices)
+    assert.ok(visible.has(worldId(next, 0)))
+    assert.ok(!visible.has(worldId(next, 1)))
+    assert.ok(!visible.has(worldId(next * 2, 0)))
+    assert.deepEqual(openFrontier([{ ...edge, mask: 0 }]), [])
+  }
 })

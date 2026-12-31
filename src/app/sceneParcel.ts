@@ -1,6 +1,6 @@
 import { key } from '@myaiworld/game-core'
 
-import type { Weather } from '@myaiworld/assets/models.js'
+import type { SurveyPlot, Weather } from '@myaiworld/assets/models.js'
 
 export const SIDE = 16
 export type Resource = 'wood' | 'ore'
@@ -14,7 +14,8 @@ export type Site = {
   initial: [number, number]
   prepared: boolean
 }
-export type Parcel = Site & { joined: boolean; dx: number; dz: number }
+export type SurveyWindow = { plots: readonly SurveyPlot[]; halo: readonly SurveyPlot[] }
+export type Parcel = Site & { joined: boolean; dx: number; dz: number; survey?: SurveyWindow }
 export type Node = { kind: Resource; slot: number; x: number; z: number }
 export const axes = [
   [0, 1],

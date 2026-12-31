@@ -133,8 +133,22 @@
 .visit .plot-info .plot-here-expanded {
   min-height: calc(2 * var(--plot-action) + var(--plot-gap));
 }
+/* Keep both rows stable as the status and the twelve-digit plot number change. */
 .visit-tag:has(.plot-toggle[aria-expanded='false']) {
-  width: 194px;
+  width: 236px;
+  max-width: calc(100vw - var(--visit-left) - 70px);
+}
+.visit-tag .plot-info:has(.plot-toggle[aria-expanded='false']) {
+  padding: 8px 12px;
+  gap: 3px;
+}
+.plot-toggle[aria-expanded='false'] .plot-badge,
+.plot-toggle[aria-expanded='false'] + .plot-heading h1 {
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+.plot-toggle[aria-expanded='false'] + .plot-heading h1 {
+  font-size: 16px;
 }
 .plot-terrain > span {
   display: block;

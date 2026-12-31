@@ -1,5 +1,7 @@
 # Official scene adapters
 
+[weather.ts](weather.ts) returns the interpolated lighting used by [the parcel scene](../parcelScene.ts) to update the SDK water shader. It shares the daylight and haze of the rest of the scene without rebuilding the terrain.
+
 Bind Babylon.js instances, animations, textures and shaders. See [scene composition](https://github.com/BuildAIWorld/assets/blob/main/system/scenes/README.md) and [shader sources](https://github.com/BuildAIWorld/assets/blob/main/system/effects/README.md). Keep private homes and personal furniture designs out of this directory.
 
 [Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

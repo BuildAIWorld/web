@@ -11,19 +11,32 @@ import {
 } from '@myaiworld/vara/game'
 
 // A revealed natural surface is permanent within a verified world and model version.
+export type SurfaceScope = Pick<NonNullable<GenesisSnapshot['protocol']>, 'world' | 'terrain'>
 type Surface = NonNullable<Awaited<ReturnType<GenesisClient['surface']>>>
-const surfaces = new WeakMap<GenesisClient, Map<number, Surface>>()
+const surfaces = new WeakMap<GenesisClient, Map<string, Surface>>()
 export async function naturalSurface(
   client: GenesisClient,
   at: string,
   p: Pick<GenesisSnapshot['plots'][number], 'id' | 'elevation'>,
+  protocol?: SurfaceScope,
 ) {
-  const cache = surfaces.get(client) ?? new Map<number, Surface>()
+  const id = [protocol?.world, protocol?.terrain, p.id].join(':')
+  const cache = surfaces.get(client) ?? new Map<string, Surface>()
   surfaces.set(client, cache)
-  const surface = cache.get(p.id) ?? (await client.surface(at, p.id))
-  if (!surface || surface.terrain !== p.elevation) throw Error('MISSING_SURFACE')
+  const cached = cache.get(id)
+  if (cached) {
+    if (cached.terrain !== p.elevation) throw Error('MISSING_SURFACE')
+    return cached
+  }
+  const surface = await client.surface(at, p.id)
+  if (
+    !surface ||
+    surface.terrain !== p.elevation ||
+    (protocol?.terrain === 7 && (!surface.flow || surface.ports === undefined))
+  )
+    throw Error('MISSING_SURFACE')
   if (cache.size >= 8192) cache.delete(cache.keys().next().value!)
-  cache.set(p.id, surface)
+  cache.set(id, surface)
   return surface
 }
 
@@ -119,7 +132,7 @@ async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
   for (let i = 0; i < s.plots.length; i += 6) {
     await Promise.all(
       s.plots.slice(i, i + 6).map(async (p) => {
-        const surface = await naturalSurface(client, s.at, p)
+        const surface = await naturalSurface(client, s.at, p, s.protocol)
         map.set(p.id, surfaceFee(surface, base))
       }),
     )

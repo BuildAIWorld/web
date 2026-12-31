@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { openFrontier, worldId } from '@myaiworld/vara/game'
 import { key, wildernessFrontier } from '@myaiworld/game-core'
 import { expeditionLayout } from '../src/engine/expeditionLayout.js'
 
@@ -40,19 +41,21 @@ test('after centres meet, packing preserves shared edges and never duplicates a 
   assert.equal(position.get('12,0')!.x - position.get('10,0')!.x, 2)
 })
 
-test('twelve origins pack into four columns without overlapping plots or frontier', () => {
-  const centers = Array.from({ length: 12 }, (_, i) => ({
-    x: -96 + 64 * (i % 4),
-    z: -85 + 85 * Math.floor(i / 4),
+test('nine origins keep all shared-edge choices and pack into three columns', () => {
+  const centers = Array.from({ length: 9 }, (_, i) => ({
+    x: -85 + 85 * (i % 3),
+    z: -85 + 85 * Math.floor(i / 3),
   }))
   const plots = centers.flatMap(({ x, z }) =>
     Array.from({ length: 9 }, (_, i) => ({ x: x + (i % 3) - 1, z: z + Math.floor(i / 3) - 1 })),
   )
-  const frontier = wildernessFrontier(plots, 256)
+  const frontier = openFrontier(plots.map(({ x, z }) => ({ x, z, id: worldId(x, z), mask: 15 })))
   const { position, source, groups } = expeditionLayout(plots, frontier, centers.map(key), false)
-  assert.equal(groups, 12)
-  assert.equal(source.size, 108 + 144)
-  assert.equal(new Set(centers.map((p) => position.get(key(p))!.x)).size, 4)
+  assert.equal(groups, 9)
+  assert.equal(source.size, 81 + 108)
+  for (const { x, z } of frontier)
+    assert.ok(plots.some((p) => Math.abs(x - p.x) + Math.abs(z - p.z) === 1))
+  assert.equal(new Set(centers.map((p) => position.get(key(p))!.x)).size, 3)
   assert.equal(new Set(centers.map((p) => position.get(key(p))!.z)).size, 3)
   for (const p of [...plots, ...frontier])
     assert.equal(source.get(key(position.get(key(p))!)), key(p))

@@ -1,6 +1,6 @@
 import { Dialog } from '../../ui/dialog'
 import { Button, CloseButton } from '../../ui/controls'
-import { useRef, useLayoutEffect } from 'react'
+import { useRef, useLayoutEffect, type CSSProperties } from 'react'
 import {
   ArrowRight,
   Pickaxe,
@@ -31,6 +31,23 @@ type Props = {
   browse: () => void
   jump: (id: number) => void
 }
+
+function originColumns(count: number) {
+  if (count <= 1) return 1
+  let columns = Math.min(4, Math.ceil(Math.sqrt(count)))
+  let bestDifference = Infinity
+  for (let cols = 2; cols <= 4; cols++) {
+    if (count % cols !== 0) continue
+    const difference = Math.abs(cols - count / cols)
+    // Prefer the wider layout when two exact fits are transposes.
+    if (difference <= bestDifference) {
+      columns = cols
+      bestDifference = difference
+    }
+  }
+  return columns
+}
+
 export function OriginDialog({
   locale,
   centers,
@@ -89,7 +106,10 @@ export function OriginDialog({
             </Button>
           </>
         ) : (
-          <div className="origin-grid">
+          <div
+            className="origin-grid"
+            style={{ '--origin-columns': originColumns(centers.length) } as CSSProperties}
+          >
             {centers.map((id, index) => {
               const { x, z } = worldPoint(id)
               const p = plots.get(id)

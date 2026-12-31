@@ -3,7 +3,8 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { footOffsets } from './scenery'
 import { explorer } from './character'
 import type { NeighborFigure, Parcel } from '../app/sceneParcel'
-import { parcelSurface, type Landscape } from '@myaiworld/assets/models.js'
+import { walkSurface } from './survey'
+import type { Landscape } from '@myaiworld/assets/models.js'
 
 export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: boolean) {
   const crowd = new Map<
@@ -89,7 +90,7 @@ export function neighbors(scene: Scene, canvas: HTMLCanvasElement, animate: bool
       const x = plot.dx + baseX + radius * (Math.sin(start) + k * dx)
       const z = plot.dz + baseZ + radius * (Math.cos(start) + k * dz)
       const stationary = plot.elevation <= 0 || plot.elevation === 4
-      const surface = parcelSurface(plot, land)
+      const surface = walkSurface(plot, land)
       const floor = surface.sample(x - plot.dx, z - plot.dz).height
       figure.root.position.set(x, floor, z)
       figure.root.rotation.y = !animate || row.speech ? Math.PI - 0.38 : Math.atan2(dx, dz)

@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.0.0",
-    "@myaiworld/assets": "1.1.1",
+    "@myaiworld/assets": "1.2.0",
     "@myaiworld/game-core": "0.8.0",
     "@myaiworld/protocol": "0.3.0",
-    "@myaiworld/vara": "7.0.0",
+    "@myaiworld/vara": "8.0.0",
     "earcut": "^3.2.5",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",

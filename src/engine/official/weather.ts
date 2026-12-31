@@ -78,6 +78,7 @@ export function atmosphere(scene: Scene, motion: boolean, small: boolean) {
         drops.material.setVector3('center', target)
         drops.material.setVector4('weather', new Vector4(t, wind, rain, snow))
       } else drops?.mesh.setEnabled(false)
+      return light
     },
   }
 }

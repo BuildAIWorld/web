@@ -21,7 +21,7 @@ import { WorldStatus } from '../src/ui/WorldStatus'
 import { BirthArrival } from '../src/features/genesis/Birth'
 import { LandVisit } from '../src/features/genesis/LandVisit'
 import { parseRoute } from '../src/app/routes'
-import { formatVara, worldId } from '@myaiworld/vara/game'
+import { formatVara, plotGrid, worldId } from '@myaiworld/vara/game'
 import { PurchaseQuote, PurchaseReceipt } from '../src/features/genesis/PurchaseQuote'
 import { Capacity } from '../src/features/genesis/Capacity'
 import { Wilderness } from '../src/features/genesis/Wilderness'
@@ -752,40 +752,78 @@ function verifyConnection() {
 }
 
 function verifyOrigins() {
-  const centers = Array.from({ length: 12 }, (_, i) => 1024 + i)
+  const desktop = matchMedia('(width > 765px)').matches
+  const compact = matchMedia('(min-width: 600px) and (max-height: 560px)').matches
+  const layouts = [
+    [1, 1],
+    [4, 2],
+    [5, 3],
+    [6, 3],
+    [8, 4],
+    [9, 3],
+    [12, 4],
+    [16, 4],
+  ] as const
   for (const locale of Object.keys(messages) as Locale[]) {
-    flushSync(() =>
-      root.render(
-        <div className="wild">
-          <OriginDialog
-            locale={locale}
-            centers={centers}
-            current={centers[7]}
-            population={centers.map(() => 0)}
-            plots={new Map()}
-            help={false}
-            close={() => {}}
-            browse={() => {}}
-            jump={() => {}}
-          />
-        </div>,
-      ),
-    )
-    verifyOcean()
-    const card = get('.origin-grid [aria-pressed=true]')
-    verify(
-      getComputedStyle(card).borderWidth === '0px' &&
-        getComputedStyle(card).backgroundColor !==
-          getComputedStyle(get('.origin-grid button')).backgroundColor &&
-        card.querySelectorAll('.origin-name svg').length === 2,
-      'distinct selected origin',
-    )
-    verify(
-      Array.from(document.querySelectorAll<HTMLElement>('.origin-grid button')).every(
-        (b) => b.scrollWidth <= b.clientWidth + 1,
-      ),
-      'origin contents fit ' + locale,
-    )
+    for (const [count, columns] of layouts) {
+      const centers = Array.from({ length: count }, (_, i) => 1024 + i)
+      const current = centers[count - 1]
+      flushSync(() =>
+        root.render(
+          <div className="wild">
+            <OriginDialog
+              key={count}
+              locale={locale}
+              centers={centers}
+              current={current}
+              population={centers.map(() => 0)}
+              plots={new Map()}
+              help={false}
+              close={() => {}}
+              browse={() => {}}
+              jump={() => {}}
+            />
+          </div>,
+        ),
+      )
+      verifyOcean()
+      const grid = get('.origin-grid')
+      const cards = Array.from(grid.querySelectorAll('button'))
+      const expected = desktop ? columns : compact ? 4 : 2
+      const label = locale + ' origins ' + count
+      verify(cards.length === count && grid.children.length === count, label + ' no fillers')
+      verify(
+        getComputedStyle(grid).gridTemplateColumns.split(' ').length === expected,
+        label + ' columns',
+      )
+      verify(
+        new Set(cards.map((b) => b.offsetTop)).size === Math.ceil(count / expected),
+        label + ' rows',
+      )
+      verify(
+        cards.every((b) => b.scrollWidth <= b.clientWidth + 1),
+        label + ' fit',
+      )
+      const first = cards[0]!
+      if (desktop) {
+        verify(
+          cards.every(
+            (b) =>
+              Math.abs(b.offsetHeight - first.offsetHeight) <= 1 &&
+              Math.abs(b.offsetWidth - first.offsetWidth) <= 1,
+          ),
+          label + ' equal sizes',
+        )
+      }
+      const card = get('.origin-grid [aria-pressed=true]')
+      verify(
+        getComputedStyle(card).borderWidth === '0px' &&
+          (count === 1 ||
+            getComputedStyle(card).backgroundColor !== getComputedStyle(first).backgroundColor) &&
+          card.querySelectorAll('.origin-name svg').length === 2,
+        label + ' distinct selected origin',
+      )
+    }
   }
 }
 
@@ -1251,9 +1289,10 @@ function atlasFixture() {
   const legacy = visit && parameters.has('legacy')
   const panel = visit || parameters.has('panel')
   const account = panel ? '0x' + 'ab'.repeat(32) : 'A'
-  const plots = Array.from({ length: 15 }, (_, i) => {
-    const x = (i % 5) - 38
-    const z = Math.floor(i / 5) - 84
+  const partial = parameters.has('partial')
+  const plots = Array.from({ length: partial ? 30 : 15 }, (_, i) => {
+    const x = (i % 5) + (partial ? -3 : -38)
+    const z = Math.floor(i / 5) + (partial ? 81 : -84)
     return {
       x,
       z,
@@ -1269,6 +1308,8 @@ function atlasFixture() {
     }
   })
   const id = plots[7]!.id
+  const axis = [-85, 0, 85]
+  const centers = partial ? axis.flatMap((z) => axis.map((x) => worldId(x, z))) : [id]
   const route = [7, 6, 1, 2, 3, 8, 9].map((i) => plots[i]!.id)
   const model = Number(parameters.get('model') || 7)
   const s = {
@@ -1298,12 +1339,16 @@ function atlasFixture() {
             exploreBurnBps: 10000,
           },
     },
-    active: 39765626880,
+    active: 400_000_000,
     block: 1,
     plots,
-    centers: [id],
-    originPopulation: [1],
-    cap: 39765626880,
+    viewport: partial
+      ? { minX: -33, maxX: 31, minZ: 50, maxZ: 114 }
+      : { minX: -68, maxX: -4, minZ: -115, maxZ: -51 },
+    revealed: partial ? 141 : plots.length,
+    centers,
+    originPopulation: centers.map((_, i) => Number(i === (partial ? 7 : 0))),
+    cap: 400_000_000,
     side: 256,
     owner: account,
     population: 1,
@@ -1323,6 +1368,7 @@ function atlasFixture() {
     surveyLimit: small ? 2 : 20,
   }
   const client = {
+    plotGrid,
     conditions: async () =>
       panel && {
         sky: { height: 1, local: 43200000, season: 'spring' },
@@ -1458,6 +1504,7 @@ function atlasFixture() {
               deadline: phase === 'revealed' ? 0 : 50984,
               window: 8,
               pending: cells.slice(revealed.length).map((p) => p.id),
+              revealed: s.revealed + revealed.length,
               plots: [
                 ...plots,
                 ...revealed.map((p) => ({
@@ -1565,6 +1612,12 @@ function atlasFixture() {
 
 async function run() {
   try {
+    if (location.hash === '#origins') {
+      verifyOrigins()
+      output.textContent = checks + ' passed'
+      document.title = output.textContent
+      return
+    }
     if (location.hash === '#resident') {
       const locale = parameters.get('locale') as Locale
       return await verifyWalletSheet(true, messages[locale] ? locale : 'zh-Hans')

@@ -1,6 +1,12 @@
 # Browser client tests
 
-[Viewport tests](viewport.test.ts) check loaded bounds, global capacity, route rejection and SDK address lookup with key zero. Run `npm run check`.
+Open [the partial resident map](ui.html?partial#atlas) on Vite. It starts at (-1, 82) with 30 of 141 revealed plots loaded and nine origins. Zoom out rapidly off center after reload. Without another snapshot the view should spring back to nine separated markers. At 1421×791 the 512 m scale settles near 80.46 CSS pixels. Repeat with the zoom button and a narrow viewport.
+
+Run `node --import tsx --test test/atlasData.test.ts` for cross-sector outlines, holes, corridors, unread edges and origin ring clearance. On [the survey map](ui.html?survey#atlas), switch from waiting to partial and complete disclosure. Check the outline follows newly visible plots, ownership symbols remain visible and the exploration controls move to the next shared edges. The fixture uses the SDK address codec and simulated coverage. On the direct preview select origin 05 at 320×568 and 390×844 and check the upper-right plot, preview and toolbar independently.
+
+[Atlas tests](atlasData.test.ts) exercise one and nine origins, signed region seams, viewport framing, reduced motion, expanding bounds, partial coverage and stale responses during progressive reads. On the direct preview check the nine origin hit targets, zoom out with the mouse wheel or two fingers, release a drag, and return from a parcel. Check the dock coordinates and code before and after the visit.
+
+[Viewport tests](viewport.test.ts) check loaded bounds, shared-edge expansion beyond the initial map, global capacity, route rejection and SDK address lookup with key zero. Run `npm run check`.
 
 [Direct tests](direct.test.ts) render synthetic SS58 and Hex wallet aliases and check that the same bytes in a proof field stay unchanged.
 
@@ -71,6 +77,8 @@ Run `node --import tsx --test test/ripple.test.ts` from the web root for [ripple
 
 ## Shared UI
 
+Open [the origin checks](ui.html#origins) on Vite. Five locales cover single, square, rectangular and incomplete grids. Test desktop, short desktop, narrow and compact landscape viewports. The 16-center case uses synthetic data.
+
 Run `node --import tsx --test test/shared-ui.test.ts` from the web root for [markup, precision, actions and wallet choices](shared-ui.test.ts). For browser interaction run `npm run dev` and open [/test/ui.html](ui.html) on that server. Reload at 320×568, 390×844, 844×390 and 1280×800. The title shows the assertion count or first failure.
 
 [ui.browser.tsx](ui.browser.tsx) renders five locales using synthetic accounts and a failing clipboard writer. It temporarily activates reduced-motion and high-contrast styles in the test page and restores them. It checks focus, backdrop behavior, form submission, map access, wallet options and feedback. ResidentTransfer receives a local quote and simulated timeout, rejection and confirmation results to check duplicate suppression and visible receipts. The page is a development fixture. It does not request a signature, test a real extension or ship as a game entry.
@@ -103,7 +111,7 @@ Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repe
 
 ## Survey
 
-Run `node test/verify-dev.mjs` on the shared DEV to check terrain 5 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
+Run `node test/verify-dev.mjs` on the shared DEV to check terrain 7 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
 
 Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, waiting for the beacon proof, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
 
@@ -137,9 +145,13 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
-Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 38, revision 7, the 400 million cell cap, deadline-based plots, Grid 2, terrain 6 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
+Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 42, revision 8, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 7 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
 
 ## Movement and terrain
+
+[Parcel tests](parcel.test.ts) replay the four surveyed corner heights at (86,85) to check blocked entry, sprint, sliding near a shared edge and prepared land. In a direct DEV build, open #/vara/land/86/85/walk. Move against the boulder and away, tap the slope and switch views. Collapse the top left card and check that the status and plot ID each stay on one line, with room for the chevron and zoom controls. Repeat at 320 and 798 CSS pixels in all five locales, then expand to check the measurements.
+
+Run npm run dev and open [the surveyed sample](roam.html?survey) for a northbound river, slopes and a snowy ridge. The original link below keeps the legacy surface. Select the river, walk across its bank, switch survey mode, freeze and thaw, then repeat with reduced motion. Neither fixture signs or reads a wallet. [Climate tests](climate.test.ts) exercise the independent finalized read, cancellation, cache scope and upstream ring. [Parcel tests](parcel.test.ts) cover the shared edge, elevated ray hits, depth, ice and disposal of the water mesh.
 
 Open [the roaming sample](roam.html) in a local Vite build. [roam.ts](roam.ts) mounts the actual parcel scene with synthetic public terrain and no wallet. The installed SDK provides jumping and swimming. Use A and D for a side view, Shift to run, Space to jump and the river selector to compare strokes, open water and full ice. Switch characters, zoom, swap seasons, return to a landmark and toggle survey. Verify that returning to the same scene restores the mesh and material counts. The [parcel tests](parcel.test.ts) also exercise distance, jump recovery, coast sampling and walking, sprinting and stopping at 24, 60 and 120 updates per second. [Character tests](character.test.ts) compare matching elbow and knee vertices in world space with the articulated SDK. Check the character picker at 152 pixels per cell for hat clipping and verify a steady camera during a full step on level ground.
 

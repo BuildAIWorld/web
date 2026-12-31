@@ -7,6 +7,7 @@ import {
   type TreeAppearance,
 } from '@myaiworld/assets/models.js'
 import { SIDE, type Parcel } from '../app/sceneParcel'
+import { attachCurrent, surveyedGround, tileFor } from './survey'
 import { Geometry } from './geometry'
 import { bindScenery, type SceneClock } from './scenery'
 import { deposits, reconcile, streamOrder, surfaceKey } from './parcelLayout'
@@ -26,11 +27,13 @@ function build(
   const dispose = () => meshes.forEach((mesh) => mesh.dispose(false, true))
   try {
     const batch = new Geometry()
-    landscape(batch, p, near, land)
+    const tile = tileFor(p, land)
+    if (tile) surveyedGround(batch, tile, p, near)
+    else landscape(batch, p, near, land)
     for (const n of reconcile(deposits(p), p, new Set())) {
       if (n.kind === 'wood' && Math.max(Math.abs(p.dx), Math.abs(p.dz)) <= SIDE) {
         const g = new Geometry()
-        deposit(g, n, p, trees, land)
+        deposit(g, n, p, trees, land, 'near', tile)
         const mesh = g.build(scene, 'near tree')
         meshes.push(mesh)
         bindScenery(mesh, p, near, land, clock, n)
@@ -43,11 +46,13 @@ function build(
           trees,
           land,
           Math.max(Math.abs(p.dx), Math.abs(p.dz)) > SIDE ? 'far' : 'near',
+          tile,
         )
     }
     const ground = batch.build(scene, 'neighbor terrain')
     meshes.push(ground)
-    bindScenery(ground, p, near, land, clock)
+    if (tile) attachCurrent(ground, p, tile, clock)
+    else bindScenery(ground, p, near, land, clock)
   } catch (error) {
     dispose()
     throw error

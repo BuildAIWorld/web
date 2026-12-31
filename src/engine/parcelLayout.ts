@@ -90,5 +90,17 @@ export function surfaceKey(p: Parcel, near: Parcel[]) {
         Number(!p.dx && !p.dz && q.joined),
     )
     .sort()
-  return [p.id, p.elevation, p.prepared, p.wood, p.ore, ...p.initial, ...edges].join('/')
+  // Only the surrounding eight records can affect shared corner shading and coast cutouts.
+  const context =
+    p.survey &&
+    [p.survey.plots, p.survey.halo]
+      .map((group) =>
+        group
+          .filter((q) => Math.abs(q.x - p.x) <= 1 && Math.abs(q.z - p.z) <= 1)
+          .map((q) => [q.x, q.z, +q.prepared].join(','))
+          .sort()
+          .join(';'),
+      )
+      .join('|')
+  return [p.id, p.elevation, p.prepared, p.wood, p.ore, ...p.initial, context, ...edges].join('/')
 }

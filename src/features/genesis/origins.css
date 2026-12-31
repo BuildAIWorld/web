@@ -112,7 +112,7 @@ dialog.origin-dialog {
 }
 .origin-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
 }
 .wild .origin-grid button {
@@ -193,7 +193,6 @@ dialog.origin-dialog {
 }
 @media (max-width: 765px) {
   .origin-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
   }
   dialog.origin-dialog {
@@ -262,6 +261,15 @@ dialog.origin-dialog {
   }
   .origin-dialog p {
     margin: 4px 0 10px;
+  }
+}
+@media (width > 765px) {
+  .origin-grid {
+    grid-template-columns: repeat(var(--origin-columns), minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+  }
+  dialog.origin-dialog:has(.origin-grid > :only-child) {
+    width: min(415px, calc(100vw - 28px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -128,6 +128,45 @@ export function coverage(s: GenesisSnapshot) {
 export function inside(bounds: ReturnType<typeof coverage>, { x, z }: Point) {
   return !bounds || (x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ)
 }
+
+// Trace in world coordinates. A missing neighbor beyond the read window is inconclusive.
+export function traceExploration(
+  path: Pick<Path2D, 'moveTo' | 'lineTo'>,
+  bounds: ReturnType<typeof coverage>,
+  loaded: ReadonlyMap<number, Point>,
+  plot: Point,
+) {
+  if (!bounds || !inside(bounds, plot)) return
+  const { x, z } = plot
+  function unknown(a: number, b: number) {
+    if (!inside(bounds, { x: a, z: b })) return false
+    const id = cell(a, b)
+    return id !== undefined && !loaded.has(id)
+  }
+  if (unknown(x - 1, z)) {
+    path.moveTo(x, z)
+    path.lineTo(x, z + 1)
+  }
+  if (unknown(x + 1, z)) {
+    path.moveTo(x + 1, z)
+    path.lineTo(x + 1, z + 1)
+  }
+  if (unknown(x, z - 1)) {
+    path.moveTo(x, z)
+    path.lineTo(x + 1, z)
+  }
+  if (unknown(x, z + 1)) {
+    path.moveTo(x, z + 1)
+    path.lineTo(x + 1, z + 1)
+  }
+}
+
+export function originRing(zoom: number) {
+  // Clear the farthest corner of the 3 × 3 patch, even just before detail mode.
+  const radius = Math.max(12, 1.5 * Math.SQRT2 * zoom + 3)
+  return { radius, label: radius + 15 }
+}
+
 export function loadedChoices(bounds: ReturnType<typeof coverage>, choices: Set<number>) {
   if (bounds) for (const id of choices) if (!inside(bounds, worldPoint(id))) choices.delete(id)
   return choices
@@ -136,6 +175,119 @@ export function windowAt(x: number, z: number, span: number) {
   const axis = (n: number) => Math.min(524287, Math.max(-524288, Math.floor(n)))
   return { x: axis(x), z: axis(z), radius: Math.min(128, Math.max(8, Math.ceil(span / 2) + 4)) }
 }
+type Extent = {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+  count: number
+  complete: boolean
+}
+
+// Only the rectangle survives viewport changes. Never retain titles or stock here.
+export function exploredExtent(s: GenesisSnapshot, previous?: Extent): Extent {
+  const count = revealed(s)
+  const prior = previous && previous.count <= count ? previous : undefined
+  let minX = prior?.minX ?? Infinity, maxX = prior?.maxX ?? -Infinity
+  let minZ = prior?.minZ ?? Infinity, maxZ = prior?.maxZ ?? -Infinity
+  function include({ x, z }: Point, margin = 0) {
+    minX = Math.min(minX, x - margin)
+    maxX = Math.max(maxX, x + margin)
+    minZ = Math.min(minZ, z - margin)
+    maxZ = Math.max(maxZ, z + margin)
+  }
+  // Every confirmed origin comes with its nine-cell ring, even outside this window.
+  for (const id of s.centers) include(worldPoint(id), 1)
+  for (const p of s.plots) include(p)
+  if (!Number.isFinite(minX)) include({ x: 0, z: 0 })
+  const complete = count === s.plots.length || count === s.centers.length * 9 ||
+    (prior?.count === count && prior?.complete === true)
+  return { minX, maxX, minZ, maxZ, count, complete }
+}
+
+export function atlasFit(area: Extent, width: number, height: number) {
+  const cols = Math.max(9, area.maxX - area.minX + 1)
+  const rows = Math.max(9, area.maxZ - area.minZ + 1)
+  // Match the legend, title and action dock layouts in atlas.css and journey.css.
+  const portrait = width <= 740 && height >= width
+  const landscape = height <= 650 && width > height
+  const left = landscape ? Math.min(294, width * 0.46) : portrait ? width * 0.08 : Math.min(250, width * 0.28)
+  const right = landscape ? 78 : left
+  const top = portrait ? 254 : landscape ? 161 : 170
+  const bottom = portrait ? 210 : landscape ? 48 : 186
+  const zoom = Math.min(72, Math.max(75, width - left - right) / cols,
+    Math.max(78, height - top - bottom) / rows)
+  return {
+    x: (area.minX + area.maxX + 1) / 2 - (left - right) / (2 * zoom),
+    z: (area.minZ + area.maxZ + 1) / 2 - (top - bottom) / (2 * zoom),
+    zoom,
+  }
+}
+
+export function settleCamera(area: Extent, width: number, height: number, view: Point & { zoom: number }) {
+  const fit = atlasFit(area, width, height)
+  // Even a partial snapshot knows every origin. Zooming out must still return to them.
+  if (view.zoom <= fit.zoom) return fit
+  // Closer views can pan beyond the known extent to discover further terrain.
+  if (!area.complete) {
+    const limit = (v: number) => Math.max(-524288, Math.min(524287.5, v))
+    return { x: limit(view.x), z: limit(view.z), zoom: view.zoom }
+  }
+  const zoom = view.zoom
+  const freedom = Math.min(1, (zoom / fit.zoom - 1) * 2)
+  const limit = (v: number, start: number, min: number, max: number) => {
+    const low = start + (min - 1 - start) * freedom
+    const high = start + (max + 2 - start) * freedom
+    return Math.max(low, Math.min(high, v))
+  }
+  return {
+    x: limit(view.x, fit.x, area.minX, area.maxX),
+    z: limit(view.z, fit.z, area.minZ, area.maxZ),
+    zoom,
+  }
+}
+
+export function elasticZoom(value: number, minimum: number, reduced: boolean) {
+  if (value >= minimum) return Math.min(96, value)
+  if (reduced) return minimum
+  const excess = 1 - value / minimum
+  return minimum * (1 - excess / (1 + 10 * excess))
+}
+
+export function atlasWindow(area: Extent, x: number, z: number, span: number, fitted = false) {
+  const view = windowAt(x, z, span)
+  if ((!area.complete && !fitted) || view.radius < 128) return view
+  // A small screen may put the overview off-center to avoid the action dock.
+  const midX = Math.floor((area.minX + area.maxX + 1) / 2)
+  const midZ = Math.floor((area.minZ + area.maxZ + 1) / 2)
+  const radius = Math.max(midX - area.minX, midZ - area.minZ)
+  if (radius > 128 || Math.max(Math.abs(x - midX), Math.abs(z - midZ)) > span / 2)
+    return view
+  // When the count is incomplete use all of the available window to find new edges.
+  return { x: midX, z: midZ, radius: area.complete ? Math.min(128, Math.max(8, radius + 4)) : 128 }
+}
+
+type WindowRequest = ReturnType<typeof windowAt> | undefined
+
+// A distant jump can show a small, fully verified frame before its surroundings.
+// Never combine two snapshots, even when both arrived during the same gesture.
+export async function loadAtlasWindow(
+  view: WindowRequest,
+  previous: GenesisSnapshot['viewport'],
+  read: (step: WindowRequest) => Promise<GenesisSnapshot>,
+  current: () => boolean,
+  publish: (snapshot: GenesisSnapshot) => void,
+) {
+  const distant = view && view.radius > 16 && previous && !inside(previous, view)
+  const steps = distant ? [{ ...view, radius: 8 }, view] : [view]
+  for (const step of steps) {
+    if (!current()) return
+    const snapshot = await read(step)
+    if (!current()) return
+    publish(snapshot)
+  }
+}
+
 type AddressCodec = Pick<typeof import('@myaiworld/vara/game').plotGrid, 'plotCode' | 'plotPoint'>
 export function plotLookup({ plotGrid: { plotCode, plotPoint } }: { plotGrid: AddressCodec }) {
   return {

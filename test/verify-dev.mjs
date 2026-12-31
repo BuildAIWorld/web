@@ -11,15 +11,23 @@ if (!process.execArgv.includes(flag)) {
 } else {
   const build = await loadConfigFromFile({ command: 'build', mode: 'direct' })
   if (!build?.config.resolve?.conditions?.includes(condition)) throw Error('Missing SDK condition')
-  const { createGameClient } = await import('@myaiworld/vara/game')
+  const { createGameClient, worldPoint } = await import('@myaiworld/vara/game')
   const client = await createGameClient({ environment })
   try {
     const frame = await client.snapshot()
-    if (client.target.abi !== 38 || client.target.revision !== 7 || frame.protocol.grid !== 2 ||
-        frame.cap !== 400_000_000 || frame.plots.some((p) => 'sale' in p || !Number.isInteger(p.until)) ||
-        frame.protocol.terrain !== 6 || frame.program !== client.target.registry ||
-        frame.protocol.world !== client.target.genesis + '/' + client.target.registry)
-      throw Error('Unexpected DEV deployment or terrain protocol')
+    const { centers, originPopulation, protocol } = frame
+    if (
+      client.target.abi !== 42 || client.target.revision !== 8 ||
+      protocol.grid !== 2 || protocol.terrain !== 7 ||
+      frame.cap !== 400_000_000 || frame.active !== frame.cap || frame.revealed > frame.cap ||
+      centers.length < 1 || centers.length > 9 || new Set(centers).size !== centers.length ||
+      originPopulation.length !== centers.length || frame.revealed < centers.length * 9 ||
+      (centers.length === 1 && (worldPoint(centers[0]).x !== 0 || worldPoint(centers[0]).z !== 0)) ||
+      frame.plots.some((p) => 'sale' in p || !Number.isInteger(p.until)) ||
+      frame.program !== client.target.registry ||
+      protocol.world !== client.target.genesis + '/' + client.target.registry
+    ) throw Error('Unexpected DEV deployment or terrain protocol')
+    console.log('Origins', centers.map(worldPoint), 'revealed', frame.revealed, 'capacity', frame.cap)
     const river = frame.plots.find((p) => p.elevation === -2)
     if (river) {
       const surface = await client.surface(frame.at, river.id)

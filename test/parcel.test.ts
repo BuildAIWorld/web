@@ -329,3 +329,119 @@ test('walking and sprinting use one continuous cadence at different frame rates'
     }
   }
 })
+
+test('surveyed walking, camera samples, current and rays stay aligned across a high bank', async () => {
+  const { walkSurface, immersionAt, tileFor } = await import('../src/engine/survey.js')
+  const sites = [0, 1].map((x) => ({
+    ...plot,
+    x,
+    z: 0,
+    id: x + 21,
+    elevation: -2,
+    wood: 0,
+    ore: 0,
+    initial: [0, 0] as [number, number],
+  }))
+  const survey = {
+    halo: [],
+    plots: sites.map(({ x, z, elevation, prepared }) => ({
+      x,
+      z,
+      prepared,
+      terrain: elevation,
+      cornersDm: [600, 610, 600, 610].map((h) => h + 10 * x),
+      ports: x ? 3 : 2,
+      flow: { kind: 6, levelDm: 600 - 2 * x, outlet: { side: 1, levelDm: 599 - 2 * x } },
+    })),
+  }
+  const view = (i: number) => surroundings(sites, sites[i]!).parcels.map((p) => ({ ...p, survey }))
+  const parcels = view(0)
+  const home = parcels[0]!,
+    next = parcels[1]!
+  const t = tileFor(home)!
+  assert.equal(t, tileFor(home))
+  assert(immersionAt(t, 0, 0) > 0.8)
+  assert.equal(immersionAt(t, 0, 7), 0)
+  const ice = tileFor(home, { environment: new Map([['0,0', { waterIce: 10000 }]]) })!
+  assert.equal(immersionAt(ice, 0, 0), 0)
+  const floor = walkSurface(home, undefined, parcels)
+  assert.equal(floor.sample(0, 0).height, 60)
+  assert.equal(floor.sample(8.08, 0).height, walkSurface(next).sample(-7.92, 0).height)
+  const ray = new Ray(new Vector3(0, 72, 0), new Vector3(0, -1, 0), 40)
+  assert.equal(terrainHit(ray, parcels)?.distance, 12)
+  ray.origin.set(1, 72, 7)
+  assert.equal(terrainHit(ray, parcels)?.distance, 72 - t.sample(1, 7).height)
+  const engine = new NullEngine()
+  const scene = new Scene(engine)
+  try {
+    const stream = parcelStream(scene)
+    stream.update(parcels, { x: 1, z: 0 })
+    assert.equal(stream.next(builtInTree), true)
+    const channel = scene.getMeshByName('directed water')!
+    assert.equal(channel.position.x, 16)
+    assert(channel.getVerticesData('current')!.length > 0)
+    stream.update(view(1), { x: 0, z: 1 })
+    assert.equal(channel.isEnabled(), false)
+    stream.update([home], { x: 1, z: 0 })
+    assert(channel.isDisposed())
+    assert.equal(scene.meshes.length, 0)
+  } finally {
+    scene.dispose()
+    engine.dispose()
+  }
+})
+
+test('steep plot 86,85 keeps entry, sprint and shared-edge movement outside rendered slabs', async () => {
+  const { freeStart, rockTop, slidePastRocks } = await import('../src/engine/rockContact.js')
+  const site: Site = {
+    id: 549845467222,
+    x: 86,
+    z: 85,
+    elevation: 4,
+    wood: 7,
+    ore: 2,
+    initial: [7, 2],
+    prepared: false,
+  }
+  const survey = {
+    halo: [],
+    plots: [
+      {
+        x: 86,
+        z: 85,
+        terrain: 4,
+        prepared: false,
+        cornersDm: [2160, 2041, 2156, 2039],
+        ports: 0,
+        flow: { kind: 0, levelDm: null, outlet: null },
+      },
+    ],
+  }
+  const home = { ...surroundings([site], site).parcels[0]!, survey }
+  const view = [home]
+  const nodes = deposits(site)
+  assert(rockTop(view, undefined, 0, 0) > 209.9 + 0.9)
+  const start = freeStart(view, undefined, nodes)
+  assert(start && Math.hypot(start.x, start.z) < 3)
+  assert.equal(rockTop(view, undefined, start.x, start.z, 0.75), -Infinity)
+  assert(nodes.every((n) => Math.hypot(n.x - start.x, n.z - start.z) > 0.58))
+  let from = start
+  for (let i = 0; i < 20; i++) {
+    const to = { x: from.x - 0.18, z: from.z - 0.08 }
+    slidePastRocks(view, undefined, from, to)
+    assert.equal(rockTop(view, undefined, to.x, to.z), -Infinity)
+    from = to
+  }
+  assert(from.x > 0 && from.x < start.x)
+  // Approach from the west. The same slab must stop us before the origin shifts.
+  const east = [{ ...home, dx: 16 }]
+  const next = { x: 8.02, z: 1 }
+  const previous = { x: 7.85, z: 0.95 }
+  assert.equal(rockTop(east, undefined, 8, 1), rockTop(view, undefined, -8, 1))
+  slidePastRocks(east, undefined, previous, next)
+  assert.deepEqual(next, { x: previous.x, z: 1 })
+  assert.equal(boundary(east, previous, next), undefined)
+  const clear = [{ ...home, prepared: true }]
+  assert.equal(freeStart(clear, undefined, nodes), undefined)
+  assert.equal(rockTop(clear, undefined, 0, 0), -Infinity)
+})

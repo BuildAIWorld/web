@@ -7,6 +7,7 @@ import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
 import { Button, CloseButton, IconButton, Panel, Text } from '../../ui/controls'
 import { landform, surfaceLabel, weatherLabel, type Conditions } from './climate'
+import { useVisitSurface } from './visitSurface'
 import { travelCopy, preparePurchase, purchaseSummary } from './travel'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import {
@@ -160,6 +161,7 @@ export function LandVisit({
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
   const currentPlot = useRef(plot.id)
   const [attempt, retry] = useState(0)
+  const [readAttempt, retryRead] = useState(0)
   const [streamFailed, reportFailure] = useState(false)
   const [arriving, setArriving] = useState(arrival)
   useLayoutEffect(() => {
@@ -196,18 +198,21 @@ export function LandVisit({
     wallet,
     offline,
   )
-  const locked = busy || !!quote || open
-  const { parcels, area } = useMemo(
-    () => surroundings(byCoordinate ?? s.plots, plot, 2),
-    [byCoordinate, s.plots, plot],
+  const { parcels: nearby, area } = useMemo(
+    () => surroundings(byCoordinate ?? s.plots, plot, s.protocol?.terrain === 7 ? 3 : 2),
+    [byCoordinate, s.plots, plot, s.protocol?.terrain],
   )
+  const { parcels, loading, failed } = useVisitSurface(client, s, plot.id, nearby, readAttempt)
+  const locked = busy || !!quote || open || loading
+  const available = !!parcels
   const live = useRef({ locked, visit, parcels, walk, climate, figures, onReady })
   live.current = { locked, visit, parcels, walk, climate, figures, onReady }
   useEffect(() => {
+    if (!available) return
     let cancelled = false
     loadParcel()
       .then((mountParcel) => {
-        if (cancelled || !canvas.current) return
+        if (cancelled || !canvas.current || !live.current.parcels) return
         controls.current = mountParcel(
           canvas.current,
           live.current.parcels,
@@ -242,13 +247,22 @@ export function LandVisit({
       controls.current?.dispose()
       controls.current = undefined
     }
-  }, [loadParcel, attempt])
+  }, [loadParcel, attempt, available, client, s.protocol?.world])
   useEffect(() => {
     if (climate) controls.current?.weather(climate)
   }, [climate])
   useEffect(() => controls.current?.view(walk), [walk])
-  useLayoutEffect(() => controls.current?.refresh(parcels), [parcels])
-  useEffect(() => controls.current?.residents(figures), [figures])
+  useLayoutEffect(() => {
+    if (!parcels || loading) return
+    try {
+      controls.current?.refresh(parcels)
+    } catch {
+      setScene('failed')
+    }
+  }, [parcels, loading])
+  useEffect(() => {
+    if (!loading) controls.current?.residents(figures)
+  }, [figures, parcels, loading])
   const state = titleState(plot, s.block, s.owner)
   const travel = travelCopy(locale)
   const here = s.plots.find((p) => p.id === s.position?.id)
@@ -336,7 +350,7 @@ export function LandVisit({
   return (
     <section
       className="visit"
-      data-scene={scene}
+      data-scene={failed && scene === 'loading' ? 'failed' : scene}
       onClickCapture={arriving ? () => setArriving(false) : undefined}
       onWheel={arriving ? () => setArriving(false) : undefined}
     >
@@ -355,7 +369,8 @@ export function LandVisit({
           </IconButton>,
           mapReturn,
         )}
-      {scene === 'loading' &&
+      {!failed &&
+        (scene === 'loading' || loading) &&
         (initialLoad && !attempt ? (
           <WorldStatus title={t.loadingTerrain} />
         ) : (
@@ -473,13 +488,17 @@ export function LandVisit({
           <Scan />
         </IconButton>
       </MapToolbar>
-      {scene === 'failed' && (
+      {(scene === 'failed' || failed) && (
         <div className="wild-error" role="alert">
           {l.sceneError}
           <button
             onClick={() => {
-              setScene('loading')
-              retry((n) => n + 1)
+              if (failed) {
+                retryRead((n) => n + 1)
+              } else {
+                setScene('loading')
+                retry((n) => n + 1)
+              }
             }}
           >
             {l.retry}
@@ -487,7 +506,7 @@ export function LandVisit({
         </div>
       )}
       <MapTray className="visit-bottom">
-        {streamFailed && (
+        {streamFailed && parcels && !loading && (
           <button onClick={() => controls.current?.refresh(parcels)}>
             {l.sceneError} · {l.retry}
           </button>

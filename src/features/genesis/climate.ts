@@ -77,7 +77,9 @@ export async function sampleConditions(
         const row = await client.conditions(s.at, p.id)
         if (!row || row.sky.height !== s.block) throw Error('WORLD_CLIMATE')
         const terrain =
-          p.id === anchor || p.elevation === 0 ? await naturalSurface(client, s.at, p) : undefined
+          p.id === anchor || p.elevation === 0
+            ? await naturalSurface(client, s.at, p, s.protocol)
+            : undefined
         if (p.id === anchor) {
           current = row
           surface = terrain

@@ -184,3 +184,64 @@ test('one final height drives local sunrise, midnight rollover and opposite seas
   assert.equal(eastern('Ethereum'), false)
   assert.equal(eastern('BSC'), false)
 })
+
+test('roaming reads one finalized window without climate and keeps upstream halo out of view', async () => {
+  const { readSurvey } = await import('../src/features/genesis/visitSurface.js')
+  const { surroundings } = await import('../src/app/sceneParcel.js')
+  const { tileFor } = await import('../src/engine/survey.js')
+  const sites = Array.from({ length: 7 }, (_, id) => ({
+    x: id - 3,
+    z: 0,
+    id,
+    wood: 0,
+    ore: 0,
+    initial: [0, 0] as [number, number],
+    prepared: false,
+    elevation: -2,
+  }))
+  const { parcels } = surroundings(sites, sites[3]!, 3)
+  let active = 0,
+    max = 0
+  const calls: string[] = []
+  const client = {
+    surface: async (at: string, id: number) => {
+      calls.push(at)
+      max = Math.max(max, ++active)
+      await Promise.resolve()
+      active--
+      return {
+        terrain: -2,
+        ports: id === 0 ? 2 : 3,
+        cornersDm: [606, 606, 606, 606],
+        flow: { kind: 6, levelDm: 606 - id, outlet: { side: 1, levelDm: 605 - id } },
+      }
+    },
+  } as unknown as GenesisClient
+  const frame = { at: '0xa1', protocol: { world: 'world/a', terrain: 7 } } as const
+  const read = () => readSurvey(client, frame, parcels, new AbortController().signal)
+  const survey = await read()
+  assert.equal(survey.plots.length, 5)
+  assert.equal(survey.halo.length, 2)
+  assert.deepEqual(calls, Array(7).fill('0xa1'))
+  assert.equal(max, 6)
+  const p = parcels.find((p) => p.x === -2)!
+  assert(tileFor({ ...p, survey })!.sample(-8, 0).vx > 0)
+  assert.throws(() => tileFor({ ...p, survey: { ...survey, halo: [] } }), /upstream/)
+  await read()
+  assert.equal(calls.length, 7)
+  const other = { at: '0xb2', protocol: { ...frame.protocol, world: 'world/b' } } as const
+  await readSurvey(client, other, parcels, new AbortController().signal)
+  assert.deepEqual(calls.slice(7), Array(7).fill('0xb2'))
+  const cancel = new AbortController()
+  cancel.abort()
+  await assert.rejects(readSurvey(client, frame, parcels, cancel.signal), { name: 'AbortError' })
+  await assert.rejects(
+    readSurvey(
+      { surface: async () => null } as unknown as GenesisClient,
+      frame,
+      parcels,
+      new AbortController().signal,
+    ),
+    /MISSING_SURFACE/,
+  )
+})

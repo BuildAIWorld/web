@@ -2,6 +2,8 @@
 
 This layer owns routing, scene lifetimes, network selection and data flow between features. It delegates rendering to the engine and computation to shared packages.
 
+[sceneParcel.ts](sceneParcel.ts) passes optional SurveyWindow records from [the visit reader](../features/genesis/visitSurface.ts) to [the terrain adapter](../engine/survey.ts). The rendered window and the disjoint upstream ring share one finalized view. Only rendered parcels participate in movement and picking. Inventory, joined titles and model slots remain separate from terrain.
+
 <a id="场景公共资源"></a>
 
 ## Shared scene resources

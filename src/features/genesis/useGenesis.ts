@@ -11,7 +11,7 @@ import type { Game } from '../../app/useGame'
 import { arrivedOnly, orderHistory, purchaseSummary, travelCopy } from './travel'
 import { genesisCopy } from './copy'
 import type { Locale } from '../../i18n'
-import { windowAt } from './atlasData'
+import { loadAtlasWindow, windowAt } from './atlasData'
 type MapWindow = ReturnType<typeof windowAt>
 export type Live = {
   pan?: (view: MapWindow) => void
@@ -55,6 +55,7 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
     let disposed = false,
       client: GenesisClient | undefined,
       timer: number
+    let previous: GenesisSnapshot['viewport']
     let running = false,
       again = false
     async function poll() {
@@ -66,20 +67,27 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
       running = true
       again = false
       clearTimeout(timer)
+      const target = view.current
       try {
         client ??= await createGameClient({ environment: gameConfig.environment }, player)
         if (disposed) return client.close()
-        const target = view.current
-        const s = await client.snapshot(target)
-        if (!disposed && view.current === target) {
-          set({
-            scope,
-            live: { client, s, pan, history: history(s) },
-            failed: false,
-          })
-        }
+        const active = client
+        await loadAtlasWindow(
+          target,
+          previous,
+          (step) => active.snapshot(step),
+          () => !disposed && view.current === target,
+          (s) => {
+            previous = s.viewport
+            set({
+              scope,
+              live: { client: active, s, pan, history: history(s) },
+              failed: false,
+            })
+          },
+        )
       } catch (error) {
-        if (!disposed) {
+        if (!disposed && view.current === target) {
           // World has revealed new cells, but Land may still be receiving stock.
           const delivery = error instanceof Error && error.message === 'WORLD_STOCK_PENDING'
           if (!delivery) {

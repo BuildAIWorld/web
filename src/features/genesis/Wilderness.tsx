@@ -166,6 +166,7 @@ function Board({
   const bounds = coverage(s)
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<Atlas | undefined>(undefined)
+  const camera = useRef<ReturnType<Atlas['camera']> | undefined>(undefined)
   const scale = useRef<HTMLOutputElement>(null)
   const [preview, inspect] = useState<{ id: number; origin?: Point }>()
   const visiting = route.plot
@@ -386,12 +387,13 @@ function Board({
   useLayoutEffect(() => {
     if (!showAtlas || !canvas.current || !scale.current) return
     const view = mountAtlas(
-      canvas.current, scale.current, s, playing, (...args) => onPick.current(...args), pan,
+      canvas.current, scale.current, s, playing, (...args) => onPick.current(...args), pan, camera.current,
     )
     controls.current = view
     view.residents(people)
-    if (center !== undefined) view.flyTo(center)
+    if (!camera.current && center !== undefined) view.flyTo(center)
     return () => {
+      camera.current = view.camera()
       view.dispose()
       controls.current = undefined
     }

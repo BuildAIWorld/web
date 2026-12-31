@@ -1,4 +1,5 @@
 // Local, synthetic and wallet-free. Only the scene receives these plots.
+import type { SurveyPlot } from '@myaiworld/assets/models.js'
 import type { Environment } from '@myaiworld/assets/schemas/landscape.mjs'
 import { mountParcel } from '../src/engine/parcelScene'
 import { setSceneEnvironment } from '../src/app/sceneTrees'
@@ -34,7 +35,33 @@ const landmarks = [
 ] as const
 let home = at(0, 0)
 let walk = true
-const snapshot = () => surroundings(sites, home, 2).parcels
+// Opt in so the original flat sample remains available for comparison.
+const surveyed = new URLSearchParams(location.search).has('survey')
+const snapshot = () => {
+  const parcels = surroundings(sites, home, 2).parcels
+  if (!surveyed) return parcels
+  const records = sites.map(({ x, z, elevation, prepared }): SurveyPlot => {
+    // A snowy rise to the south feeds the northbound river.
+    const corner = (a: number, b: number) =>
+      800 + Math.max(0, b) * 32 + Math.min(0, b) * 5 + Math.abs(a - 1) * 5
+    const level = corner(1, z)
+    return {
+      x,
+      z,
+      prepared,
+      terrain: elevation,
+      cornersDm: [corner(x, z), corner(x + 1, z), corner(x, z + 1), corner(x + 1, z + 1)],
+      ports: x === 1 ? (z === 3 ? 4 : 12) : 0,
+      flow:
+        x === 1
+          ? { kind: 6, levelDm: level, outlet: { side: 2, levelDm: level - 1 } }
+          : { kind: 0, levelDm: null, outlet: null },
+    }
+  })
+  const visible = (p: SurveyPlot) => Math.max(Math.abs(p.x - home.x), Math.abs(p.z - home.z)) <= 2
+  const survey = { plots: records.filter(visible), halo: records.filter((p) => !visible(p)) }
+  return parcels.map((p) => ({ ...p, survey }))
+}
 const season = document.querySelector<HTMLSelectElement>('#season')!
 const water = document.querySelector<HTMLSelectElement>('#water')!
 const ice = document.querySelector<HTMLSelectElement>('#ice')!
