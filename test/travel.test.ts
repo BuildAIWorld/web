@@ -23,6 +23,10 @@ test('a second world cannot reuse a cached river or its outlet at the same plot 
   const old = client(8)
   assert.equal((await naturalSurface(old, 'first', river)).ports, 8)
   assert.equal((await naturalSurface(client(2), 'second', river)).ports, 2)
+  await assert.rejects(
+    naturalSurface(old, 'second', river, { world: 'network/new', terrain: 8 }),
+    /MISSING_SURFACE/,
+  )
   await assert.rejects(naturalSurface(old, 'third', { ...river, elevation: 1 }), /MISSING_SURFACE/)
 })
 

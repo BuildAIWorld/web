@@ -8,7 +8,7 @@ import { MapToolbar, MapTray, ActionBar } from '../../ui/layout'
 import { Button, CloseButton, IconButton, Panel, Text } from '../../ui/controls'
 import { landform, surfaceLabel, weatherLabel, type Conditions } from './climate'
 import { useVisitSurface } from './visitSurface'
-import { travelCopy, preparePurchase, purchaseSummary } from './travel'
+import { travelCopy, preparePurchase, purchaseSummary, usesSurveySurface } from './travel'
 import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react'
 import {
   ArrowLeft,
@@ -199,7 +199,7 @@ export function LandVisit({
     offline,
   )
   const { parcels: nearby, area } = useMemo(
-    () => surroundings(byCoordinate ?? s.plots, plot, s.protocol?.terrain === 7 ? 3 : 2),
+    () => surroundings(byCoordinate ?? s.plots, plot, usesSurveySurface(s.protocol?.terrain) ? 3 : 2),
     [byCoordinate, s.plots, plot, s.protocol?.terrain],
   )
   const { parcels, loading, failed } = useVisitSurface(client, s, plot.id, nearby, readAttempt)

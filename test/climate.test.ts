@@ -217,7 +217,7 @@ test('roaming reads one finalized window without climate and keeps upstream halo
       }
     },
   } as unknown as GenesisClient
-  const frame = { at: '0xa1', protocol: { world: 'world/a', terrain: 7 } } as const
+  const frame = { at: '0xa1', protocol: { world: 'world/a', terrain: 8 } } as const
   const read = () => readSurvey(client, frame, parcels, new AbortController().signal)
   const survey = await read()
   assert.equal(survey.plots.length, 5)

@@ -12,6 +12,7 @@ import {
 
 // A revealed natural surface is permanent within a verified world and model version.
 export type SurfaceScope = Pick<NonNullable<GenesisSnapshot['protocol']>, 'world' | 'terrain'>
+export const usesSurveySurface = (terrain: SurfaceScope['terrain'] | undefined) => terrain === 8
 type Surface = NonNullable<Awaited<ReturnType<GenesisClient['surface']>>>
 const surfaces = new WeakMap<GenesisClient, Map<string, Surface>>()
 export async function naturalSurface(
@@ -32,7 +33,7 @@ export async function naturalSurface(
   if (
     !surface ||
     surface.terrain !== p.elevation ||
-    (protocol?.terrain === 7 && (!surface.flow || surface.ports === undefined))
+    (usesSurveySurface(protocol?.terrain) && (!surface.flow || surface.ports === undefined))
   )
     throw Error('MISSING_SURFACE')
   if (cache.size >= 8192) cache.delete(cache.keys().next().value!)

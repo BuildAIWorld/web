@@ -17,10 +17,12 @@ if (!process.execArgv.includes(flag)) {
     const frame = await client.snapshot()
     const { centers, originPopulation, protocol } = frame
     if (
-      client.target.abi !== 43 || client.target.revision !== 9 ||
+      client.target.abi !== 44 || client.target.revision !== 10 ||
       frame.observation < 2 || frame.grace < 1 ||
       (frame.deadline > 0) !== (frame.surveyTiming !== null) ||
-      protocol.grid !== 2 || protocol.terrain !== 7 ||
+      protocol.grid !== 2 || protocol.terrain !== 8 ||
+      ![frame.generated.wood, frame.generated.ore].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      'wood' in protocol || 'ore' in protocol ||
       frame.cap !== 400_000_000 || frame.active !== frame.cap || frame.revealed > frame.cap ||
       centers.length < 1 || centers.length > 9 || new Set(centers).size !== centers.length ||
       originPopulation.length !== centers.length || frame.revealed < centers.length * 9 ||
@@ -30,6 +32,7 @@ if (!process.execArgv.includes(flag)) {
       protocol.world !== client.target.genesis + '/' + client.target.registry
     ) throw Error('Unexpected DEV deployment or terrain protocol')
     console.log('Origins', centers.map(worldPoint), 'revealed', frame.revealed, 'capacity', frame.cap)
+    console.log('Cumulative generation', frame.generated)
     const river = frame.plots.find((p) => p.elevation === -2)
     if (river) {
       const surface = await client.surface(frame.at, river.id)

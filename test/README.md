@@ -113,7 +113,7 @@ Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repe
 
 ## Survey
 
-Run `node test/verify-dev.mjs` on the shared DEV to check terrain 7 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
+Run `node test/verify-dev.mjs` on the shared DEV to check terrain 8 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
 
 Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, waiting for automatic settlement, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
 
@@ -147,7 +147,7 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
-Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 43, revision 9, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 7 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
+Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 44, revision 10, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 8, cumulative generation and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
 
 ## Movement and terrain
 

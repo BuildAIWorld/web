@@ -3,7 +3,7 @@ import type { GenesisClient, GenesisSnapshot } from '@myaiworld/vara/game'
 import type { SurveyPlot } from '@myaiworld/assets/models.js'
 import { SIDE, type Parcel, type SurveyWindow } from '../../app/sceneParcel.js'
 import { useBlockRead } from './blockReads.js'
-import { naturalSurface, type SurfaceScope } from './travel.js'
+import { naturalSurface, usesSurveySurface, type SurfaceScope } from './travel.js'
 
 const visible = (p: Parcel) => Math.max(Math.abs(p.dx), Math.abs(p.dz)) <= 2 * SIDE
 
@@ -40,7 +40,7 @@ export function useVisitSurface(
   nearby: Parcel[],
   attempt: number,
 ) {
-  const enabled = s.protocol?.terrain === 7
+  const enabled = usesSurveySurface(s.protocol?.terrain)
   const world = s.protocol?.world
   // Stock and ownership can change every block without changing the natural surface.
   const key = enabled ? nearby.map((p) => [p.id, p.elevation, +p.prepared].join('/')).join(',') : ''
