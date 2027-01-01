@@ -12,7 +12,7 @@ import {
   Sprout,
   Trees,
 } from 'lucide-react'
-import { isBirthplace, worldPoint } from '@myaiworld/vara/game'
+import { worldPoint } from '@myaiworld/vara/game'
 import { messages, type Locale } from '../../i18n'
 import { ceremony } from './ceremonyCopy'
 import { genesisCopy } from './copy'
@@ -114,7 +114,7 @@ export function OriginDialog({
               const { x, z } = worldPoint(id)
               const p = plots.get(id)
               const nearby = sample(plots, id)
-              const available = nearby.filter(({ plot }) => isBirthplace(plot)).length
+              const available = nearby.length
               const wood = nearby.reduce((n, { plot }) => n + plot.wood, 0)
               const ore = nearby.reduce((n, { plot }) => n + plot.ore, 0)
               const kind = p && p.elevation >= 3 ? 'peak' : p && p.wood >= 14 ? 'forest' : 'grass'

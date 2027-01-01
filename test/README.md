@@ -1,5 +1,7 @@
 # Browser client tests
 
+[Map guide tests](mapGuide.test.ts) cover rapid clicks, exclusion across delayed responses, manual overrides, errors and retries. [The DEV read](verify-dev.mjs) checks two distinct globally suggested plots and their terrain.
+
 Use the [exploration recovery fixture](ui.html?demo&recovery=fail#atlas) to pick a frontier plot and request a quote. The first refresh fails. Retry the read, then request a new quote. The body data-survey attribute counts quotes, refreshes and simulated submissions in order. Expect 1/1/0, 1/2/0 and 2/2/0. Use recovery=ready for one successful refresh, quota for a reduction to four plots, route for a route error, session for expiry and sign for a simulated signature cancellation. Use recovery=switch with or without slow to change residents during a request. Run the atlasData and travel tests for coalescing, stale reads and target validity.
 
 Open [the partial resident map](ui.html?partial#atlas) on Vite. It starts at (-1, 82) with 30 of 141 revealed plots loaded and nine origins. Zoom out rapidly off center after reload. Without another snapshot the view should spring back to nine separated markers. At 1421×791 the 512 m scale settles near 80.46 CSS pixels. Repeat with the zoom button and a narrow viewport.
@@ -149,7 +151,7 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
-Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 44, revision 10, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 8, cumulative generation and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
+Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 45, revision 11, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 8, cumulative generation and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
 
 ## Movement and terrain
 

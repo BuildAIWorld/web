@@ -16,7 +16,7 @@
     "@myaiworld/assets": "1.3.1",
     "@myaiworld/game-core": "0.10.0",
     "@myaiworld/protocol": "0.3.0",
-    "@myaiworld/vara": "10.0.0",
+    "@myaiworld/vara": "11.0.0",
     "earcut": "^3.2.5",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",

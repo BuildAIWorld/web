@@ -14,10 +14,17 @@ if (!process.execArgv.includes(flag)) {
   const { createGameClient, worldPoint } = await import('@myaiworld/vara/game')
   const client = await createGameClient({ environment })
   try {
-    const frame = await client.snapshot()
+    const frame = await client.snapshot({ x: 0, z: 0, radius: 86 })
+    const first = await client.randomBirthplace()
+    const second = await client.randomBirthplace(first)
+    if (first === second) throw Error('Birth suggestion repeated the selected tile')
+    for (const id of [first, second]) {
+      const plot = await client.surface(frame.at, id)
+      if (!plot) throw Error('Unrevealed birthplace')
+    }
     const { centers, originPopulation, protocol } = frame
     if (
-      client.target.abi !== 44 || client.target.revision !== 10 ||
+      client.target.abi !== 45 || client.target.revision !== 11 ||
       frame.observation < 2 || frame.grace < 1 ||
       (frame.deadline > 0) !== (frame.surveyTiming !== null) ||
       protocol.grid !== 2 || protocol.terrain !== 8 ||

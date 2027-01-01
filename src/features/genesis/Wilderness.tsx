@@ -27,7 +27,7 @@ import { transferCopy } from './transferCopy'
 import { ceremony } from './ceremonyCopy'
 import { OriginDialog } from './OriginDialog'
 import './wilderness.css'
-import { birthCandidate, guide, mapStage } from './mapGuide'
+import { birthSuggestions, guide, mapStage } from './mapGuide'
 import { walletLabel } from '../auth/WalletStatus'
 import { Compass, MapPin, Wallet, ArrowRight, TreePine, Pickaxe, Navigation } from 'lucide-react'
 import './journey.css'
@@ -56,7 +56,6 @@ import {
   Layers,
 } from 'lucide-react'
 import {
-  isBirthplace,
   worldPoint,
   type GenesisClient,
   type GenesisSnapshot,
@@ -249,6 +248,15 @@ function Board({
   const enabled = !!wallet.connection && !!wallet.player
   const stage = mapStage(!!s.owner, !!s.person, enabled)
   const g = guide[locale]
+  const suggestions = useMemo(
+    () => birthSuggestions((current) => client.randomBirthplace(current)),
+    [client],
+  )
+  const [suggestionFailed, reportFailure] = useState(false)
+  useLayoutEffect(() => {
+    reportFailure(false)
+    return suggestions.cancel
+  }, [suggestions, stage, s.owner, s.person?.serial, visiting, draft, offline, menu, wallet.busy])
   const tc = transferCopy[locale]
   const vacant = !s.person && s.transfers.minted
   const locked = !!s.transfers.outgoing
@@ -291,7 +299,15 @@ function Board({
     controls.current?.reset()
     openMenu(false)
   }
+  function cancelSuggestion() {
+    suggestions.cancel()
+    reportFailure(false)
+  }
   function reset() {
+    cancelSuggestion()
+    clearSelection()
+  }
+  function clearSelection() {
     inspectSurvey(undefined)
     inspect(undefined)
     if (!s.owner) birthDraft.current = undefined
@@ -304,7 +320,11 @@ function Board({
   }
   function jump(id: number) {
     if (busy) return
-    reset()
+    cancelSuggestion()
+    showPlot(id)
+  }
+  function showPlot(id: number) {
+    clearSelection()
     openMenu(false)
     openStats(false)
     locate(id)
@@ -374,6 +394,7 @@ function Board({
   const onPick = useRef<Parameters<typeof mountAtlas>[4]>(() => {})
   onPick.current = (id, known, origin, anchor) => {
     if (busy || quote) return
+    cancelSuggestion()
     if (id !== undefined && waiting.has(id)) {
       inspectSurvey(id)
       inspect(undefined)
@@ -657,11 +678,13 @@ function Board({
   const destination =
     focus ?? (center !== undefined ? map.get(center) : undefined) ?? home ?? map.get(s.centers[0]!)
   const climate = useClimate({ s, client }, visiting ? plot?.id : destination?.id)
-  const suggested = useMemo(
-    () => (!s.person ? birthCandidate(s.plots, destination) : undefined),
-    [s.plots, destination, !!s.person],
-  )
-  const selectedBirth = focus && isBirthplace(focus) ? focus : undefined
+  function suggest() {
+    reportFailure(false)
+    void suggestions.next(ids.at(-1), (id) => {
+      reportFailure(false)
+      showPlot(id)
+    }, () => reportFailure(true))
+  }
   const reconnecting = wallet.reconnecting || wallet.busy
   const prompt =
     stage === 'readonly'
@@ -674,10 +697,10 @@ function Board({
   function walk() {
     if (destination) navigate('/vara/land/' + destination.x + '/' + destination.z + '/walk')
   }
-  const launchTile = plot && isBirthplace(plot) ? plot.id : undefined
+  const launchTile = plot?.id
   useImperativeHandle(create, () => () => {
     if (s.person || vacant || !enabled || offline || busy || quote) return
-    const tile = visiting ? launchTile : selectedBirth?.id
+    const tile = visiting ? launchTile : focus?.id
     if (tile !== undefined) edit({ tile, name: '', model: 1, gender: 0 })
     else if (visiting) navigate('/vara')
     else openMenu('origins')
@@ -697,7 +720,7 @@ function Board({
               }}
             >
               <UserRoundPlus size={17} />
-              <span>{launchTile !== undefined ? b.here : g.unavailable}</span>
+              <span>{launchTile !== undefined ? b.here : b.invalid}</span>
             </Button>
           </>
         )
@@ -913,7 +936,7 @@ function Board({
             </form>
             {bounds && <span>{g.loadedArea} · X {bounds.minX}…{bounds.maxX} · Z {bounds.minZ}…{bounds.maxZ}</span>}
             <span>
-              {b.residents}　{s.population} · {b.place}　{s.habitable}
+              {b.residents}　{s.population}
             </span>
             <span>
               {l.explored}　<b>{revealed(s).toLocaleString(locale)}</b>
@@ -1012,15 +1035,9 @@ function Board({
                     </span>
                   </strong>
                   <small>
-                    {selectedBirth ? (
-                      <>
-                        <TreePine />
-                        {focus.wood}　<Pickaxe />
-                        {focus.ore}
-                      </>
-                    ) : (
-                      g.unavailable
-                    )}
+                    <TreePine />
+                    {focus.wood}　<Pickaxe />
+                    {focus.ore}
                   </small>
                   {climate?.surface && <small>{surfaceLabel(climate)}</small>}
                 </div>
@@ -1032,7 +1049,18 @@ function Board({
                 {prompt}
               </p>
             )}
+            {suggestionFailed && <p role="alert">{g.unavailable}</p>}
             <div className="journey-choices">
+              {(stage === 'guest' || stage === 'newcomer') && (
+                <button
+                  className={stage === 'newcomer' && !focus ? 'wild-go' : undefined}
+                  disabled={busy || offline || reconnecting}
+                  onClick={suggest}
+                >
+                  <Navigation />
+                  {g.suggest}
+                </button>
+              )}
               {focus && (
                 <button onClick={() => navigate('/vara/land/' + focus.x + '/' + focus.z)}>
                   {visitCopy[locale].enter}
@@ -1040,10 +1068,10 @@ function Board({
               )}
               {stage === 'guest' && (
                 <>
-                  {selectedBirth && (
+                  {focus && (
                     <button
                       onClick={() =>
-                        edit({ tile: selectedBirth.id, name: '', model: 1, gender: 0 })
+                        edit({ tile: focus.id, name: '', model: 1, gender: 0 })
                       }
                     >
                       <UserRoundPlus />
@@ -1054,9 +1082,9 @@ function Board({
                     className="wild-go"
                     disabled={reconnecting}
                     onClick={() => {
-                      if (selectedBirth)
+                      if (focus)
                         birthDraft.current = {
-                          tile: selectedBirth.id,
+                          tile: focus.id,
                           name: '',
                           model: 1,
                           gender: 0,
@@ -1078,26 +1106,16 @@ function Board({
                 </button>
               )}
               {incoming && transferButton}
-              {stage === 'newcomer' &&
-                (selectedBirth ? (
-                  <button
-                    className="wild-go"
-                    onClick={() => edit({ tile: selectedBirth.id, name: '', model: 1, gender: 0 })}
-                  >
-                    <UserRoundPlus />
-                    {b.here}
-                    <ArrowRight />
-                  </button>
-                ) : (
-                  <button
-                    className="wild-go"
-                    disabled={!suggested}
-                    onClick={() => suggested && jump(suggested.id)}
-                  >
-                    <Navigation />
-                    {g.suggest}
-                  </button>
-                ))}
+              {stage === 'newcomer' && focus && (
+                <button
+                  className="wild-go"
+                  onClick={() => edit({ tile: focus.id, name: '', model: 1, gender: 0 })}
+                >
+                  <UserRoundPlus />
+                  {b.here}
+                  <ArrowRight />
+                </button>
+              )}
             </div>
           </div>
         ) : !active ? (

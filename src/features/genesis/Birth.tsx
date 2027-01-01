@@ -15,7 +15,6 @@ import {
 } from 'lucide-react'
 import {
   validBirth,
-  isBirthplace,
   worldPoint,
   type GenesisSnapshot,
   type GenesisClient,
@@ -25,6 +24,7 @@ import type { Game } from '../../app/useGame'
 import { loadPortrait, type PortraitView } from '../../app/scenePortrait'
 import { messages, type Locale } from '../../i18n'
 import { BirthplaceThumbnail } from '@myaiworld/assets/interface.js'
+import { landform } from './climate'
 import { birthCopy } from './birthCopy'
 import { genesisCopy, quoteNotice } from './copy'
 import { useQuoteScope } from './useGenesis'
@@ -209,8 +209,7 @@ export function Birth({
   const person = s.person
   const { name, model, gender, tile } = person ?? draft
   const selected = s.plots.find((p) => p.id === tile)
-  const allowed = !!s.capabilities?.birth && !!selected && isBirthplace(selected)
-  const places = s.plots.filter(isBirthplace)
+  const allowed = !!s.capabilities?.birth && !!selected
   const confirmed = !!person
   const forming = signing && phase !== 'signature' && !person
   const stage: Stage = confirmed ? 'born' : forming ? 'forming' : 'idle'
@@ -506,9 +505,9 @@ export function Birth({
                       {b.select}
                     </option>
                   )}
-                  {places.map((p) => (
+                  {s.plots.map((p) => (
                     <option value={p.id} key={p.id}>
-                      X {p.x}　Z {p.z}　 ·　{l.ground}　#{p.id}
+                      X {p.x}　Z {p.z}　 ·　{landform(p.elevation, locale)}　#{p.id}
                     </option>
                   ))}
                 </Select>
