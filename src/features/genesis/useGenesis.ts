@@ -11,10 +11,11 @@ import type { Game } from '../../app/useGame'
 import { arrivedOnly, orderHistory, purchaseSummary, travelCopy } from './travel'
 import { genesisCopy } from './copy'
 import type { Locale } from '../../i18n'
-import { loadAtlasWindow, windowAt } from './atlasData'
+import { atlasPoll, loadAtlasWindow, windowAt } from './atlasData'
 type MapWindow = ReturnType<typeof windowAt>
 export type Live = {
   pan?: (view: MapWindow) => void
+  refresh?: () => Promise<boolean>
   client: GenesisClient
   s: GenesisSnapshot
   history?: ReturnType<ReturnType<typeof orderHistory>>
@@ -33,12 +34,16 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
   }>()
   const [retry, attempt] = useState(0)
   const view = useMemo(() => ({ current: undefined as MapWindow | undefined }), [scope])
-  const request = useRef<() => void>(() => {})
+  const request = useMemo(
+    () => ({ current: undefined as ReturnType<typeof atlasPoll> | undefined }),
+    [scope],
+  )
+  const refresh = () => request.current?.refresh() ?? Promise.resolve(false)
   function pan(next: MapWindow) {
     const old = view.current
     if (old && next.x === old.x && next.z === old.z && next.radius === old.radius) return
     view.current = next
-    request.current()
+    void request.current?.poll()
   }
   useEffect(() => {
     if (!route.plot) return
@@ -56,21 +61,15 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
       client: GenesisClient | undefined,
       timer: number
     let previous: GenesisSnapshot['viewport']
-    let running = false,
-      again = false
-    async function poll() {
-      if (disposed) return
-      if (running) {
-        again = true
-        return
-      }
-      running = true
-      again = false
+    const queue = atlasPoll(async () => {
       clearTimeout(timer)
       const target = view.current
       try {
         client ??= await createGameClient({ environment: gameConfig.environment }, player)
-        if (disposed) return client.close()
+        if (disposed) {
+          client.close()
+          return 'stale'
+        }
         const active = client
         await loadAtlasWindow(
           target,
@@ -81,11 +80,12 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
             previous = s.viewport
             set({
               scope,
-              live: { client: active, s, pan, history: history(s) },
+              live: { client: active, s, pan, refresh, history: history(s) },
               failed: false,
             })
           },
         )
+        return view.current === target ? 'updated' : 'stale'
       } catch (error) {
         if (!disposed && view.current === target) {
           // World has revealed new cells, but Land may still be receiving stock.
@@ -100,23 +100,23 @@ export function useGenesis({ chain, config, wallet: { player }, route }: Game) {
             failed: true,
             delivery,
           }))
+          if (!client) timer = window.setTimeout(queue.poll, 2400)
+          return 'failed'
         }
+        return 'stale'
       }
-      running = false
-      if (!disposed) {
-        if (again) void poll()
-        else if (!client) timer = window.setTimeout(poll, 2400)
-      }
-    }
-    request.current = poll
+    })
+    request.current = queue
     return () => {
       disposed = true
+      request.current = undefined
+      queue.stop()
       client?.close()
       clearTimeout(timer)
     }
   }, [scope, retry, online, history])
   useEffect(() => {
-    if (online && genesis) request.current()
+    if (online && genesis) void request.current?.poll()
   }, [scope, retry, online, chain?.finalizedHash])
   return {
     scope: [network, genesis, player?.address].join('/'),

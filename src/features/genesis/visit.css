@@ -260,10 +260,30 @@
   justify-content: center;
   padding: 5px;
 }
-.visit-bar button {
-  border-radius: 11px;
-  background: #24506d6e;
+.visit-bar button.ui-button {
+  min-height: var(--ui-touch);
+  height: auto;
+  border-radius: 12px;
+  gap: 7px;
+  font-weight: 650;
+  padding: 0 13px;
+}
+.visit-bar button.ui-icon {
+  width: var(--ui-touch);
+  padding: 0;
+}
+.visit-bar button.ui-button:not(.ui-primary, .birth-launch) {
+  background: #183e53;
   box-shadow: none;
+}
+.visit-bar button.ui-button[aria-expanded='true'] {
+  background: #245969;
+  color: var(--ui-mint);
+}
+@media (hover: hover) and (pointer: fine) {
+  .visit-bar button.ui-button:not(.ui-primary, .birth-launch):enabled:hover {
+    background: #23566b;
+  }
 }
 .visit-offer {
   padding: 16px;
@@ -327,8 +347,11 @@
   .visit-tag .world-clock {
     font-size: 11px;
   }
-  .visit-tag button,
-  .visit-bar button {
+  .visit-bar button.ui-button:not(.ui-icon) {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .visit-tag button {
     font-size: 12px;
     padding: 0 8px;
     height: 33px;

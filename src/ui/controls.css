@@ -143,11 +143,18 @@ button.ui-primary:disabled {
 :is(button, input, select, textarea, summary, a, [role='button']):focus {
   outline: none;
 }
-:is(button, input, select, textarea, summary, a, [role='button']):focus-visible,
+:is(input, select, textarea, a):focus-visible,
 .language:has(.ui-overlay:focus-visible) {
   box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--control-focus, #19b997) 22%, transparent);
 }
-:is(button, summary, a, [role='button']):focus-visible {
+/* A keyboard cue must survive feature-specific backgrounds and shadows. */
+:is(button, [role='button'], summary):focus-visible {
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--control-focus, #19b997) 30%, transparent) !important;
+}
+button.ui-primary:focus-visible {
+  --control-focus: #053e52;
+}
+a:not([role='button']):focus-visible {
   text-decoration: underline;
   text-underline-offset: 0.23em;
 }

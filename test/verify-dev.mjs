@@ -17,7 +17,9 @@ if (!process.execArgv.includes(flag)) {
     const frame = await client.snapshot()
     const { centers, originPopulation, protocol } = frame
     if (
-      client.target.abi !== 42 || client.target.revision !== 8 ||
+      client.target.abi !== 43 || client.target.revision !== 9 ||
+      frame.observation < 2 || frame.grace < 1 ||
+      (frame.deadline > 0) !== (frame.surveyTiming !== null) ||
       protocol.grid !== 2 || protocol.terrain !== 7 ||
       frame.cap !== 400_000_000 || frame.active !== frame.cap || frame.revealed > frame.cap ||
       centers.length < 1 || centers.length > 9 || new Set(centers).size !== centers.length ||

@@ -9,7 +9,6 @@ import type { WorldSky } from '../../app/scene'
 import type { GenesisClient } from '@myaiworld/vara/game'
 import { sunlight } from '@myaiworld/assets/mapArt.js'
 import {
-  drawTile,
   drawSurvey,
   drawSurveyBurst,
   type Landscape,
@@ -37,55 +36,14 @@ import {
   type Point,
 } from './atlasData'
 import { fog, surface } from './atlasFog'
-import { naturalSurface } from './travel'
-
-const edges = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-] as const
+import { projection, sides as edges } from './atlasProjection'
+import { atlasSurfaces } from './atlasSurfaces'
+import type { AtlasStyle } from './atlasStyle'
+import { drawGround, supportsStyles } from './atlasPainter'
 
 type Pick = (id: number | undefined, known: boolean, origin: Point, anchor: boolean) => void
 export type Atlas = ReturnType<typeof mountAtlas>
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
-
-// A screen-space connection between confirmed ports. Never infer a route from adjacent blue tiles.
-function drawChannel(
-  g: CanvasRenderingContext2D,
-  x: number,
-  z: number,
-  size: number,
-  ports: number,
-) {
-  const mid = size / 2
-  g.save()
-  g.beginPath()
-  g.rect(x, z, size, size)
-  g.clip()
-  g.translate(x + mid, z + mid)
-  g.beginPath()
-  const open = edges.filter((_, side) => ports & (1 << side))
-  if (open.length === 2) {
-    const [u, v] = open[0]!
-    const [a, b] = open[1]!
-    g.moveTo(u * mid, v * mid)
-    g.quadraticCurveTo(0, 0, a * mid, b * mid)
-  } else {
-    for (const [u, v] of open) {
-      g.moveTo(0, 0)
-      g.lineTo(u * mid, v * mid)
-    }
-  }
-  g.lineCap = 'round'
-  g.strokeStyle = '#126787'
-  g.lineWidth = size * 0.22
-  g.stroke()
-  g.lineWidth = size * 0.09
-  g.strokeStyle = '#98f6ef'
-  g.stroke()
-  g.restore()
-}
 
 type Sector = Point & {
   plots: Plot[]
@@ -112,7 +70,10 @@ function index(s: GenesisSnapshot, playing: boolean) {
   }
   const frontier = new Set(
     playing && revealed(s) < s.cap
-      ? openFrontier(s.plots).filter(p => inside(bounds, p)).map(p => worldId(p.x, p.z)) : [],
+      ? openFrontier(s.plots)
+          .filter((p) => inside(bounds, p))
+          .map((p) => worldId(p.x, p.z))
+      : [],
   )
   return {
     tiles,
@@ -212,9 +173,7 @@ export function mountAtlas(
     let moving = false
     let i = 0
     for (const id of waiting) {
-      const p = worldPoint(id),
-        a = screenX(p.x + 0.5),
-        b = screenZ(p.z + 0.5)
+      const { x: a, z: b } = center(worldPoint(id))
       const offset = i++ * 576
       if (a < -zoom || b < -zoom || a > width + zoom || b > height + zoom) continue
       drawSurvey(ink, a, b, zoom, paused || reduced ? 840 : now + offset)
@@ -226,14 +185,8 @@ export function mountAtlas(
         bursts.delete(id)
         continue
       }
-      const p = worldPoint(id)
-      drawSurveyBurst(
-        ink,
-        screenX(p.x + 0.5),
-        screenZ(p.z + 0.5),
-        Math.max(20, zoom),
-        Math.max(0, t),
-      )
+      const p = center(worldPoint(id))
+      drawSurveyBurst(ink, p.x, p.z, Math.max(20, zoom), Math.max(0, t))
     }
     return moving || bursts.size > 0
   }
@@ -252,10 +205,7 @@ export function mountAtlas(
       animation = requestAnimationFrame(animate)
     drawRoute(
       ink,
-      (id) => {
-        const p = worldPoint(id)
-        return { x: screenX(p.x + 0.5), z: screenZ(p.z + 0.5) }
-      },
+      (id) => center(worldPoint(id)),
       zoom,
       path.length ? path : draft,
       !!path.length,
@@ -288,51 +238,40 @@ export function mountAtlas(
   let changedAt = 0
   let weather: WorldSky | undefined
   let forecast: { client: GenesisClient; at: string } | undefined
-  const channels = new Map<number, number>()
-  async function waterways(
-    client: GenesisClient,
-    at: string,
-    token: number,
-    dx: number,
-    dz: number,
-  ) {
-    if (zoom < 17) return
-    const visible: Plot[] = []
-    for (let u = Math.floor(x - dx); u < x + dx; u++) {
-      for (let v = Math.floor(z - dz); v < z + dz; v++) {
-        const id = cell(u, v)
-        if (id === undefined || channels.has(id)) continue
-        const p = data.tiles.get(id)
-        if (!p || p.elevation > 0) continue
-        // Skip open water away from rivers. Only a verified surface can supply ports.
-        if (
-          p.elevation === -2 ||
-          edges.some(([a, b]) => {
-            const neighbor = cell(u + a, v + b)
-            return neighbor !== undefined && data.tiles.get(neighbor)?.elevation === -2
-          })
-        )
-          visible.push(p)
-      }
-    }
-    for (let i = 0; i < visible.length && token === request; i += 4) {
-      const batch = visible.slice(i, i + 4)
-      const results = await Promise.allSettled(batch.map((p) => naturalSurface(client, at, p)))
-      if (token !== request) return
-      results.forEach((row, j) => {
-        if (row.status === 'fulfilled') channels.set(batch[j]!.id, row.value.ports)
-      })
-      render()
-    }
+  let mode: AtlasStyle = 'natural'
+  const terrain = atlasSurfaces(render)
+  const camera = () =>
+    projection({ width, height, x, z, zoom }, mode === 'relief', terrain.vertex, terrain.datum())
+  let view = camera()
+  const center = (p: Point) => view.project(p.x + 0.5, p.z + 0.5)
+  function shape(u: number, v: number) {
+    const a = view.screenX(u),
+      b = view.base(u, v)
+    const rows = view.rows(u, v)
+    const path = new Path2D()
+    path.moveTo(a, b + rows[0] * zoom)
+    path.lineTo(a + zoom, b + rows[1] * zoom)
+    path.lineTo(a + zoom, b + rows[3] * zoom)
+    path.lineTo(a, b + rows[2] * zoom)
+    path.closePath()
+    return path
   }
   let timer = 0,
     request = 0,
     area = ''
   function schedule() {
-    if (!forecast || !zoom || flight || fingers.size || wheelTimer) return
+    if (!forecast || !zoom) return
+    if (flight || fingers.size || wheelTimer) {
+      if (area) {
+        area = ''
+        terrain.cancel()
+        request++
+        window.clearTimeout(timer)
+      }
+      return
+    }
     const { client, at } = forecast
-    const dx = width / (2 * zoom),
-      dz = height / (2 * zoom)
+    const { dx, dz } = camera()
     const next = [
       at,
       zoom >= 17,
@@ -343,10 +282,16 @@ export function mountAtlas(
     ].join('/')
     if (next === area) return
     area = next
+    terrain.cancel()
     const token = ++request
     window.clearTimeout(timer)
     timer = window.setTimeout(() => {
-      void waterways(client, at, token, dx, dz)
+      if (token !== request || flight || fingers.size || wheelTimer) {
+        area = ''
+        return
+      }
+      if (zoom >= 17) terrain.read(at, data.tiles, { x, z, dx, dz }, supportsStyles)
+      else terrain.cancel()
       void atmosphereAt(client, at, x, z, dx, dz)
         .then((value) => {
           if (request === token) {
@@ -370,14 +315,12 @@ export function mountAtlas(
     render()
   }
   motion.addEventListener('change', updateMotion)
-  const screenX = (v: number) => width / 2 + (v - x) * zoom
+  const screenX = (v: number) => view.screenX(v)
   const screenZ = (v: number) => height / 2 + (v - z) * zoom
-  const world = (a: number, b: number) => ({
-    x: x + (a - width / 2) / zoom,
-    z: z + (b - height / 2) / zoom,
-  })
   const fingers = new Map<number, Point>()
-  let flight: { start: number; duration: number; from: Point; to: Point; before: number; after: number } | undefined
+  let flight:
+    | { start: number; duration: number; from: Point; to: Point; before: number; after: number }
+    | undefined
   function marker(p: Point, n: number) {
     const a = screenX(p.x + 0.5),
       b = screenZ(p.z + 0.5)
@@ -410,24 +353,44 @@ export function mountAtlas(
   function explorationRim() {
     // Paint under terrain and all interactive layers. Keep the stroke in CSS pixels.
     const outline = new Path2D()
-    for (const sector of data.sectors.values()) {
-      if (
-        screenX(sector.x + 64) < -12 ||
-        screenZ(sector.z + 64) < -12 ||
-        screenX(sector.x) > width + 12 ||
-        screenZ(sector.z) > height + 12
-      ) continue
-      outline.addPath(sector.rim)
-    }
+    if (view.tilt) {
+      const edge = (u: number, v: number) => view.project(u, v)
+      const pen = {
+        moveTo(u: number, v: number) {
+          const q = edge(u, v)
+          outline.moveTo(q.x, q.z)
+        },
+        lineTo(u: number, v: number) {
+          const q = edge(u, v)
+          outline.lineTo(q.x, q.z)
+        },
+      }
+      visible((u, v, id) => {
+        const tile = data.tiles.get(id)
+        if (tile) traceExploration(pen, data.bounds, data.tiles, tile)
+      })
+    } else
+      for (const sector of data.sectors.values()) {
+        if (
+          screenX(sector.x + 64) < -12 ||
+          screenZ(sector.z + 64) < -12 ||
+          screenX(sector.x) > width + 12 ||
+          screenZ(sector.z) > height + 12
+        )
+          continue
+        outline.addPath(sector.rim)
+      }
     g.save()
-    g.translate(screenX(0), screenZ(0))
-    g.scale(zoom, zoom)
+    if (!view.tilt) {
+      g.translate(screenX(0), screenZ(0))
+      g.scale(zoom, zoom)
+    }
     g.lineCap = 'round'
     g.shadowColor = '#66ffdf'
     g.shadowBlur = 8 * Math.min(2, devicePixelRatio)
     g.strokeStyle = '#a4ffe7'
     g.globalAlpha = clamp(zoom / 5, 0.14, 0.9)
-    g.lineWidth = clamp(zoom * 0.55, 0.6, 3) / zoom
+    g.lineWidth = clamp(zoom * 0.55, 0.6, 3) / (view.tilt ? 1 : zoom)
     g.stroke(outline)
     g.restore()
   }
@@ -435,12 +398,18 @@ export function mountAtlas(
     if (sector.preview) return sector.preview
     // Sample the same asset palette as the midrange view without baking in icons.
     const ctx = surface(64)
-    const size = 16
-    ctx.scale(1 / size, 1 / size)
     for (const p of sector.plots) {
-      const a = (p.x - sector.x) * size
-      const b = (p.z - sector.z) * size
-      drawTile(ctx, p, a, b, size, titleState(p, block, viewer), trees, land)
+      drawGround(
+        ctx,
+        p,
+        p.x - sector.x,
+        p.z - sector.z,
+        1,
+        titleState(p, block, viewer),
+        trees,
+        land,
+        { mode },
+      )
     }
     return (sector.preview = ctx.canvas)
   }
@@ -459,7 +428,59 @@ export function mountAtlas(
     g.fillStyle = vignette
     g.fillRect(0, 0, width, height)
   }
+  function visible(draw: (u: number, v: number, id: number) => void) {
+    for (let v = Math.floor(z - view.dz); v < z + view.dz; v++)
+      for (let u = Math.floor(x - view.dx); u < x + view.dx; u++) {
+        const id = cell(u, v)
+        if (id !== undefined) draw(u, v, id)
+      }
+  }
+  function detail(u: number, v: number, id: number) {
+    const tile = data.tiles.get(id)
+    const a = view.screenX(u),
+      b = view.base(u, v)
+    if (tile) {
+      const owner = titleState(tile, block, viewer)
+      const surface = terrain.get(id)
+      let banks = 0
+      if (supportsStyles && tile.elevation <= 0)
+        edges.forEach(([du, dv], i) => {
+          const neighbor = cell(u + du, v + dv)
+          if (neighbor !== undefined && (data.tiles.get(neighbor)?.elevation ?? 0) > 0)
+            banks |= 1 << i
+        })
+      drawGround(g, tile, a, b, zoom, owner, trees, land, {
+        mode,
+        rows: view.rows(u, v),
+        vertex: terrain.vertex,
+        cornersDm: surface?.cornersDm,
+        ports: surface?.ports,
+        outlet: surface?.flow?.outlet?.side,
+        banks,
+      })
+    } else if (!waiting.has(id)) {
+      g.lineWidth = 1
+      if (!view.tilt && !data.frontier.has(id)) {
+        g.strokeStyle = '#92ffff10'
+        g.strokeRect(a, b, zoom, zoom)
+        return
+      }
+      const path = shape(u, v)
+      if (data.frontier.has(id)) {
+        g.fillStyle = '#114755'
+        g.fill(path)
+        g.strokeStyle = '#65decb'
+        const pt = view.project(u + 0.5, v + 0.5)
+        const d = zoom * 0.14
+        g.fillStyle = '#b1fff2'
+        g.fillRect(pt.x - d, pt.z - 1, d * 2, 2)
+        g.fillRect(pt.x - 1, pt.z - d, 2, d * 2)
+      } else g.strokeStyle = '#92ffff10'
+      g.stroke(path)
+    }
+  }
   function paint() {
+    view = camera()
     const w = Math.max(width, height) * 1.3
     const dx = clamp(x * zoom * 0.07, -w * 0.12, w * 0.12),
       dz = clamp(z * zoom * 0.07, -w * 0.12, w * 0.12)
@@ -477,56 +498,29 @@ export function mountAtlas(
         g.drawImage(overview(sector), a, b, r, r)
       }
       g.imageSmoothingEnabled = true
-    } else {
-      const first = world(0, 0),
-        last = world(width, height)
-      for (let u = Math.floor(first.x); u < last.x; u++)
-        for (let v = Math.floor(first.z); v < last.z; v++) {
-          const id = cell(u, v)
-          if (id === undefined) continue
-          const tile = data.tiles.get(id),
-            a = screenX(u),
-            b = screenZ(v)
-          if (tile) {
-            drawTile(g, tile, a, b, zoom, titleState(tile, block, viewer), trees, land)
-            const ports = channels.get(tile.id)
-            if (ports && zoom >= 17) drawChannel(g, a, b, zoom, ports)
-          } else if (waiting.has(id)) continue
-          else if (data.frontier.has(id)) {
-            g.fillStyle = '#114755'
-            g.fillRect(a + 1, b + 1, zoom - 2, zoom - 2)
-            g.strokeStyle = '#65decb'
-            g.lineWidth = 1
-            g.strokeRect(a + 1, b + 1, zoom - 2, zoom - 2)
-            g.fillStyle = '#b1fff2'
-            g.fillRect(a + zoom * 0.36, b + zoom * 0.5 - 1, zoom * 0.28, 2)
-            g.fillRect(a + zoom * 0.5 - 1, b + zoom * 0.36, 2, zoom * 0.28)
-          } else {
-            g.strokeStyle = '#92ffff10'
-            g.lineWidth = 1
-            g.strokeRect(a, b, zoom, zoom)
-          }
-        }
-    }
+    } else visible(detail)
     if (zoom < 9) data.centers.forEach((p, i) => marker(p, i + 1))
     if (hover && zoom >= 9) {
       g.strokeStyle = '#edffffab'
       g.lineWidth = 1.5
-      g.strokeRect(screenX(hover.x), screenZ(hover.z), zoom, zoom)
+      g.stroke(shape(hover.x, hover.z))
     }
     for (const id of selection) {
       g.save()
       if (!data.tiles.has(id)) g.setLineDash([5, 3])
-      const p = worldPoint(id),
-        a = screenX(p.x + 0.5),
-        b = screenZ(p.z + 0.5),
-        r = Math.max(zoom, 22)
+      const p = worldPoint(id)
+      const box = view.tilt ? shape(p.x, p.z) : new Path2D()
+      if (!view.tilt) {
+        const pt = center(p)
+        const size = Math.max(zoom, 22)
+        box.rect(pt.x - size / 2, pt.z - size / 2, size, size)
+      }
       g.strokeStyle = '#ffdc86'
       g.lineWidth = 2.4
-      g.strokeRect(a - r / 2, b - r / 2, r, r)
+      g.stroke(box)
       if (!data.tiles.has(id)) {
         g.fillStyle = '#ffaf4a47'
-        g.fillRect(a - r / 2, b - r / 2, r, r)
+        g.fill(box)
       }
       g.restore()
     }
@@ -539,8 +533,9 @@ export function mountAtlas(
     const points: (Point & { self: boolean })[] = []
     function addResident(id: number, px: number, pz: number, self: boolean) {
       const offset = id === focus || via.includes(id) || id === draft[0] || id === path[0]
-      const cx = screenX(px + 0.5)
-      const cy = screenZ(pz + 0.5) + (offset ? Math.min(16, zoom * 0.24) : 0)
+      const at = view.project(px + 0.5, pz + 0.5)
+      const cx = at.x
+      const cy = at.z + (offset ? Math.min(16, zoom * 0.24) : 0)
       if (cx >= 0 && cx <= width && cy >= 0 && cy <= height) points.push({ x: cx, z: cy, self })
     }
     let stride: ReturnType<typeof atlasStride>
@@ -609,10 +604,10 @@ export function mountAtlas(
         const p = worldPoint(change.id)
         g.strokeStyle = '#ffe098'
         g.lineWidth = 3
-        g.strokeRect(screenX(p.x), screenZ(p.z), zoom, zoom)
+        g.stroke(shape(p.x, p.z))
         if (!change.label) continue
-        const cx = screenX(p.x + 0.5),
-          cy = screenZ(p.z + 0.5) - 16 - t * 22
+        const { x: cx, z: cz } = center(p),
+          cy = cz - 16 - t * 22
         g.fillStyle = '#062337'
         g.fillRect(cx - 21, cy - 10, 42, 20)
         g.fillStyle = '#ffebbe'
@@ -652,8 +647,18 @@ export function mountAtlas(
       }
       render()
     }
-    if (!canvas.inert && !flight && !fingers.size && !wheelTimer && !frame && zoom > 0 && width && height) {
-      pan?.(atlasWindow(extent, x, z, Math.max(width, height) / zoom, fitted))
+    if (
+      !canvas.inert &&
+      !flight &&
+      !fingers.size &&
+      !wheelTimer &&
+      !frame &&
+      zoom > 0 &&
+      width &&
+      height
+    ) {
+      const { dx, dz } = camera()
+      pan?.(atlasWindow(extent, x, z, 2 * Math.max(dx, dz), fitted))
     }
     schedule()
     paint()
@@ -670,8 +675,7 @@ export function mountAtlas(
     wheelTimer = 0
     if (fingers.size || flight || !zoom) return
     const target = settleCamera(extent, width, height, { x, z, zoom })
-    if (target.x !== x || target.z !== z || target.zoom !== zoom)
-      travel(target, target.zoom, 250)
+    if (target.x !== x || target.z !== z || target.zoom !== zoom) travel(target, target.zoom, 250)
     fitted = target.zoom === fit().zoom
     render()
   }
@@ -702,11 +706,12 @@ export function mountAtlas(
   function magnify(f: number, a = width / 2, b = height / 2) {
     fitted = false
     flight = undefined
-    const pin = world(a, b)
+    const pin = camera().world(a, b)
     const overview = fit()
     zoom = elasticZoom(zoom * f, overview.zoom, reduced)
     x = pin.x - (a - width / 2) / zoom
-    z = pin.z - (b - height / 2) / zoom
+    const next = camera()
+    z += (next.project(pin.x, pin.z).z - b) / (zoom * next.pitch)
     // An off-center pinch can otherwise carry every origin outside the screen until release.
     if (zoom <= overview.zoom) {
       const slack = reduced ? 0 : 0.1 / zoom
@@ -729,12 +734,15 @@ export function mountAtlas(
     return Math.hypot(a!.x - b!.x, a!.z - b!.z)
   }
   const pointer = (e: PointerEvent) => ({ x: e.offsetX, z: e.offsetY })
+  let pressed: number | undefined
   canvas.onpointerdown = (e) => {
     flight = undefined
     window.clearTimeout(wheelTimer)
     wheelTimer = 0
     canvas.setPointerCapture(e.pointerId)
     start = pointer(e)
+    const target = view.world(start.x, start.z)
+    pressed = cell(Math.floor(target.x), Math.floor(target.z))
     fingers.set(e.pointerId, start)
     dragged = fingers.size > 1
   }
@@ -742,7 +750,7 @@ export function mountAtlas(
     const prev = fingers.get(e.pointerId),
       p = pointer(e)
     if (!prev) {
-      const pos = world(p.x, p.z)
+      const pos = view.world(p.x, p.z)
       hover = { x: Math.floor(pos.x), z: Math.floor(pos.z) }
       if (zoom >= 9) render()
       return
@@ -753,9 +761,10 @@ export function mountAtlas(
       const [a, b] = [...fingers.values()]
       const d = distance()
       if (before && d) {
-        const aMid = (a!.x + b!.x) / 2, bMid = (a!.z + b!.z) / 2
+        const aMid = (a!.x + b!.x) / 2,
+          bMid = (a!.z + b!.z) / 2
         x -= (p.x - prev.x) / (2 * zoom)
-        z -= (p.z - prev.z) / (2 * zoom)
+        z -= (p.z - prev.z - view.skew * (p.x - prev.x)) / (2 * zoom * view.pitch)
         magnify(d / before, aMid, bMid)
       }
       return
@@ -769,10 +778,10 @@ export function mountAtlas(
     const move = (v: number, limit: number, d: number) => {
       const delta = d / zoom
       if ((v - limit) * delta < 0) return v + delta
-      return v + delta / (1 + Math.abs(v - limit) * zoom / 48)
+      return v + delta / (1 + (Math.abs(v - limit) * zoom) / 48)
     }
     x = move(x, edge.x, prev.x - p.x)
-    z = move(z, edge.z, prev.z - p.z)
+    z = move(z, edge.z, (prev.z - p.z - view.skew * (prev.x - p.x)) / view.pitch)
     render()
   }
   canvas.onpointercancel = (e) => {
@@ -790,8 +799,9 @@ export function mountAtlas(
     if (dragged) return settle()
     if (zoom < fit().zoom) return settle()
     const p = pointer(e),
-      q = world(p.x, p.z)
+      q = view.world(p.x, p.z)
     const hit = cell(Math.floor(q.x), Math.floor(q.z))
+    if (view.tilt && hit !== pressed) return
     if (hit !== undefined && waiting.has(hit)) {
       pick(hit, false, p, false)
       return
@@ -802,7 +812,7 @@ export function mountAtlas(
             (c) => Math.hypot(screenX(c.x + 0.5) - p.x, screenZ(c.z + 0.5) - p.z) < 15,
           )
         : undefined
-    const id = marker ? worldId(marker.x, marker.z) : cell(Math.floor(q.x), Math.floor(q.z))
+    const id = marker ? worldId(marker.x, marker.z) : hit
     if (id !== undefined && !inside(data.bounds, worldPoint(id))) {
       const p = worldPoint(id)
       travel({ x: p.x + 0.5, z: p.z + 0.5 }, Math.max(zoom, 16))
@@ -837,14 +847,20 @@ export function mountAtlas(
     }),
   )
   return {
+    style(next: AtlasStyle) {
+      if (!supportsStyles || next === mode) return
+      mode = next
+      hover = undefined
+      for (const sector of data.sectors.values()) sector.preview = undefined
+      render()
+    },
     residents(rows: Walker[]) {
       people = rows
       canvas.dataset.residents = String(rows.length)
       render()
     },
     weather(client: GenesisClient, snapshot: GenesisSnapshot) {
-      if (forecast?.client !== client || !snapshot.capabilities?.climate) {
-        channels.clear()
+      if (terrain.reset(snapshot.capabilities?.climate ? client : undefined, snapshot.protocol)) {
         area = ''
         request++
         window.clearTimeout(timer)
@@ -933,12 +949,15 @@ export function mountAtlas(
       path = route
       data.frontier =
         enabled && data.mobile
-          ? loadedChoices(data.bounds, surveyChoices(
-              data.known,
-              data.base,
-              ids.filter((id) => !data.tiles.has(id)),
-              data.cap,
-            ))
+          ? loadedChoices(
+              data.bounds,
+              surveyChoices(
+                data.known,
+                data.base,
+                ids.filter((id) => !data.tiles.has(id)),
+                data.cap,
+              ),
+            )
           : data.base
       selection = ids
       render()
@@ -970,6 +989,7 @@ export function mountAtlas(
       window.clearTimeout(labelTimer)
       request++
       window.clearTimeout(timer)
+      terrain.reset()
       stopScene()
       observer.disconnect()
       cancelAnimationFrame(frame)

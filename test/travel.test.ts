@@ -4,12 +4,14 @@ import assert from 'node:assert/strict'
 import { worldId, type GenesisClient, type GenesisSnapshot } from '@myaiworld/vara/game'
 import {
   prepareTravel,
+  surveyDraft,
   preparePurchase,
   discoveries,
   naturalSurface,
   orderHistory,
   purchaseSummary,
   releaseAt,
+  surveyExpired,
   surveyPhase,
 } from '../src/features/genesis/travel.js'
 import { readOrder } from '../src/features/genesis/TravelLog.js'
@@ -22,6 +24,30 @@ test('a second world cannot reuse a cached river or its outlet at the same plot 
   assert.equal((await naturalSurface(old, 'first', river)).ports, 8)
   assert.equal((await naturalSurface(client(2), 'second', river)).ports, 2)
   await assert.rejects(naturalSurface(old, 'third', { ...river, elevation: 1 }), /MISSING_SURFACE/)
+})
+
+test('recheck an exploration draft without changing the selection or requesting a quote', () => {
+  const ids = Array.from({ length: 20 }, (_, i) => 21 - i)
+  const s = {
+    plots: [0, 1].map((id) => ({ id, x: id - 524288, z: -524288, mask: 2 })),
+    revealed: 2,
+    cap: 400_000_000,
+    surveyAvailable: 20,
+    capabilities: { explore: true },
+    position: { id: 0 },
+    pending: [],
+    block: 4,
+    deadline: 0,
+  } as unknown as GenesisSnapshot
+  assert.equal(surveyDraft(s, ids, [1]), 'ready')
+  assert.equal(surveyDraft({ ...s, surveyAvailable: 19 }, ids, []), 'adjust')
+  assert.equal(surveyDraft(s, [1], []), 'adjust')
+  assert.equal(surveyDraft(s, [3], []), 'adjust')
+  assert.equal(surveyDraft({ ...s, deadline: 4 }, ids, []), 'closed')
+  assert.equal(surveyDraft({ ...s, pending: [2] }, ids, []), 'closed')
+  const viewport = { minX: -524288, maxX: -524260, minZ: -524288, maxZ: -524280 }
+  assert.equal(surveyDraft({ ...s, viewport }, ids, [42]), 'outside')
+  assert.deepEqual(ids, Array.from({ length: 20 }, (_, i) => 21 - i))
 })
 
 test('only revealed surfaces feed the quote and walking never changes the origin', async () => {
@@ -195,15 +221,21 @@ test('buy uses the recorded position and every selected cell, including a free z
   await assert.rejects(preparePurchase(client, shorter as GenesisSnapshot, targets), /TOO_FAR/)
 })
 
-test('SDK uses finalized round heights and the permanent discoverer, never a wallet alias', () => {
-  const phase = (block: number) =>
-    surveyPhase({ capabilities: { roundStatus: true }, deadline: 275, window: 8, block }, 'zh-Hans')
+test('survey timing follows the round, including the final grace block', () => {
+  const surveyTiming = { firstSample: 276, lastSample: 281, revealBlock: 282, expiryBlock: 285 }
+  const frame = { capabilities: { roundStatus: true }, deadline: 275, surveyTiming } as const
+  const phase = (block: number) => surveyPhase({ ...frame, block }, 'zh-Hans')
   assert.match(phase(274), /登记成功/)
-  assert.equal(phase(275), '跨块取样')
-  assert.equal(phase(276), '跨块取样')
-  assert.equal(phase(277), '等待信标证明')
-  assert.equal(phase(282), '等待信标证明')
-  assert.equal(phase(283), '本轮已超时')
+  for (const h of [275, 276, 279, 281]) assert.equal(phase(h), '跨块取样')
+  for (const h of [282, 284]) assert.equal(phase(h), '等待自动结算')
+  assert.equal(phase(285), '本轮已超时')
+  assert.equal(surveyExpired({ ...frame, block: 284 }), false)
+  assert.equal(surveyExpired({ ...frame, block: 285 }), true)
+  assert.equal(surveyExpired({ ...frame, block: 300, surveyTiming: null }), false)
+  assert.equal(surveyExpired({ ...frame, block: 300, deadline: 0 }), false)
+})
+
+test('discoveries use the permanent discoverer, never a wallet alias', () => {
   const s = {
     person: { serial: 25 },
     owner: 'new',

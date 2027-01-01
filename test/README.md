@@ -1,5 +1,7 @@
 # Browser client tests
 
+Use the [exploration recovery fixture](ui.html?demo&recovery=fail#atlas) to pick a frontier plot and request a quote. The first refresh fails. Retry the read, then request a new quote. The body data-survey attribute counts quotes, refreshes and simulated submissions in order. Expect 1/1/0, 1/2/0 and 2/2/0. Use recovery=ready for one successful refresh, quota for a reduction to four plots, route for a route error, session for expiry and sign for a simulated signature cancellation. Use recovery=switch with or without slow to change residents during a request. Run the atlasData and travel tests for coalescing, stale reads and target validity.
+
 Open [the partial resident map](ui.html?partial#atlas) on Vite. It starts at (-1, 82) with 30 of 141 revealed plots loaded and nine origins. Zoom out rapidly off center after reload. Without another snapshot the view should spring back to nine separated markers. At 1421×791 the 512 m scale settles near 80.46 CSS pixels. Repeat with the zoom button and a narrow viewport.
 
 Run `node --import tsx --test test/atlasData.test.ts` for cross-sector outlines, holes, corridors, unread edges and origin ring clearance. On [the survey map](ui.html?survey#atlas), switch from waiting to partial and complete disclosure. Check the outline follows newly visible plots, ownership symbols remain visible and the exploration controls move to the next shared edges. The fixture uses the SDK address codec and simulated coverage. On the direct preview select origin 05 at 320×568 and 390×844 and check the upper-right plot, preview and toolbar independently.
@@ -10,7 +12,7 @@ Run `node --import tsx --test test/atlasData.test.ts` for cross-sector outlines,
 
 [Direct tests](direct.test.ts) render synthetic SS58 and Hex wallet aliases and check that the same bytes in a proof field stay unchanged.
 
-The [browser suite](ui.html) runs the transfer walkthrough in all five locales and checks the inline keyboard cue and forced-color focus.
+The [browser suite](ui.html) runs the transfer walkthrough in all five locales and checks the inline keyboard cue, focused and busy button decorations and forced-color focus. Keep the selection fixture’s revealed count explicit and derive the shared birthplace ID with worldId from its displayed coordinates.
 
 ## Resident wallet
 
@@ -113,7 +115,7 @@ Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repe
 
 Run `node test/verify-dev.mjs` on the shared DEV to check terrain 7 and the first available river outlet. Climate tests distinguish the river bed from the downstream level.
 
-Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, waiting for the beacon proof, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
+Open [the survey fixture](ui.html?survey#atlas) on Vite. Select waiting, sampling, waiting for automatic settlement, offline, timeout, another resident, partial and complete disclosure in the top left. Click a star for coordinates and the count to locate the batch. Verify no stale stars after switching residents. The fixture simulates snapshots without signing. Run `node --import tsx --test test/atlasData.test.ts test/travel.test.ts` for visibility, framing and phase boundaries.
 
 ## Atlas actor
 
@@ -145,11 +147,11 @@ Run `node --import tsx --test test/fees.test.ts test/travel.test.ts` for exact f
 
 Run npm run check with the locked dependencies. Travel tests vary SDK capabilities independently of deployment, including unavailable actions and changed base fares. Build the direct client with npm run build:static.
 
-Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 42, revision 8, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 7 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
+Run `node test/verify-dev.mjs` to check the direct Vite export condition and read a finalized game snapshot on loopback before starting the preview. The check compares ABI 43, revision 9, one to nine centers, per-origin populations, the active 400 million cell cap, deadline-based plots, Grid 2, terrain 7 and the genesis/registry pair with the direct SDK and reports its RPC. No address file is required.
 
 ## Movement and terrain
 
-[Parcel tests](parcel.test.ts) replay the four surveyed corner heights at (86,85) to check blocked entry, sprint, sliding near a shared edge and prepared land. In a direct DEV build, open #/vara/land/86/85/walk. Move against the boulder and away, tap the slope and switch views. Collapse the top left card and check that the status and plot ID each stay on one line, with room for the chevron and zoom controls. Repeat at 320 and 798 CSS pixels in all five locales, then expand to check the measurements.
+[Parcel tests](parcel.test.ts) replay corner heights at (-3,-86) and (86,85) and check near and distant scree against the indexed ground, including the 12 cm height limit. In a direct DEV build, open #/vara/land/-3/-86/walk. Run east and back, tap the slope, switch views and select ore and trees. Check Tab and Enter on the mode switch, including the focus tint without a text underline. Collapse the top left card and check that the status and plot ID each stay on one line, with room for the chevron and zoom controls. Repeat at 320 and 798 CSS pixels in all five locales, then expand to check the measurements.
 
 Run npm run dev and open [the surveyed sample](roam.html?survey) for a northbound river, slopes and a snowy ridge. The original link below keeps the legacy surface. Select the river, walk across its bank, switch survey mode, freeze and thaw, then repeat with reduced motion. Neither fixture signs or reads a wallet. [Climate tests](climate.test.ts) exercise the independent finalized read, cancellation, cache scope and upstream ring. [Parcel tests](parcel.test.ts) cover the shared edge, elevated ray hits, depth, ice and disposal of the water mesh.
 
@@ -162,3 +164,9 @@ Use [the quota fixture](ui.html?panel&quota#atlas) to select two purchasable plo
 The browser suite checks the selection count, full indicator, replacement hint, excess count and quote state in five languages. In [the two-plot fixture](ui.html?panel&small&demo#atlas), select two adjacent plus signs and try a third. Repeat with the center plot and the two plots at the bottom right. Check that the third click leaves the selection and price intact, keeps statistics closed and shows one hint. Deselect a plot, choose another and open the quote. Check the information button separately. In [the full round](ui.html?panel&empty#atlas), click a plus sign to check the zero-allowance message without an order.
 
 [Travel tests](travel.test.ts) cover twelve-target exact search, larger orders in selection order, and rejection when a route or order exceeds the current limit.
+
+## Atlas styles
+
+Check the map style picker beside the legend and below it on narrow screens. With and without a plot preview, verify the arrow stays inset, all four names fit without changing width, and the 44 px native select covers the label. Focus from the keyboard and check the visible tint, a transparent caret and the forced-colors outline. In English, type d for Diorama, tab away and reload. Repeat with touch emulation and check the selected name.
+
+Run `node --import tsx --test test/atlasStyle.test.ts` for signed sector seams, projected picks, unavailable storage, concurrency, cache reuse and late responses. On [the mixed-title fixture](ui.html?locale=zh-Hans#atlas), a compatible mapArt.js enables the style selector. Check all four choices, reload, add a stop, quote a trip and change styles without signing. Check both portrait and short landscape, the preview, the frontier and two-finger zoom. With the original package the selector stays hidden. Keep candidate installations isolated.

@@ -154,7 +154,7 @@
   background: transparent;
 }
 .wild .plot-title:enabled:hover span {
-  text-decoration: underline;
+  color: var(--ui-mint);
 }
 .plot-title span {
   font:

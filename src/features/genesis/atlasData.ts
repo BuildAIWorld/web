@@ -269,6 +269,53 @@ export function atlasWindow(area: Extent, x: number, z: number, span: number, fi
 
 type WindowRequest = ReturnType<typeof windowAt> | undefined
 
+// A recovery must wait for a read started after the quote failed. A pan can
+// supersede that read, in which case the next window completes the recovery.
+export function atlasPoll(read: () => Promise<'updated' | 'failed' | 'stale'>) {
+  let running = false
+  let again = false
+  let stopped = false
+  let waiting: ((updated: boolean) => void) | undefined
+  let recovery: Promise<boolean> | undefined
+
+  async function poll() {
+    if (stopped) return
+    if (running) {
+      again = true
+      return
+    }
+    running = true
+    do {
+      again = false
+      const complete = waiting
+      const result = await read().catch(() => 'failed')
+      if (complete && !stopped && result !== 'stale') {
+        waiting = undefined
+        recovery = undefined
+        complete(result === 'updated')
+      }
+    } while (again && !stopped)
+    running = false
+  }
+  return {
+    poll,
+    refresh() {
+      if (stopped) return Promise.resolve(false)
+      if (!recovery) {
+        recovery = new Promise<boolean>((resolve) => {
+          waiting = resolve
+        })
+        void poll()
+      }
+      return recovery
+    },
+    stop() {
+      stopped = true
+      waiting?.(false)
+    },
+  }
+}
+
 // A distant jump can show a small, fully verified frame before its surroundings.
 // Never combine two snapshots, even when both arrived during the same gesture.
 export async function loadAtlasWindow(

@@ -391,57 +391,56 @@ test('surveyed walking, camera samples, current and rays stay aligned across a h
   }
 })
 
-test('steep plot 86,85 keeps entry, sprint and shared-edge movement outside rendered slabs', async () => {
-  const { freeStart, rockTop, slidePastRocks } = await import('../src/engine/rockContact.js')
-  const site: Site = {
-    id: 549845467222,
-    x: 86,
-    z: 85,
-    elevation: 4,
-    wood: 7,
-    ore: 2,
-    initial: [7, 2],
-    prepared: false,
+test('surveyed slopes retain the walkable ground and markers without decorative walls', async () => {
+  const { surveyedGround, tileFor } = await import('../src/engine/survey.js')
+  const { Geometry } = await import('../src/engine/geometry.js')
+  for (const [x, z, terrain, cornersDm] of [
+    [-3, -86, 4, [1698, 1786, 1706, 1800]],
+    [86, 85, 4, [2160, 2041, 2156, 2039]],
+    [0, 0, 3, [1000, 1020, 1000, 1020]],
+    [8, -5, 1, [980, 982, 978, 980]],
+  ] as const) {
+    const site = { ...plot, x, z, elevation: terrain }
+    const survey = {
+      halo: [],
+      plots: [
+        {
+          x,
+          z,
+          terrain,
+          prepared: false,
+          cornersDm: [...cornersDm],
+          ports: 0,
+          flow: { kind: 0, levelDm: null, outlet: null },
+        },
+      ],
+    }
+    const home = { ...surroundings([site], site).parcels[0]!, survey }
+    const tile = tileFor(home)!
+    for (const dx of [0, 16, 32]) {
+      const g = new Geometry()
+      surveyedGround(g, tile, { ...home, dx }, [home])
+      const expected = new Geometry()
+      tile.details(expected, dx > 16)
+      if (terrain !== 1 || dx <= 16) assert(expected.indices.length > 0)
+      assert.equal(g.indices.length, tile.indices.length + expected.indices.length)
+      assert.deepEqual(g.indices.slice(0, tile.indices.length), tile.indices)
+      const start = tile.ground.length * 3
+      assert.deepEqual(
+        g.positions.slice(0, start),
+        tile.ground.flatMap(({ position: [a, b, c] }) => [a + dx, b, c]),
+      )
+      if (terrain === 1) continue
+      for (let i = start; i < g.positions.length; i += 3) {
+        const ground = tile.sample(g.positions[i]! - dx, g.positions[i + 2]!)
+        const rise = g.positions[i + 1]! - ground.height
+        assert(rise >= -1e-7 && rise <= 0.12)
+      }
+    }
+    const view = new Geometry()
+    surveyedGround(view, tile, home, [home], true)
+    const cover = new Geometry()
+    tile.details(cover)
+    assert(view.indices.length > tile.indices.length + cover.indices.length)
   }
-  const survey = {
-    halo: [],
-    plots: [
-      {
-        x: 86,
-        z: 85,
-        terrain: 4,
-        prepared: false,
-        cornersDm: [2160, 2041, 2156, 2039],
-        ports: 0,
-        flow: { kind: 0, levelDm: null, outlet: null },
-      },
-    ],
-  }
-  const home = { ...surroundings([site], site).parcels[0]!, survey }
-  const view = [home]
-  const nodes = deposits(site)
-  assert(rockTop(view, undefined, 0, 0) > 209.9 + 0.9)
-  const start = freeStart(view, undefined, nodes)
-  assert(start && Math.hypot(start.x, start.z) < 3)
-  assert.equal(rockTop(view, undefined, start.x, start.z, 0.75), -Infinity)
-  assert(nodes.every((n) => Math.hypot(n.x - start.x, n.z - start.z) > 0.58))
-  let from = start
-  for (let i = 0; i < 20; i++) {
-    const to = { x: from.x - 0.18, z: from.z - 0.08 }
-    slidePastRocks(view, undefined, from, to)
-    assert.equal(rockTop(view, undefined, to.x, to.z), -Infinity)
-    from = to
-  }
-  assert(from.x > 0 && from.x < start.x)
-  // Approach from the west. The same slab must stop us before the origin shifts.
-  const east = [{ ...home, dx: 16 }]
-  const next = { x: 8.02, z: 1 }
-  const previous = { x: 7.85, z: 0.95 }
-  assert.equal(rockTop(east, undefined, 8, 1), rockTop(view, undefined, -8, 1))
-  slidePastRocks(east, undefined, previous, next)
-  assert.deepEqual(next, { x: previous.x, z: 1 })
-  assert.equal(boundary(east, previous, next), undefined)
-  const clear = [{ ...home, prepared: true }]
-  assert.equal(freeStart(clear, undefined, nodes), undefined)
-  assert.equal(rockTop(clear, undefined, 0, 0), -Infinity)
 })

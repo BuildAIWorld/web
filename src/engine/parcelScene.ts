@@ -1,6 +1,5 @@
 import { bindScenery, footOffsets, terrainHit, type SceneClock } from './scenery'
 import { attachCurrent, immersionAt, surveyedGround, tileFor, walkSurface } from './survey'
-import { freeStart, resourceRadius, rockTop, slidePastRocks } from './rockContact'
 import { neighbors } from './neighbors'
 import type { NeighborFigure } from '../app/sceneParcel'
 import { replacement } from '../app/sceneResources.js'
@@ -182,7 +181,6 @@ export function mountParcel(
     const next = near.find((p) => !p.dx && !p.dz)!
     tileFor(next, land)
     const moved = next.id !== home.id
-    const entering = !signature || (moved && pending?.id !== next.id)
     if (moved) {
       const crossing = pending?.id === next.id
       if (crossing && pending) {
@@ -215,13 +213,6 @@ export function mountParcel(
     oreParts.length = 0
     treeParts.length = 0
     const active = reconcile(slots, home, removed, focus)
-    if (entering) {
-      const start = freeStart(near, land, active)
-      if (start) {
-        groundY = walkSurface(home, land).sample(start.x, start.z).height
-        pos.set(start.x, groundY, start.z)
-      }
-    }
     if (focus && !active.includes(focus)) select()
     for (const node of active) {
       const part = new Geometry()
@@ -324,16 +315,13 @@ export function mountParcel(
       const a = next.x - n.x,
         b = next.z - n.z,
         d = Math.hypot(a, b)
-      const min = resourceRadius(n)
+      const min = n.kind === 'wood' ? 0.43 : 0.58
       if (d >= min || !d) continue
       next.x = n.x + (a * min) / d
       next.z = n.z + (b * min) / d
       if (destination && Math.hypot(next.x - prevX, next.z - prevZ) < 0.004) destination = undefined
     }
-    // Clamp unknown edges first so the final edge slide cannot enter a rock.
-    const edge = boundary(parcels, pos, next)
-    slidePastRocks(parcels, land, pos, next)
-    const crossing = edge && boundary(parcels, pos, next)
+    const crossing = boundary(parcels, pos, next)
     if (crossing && !stream.ready(crossing)) return
     pos.x = next.x
     pos.z = next.z
@@ -462,7 +450,7 @@ export function mountParcel(
     )
     if (follow || home.survey) {
       // Raise the eye only when the terrain intersects the current sight line.
-      const samples = follow && home.survey ? Math.max(10, Math.ceil(radius / 0.22)) : 10
+      const samples = 10
       for (let i = 2; i <= samples; i++) {
         const f = i / samples
         const x = target.x + (camera.position.x - target.x) * f
@@ -471,8 +459,7 @@ export function mountParcel(
           (q) => Math.abs(x - q.dx) <= SIDE / 2 && Math.abs(z - q.dz) <= SIDE / 2,
         )
         if (!p || (!p.survey && (p.elevation < 3 || p.prepared))) continue
-        const surfaceY = walkSurface(p, land).sample(x - p.dx, z - p.dz).height
-        const ground = follow ? Math.max(surfaceY, rockTop(parcels, land, x, z, 0.13)) : surfaceY
+        const ground = walkSurface(p, land).sample(x - p.dx, z - p.dz).height
         camera.position.y = Math.max(camera.position.y, target.y + (ground + 0.32 - target.y) / f)
       }
     }

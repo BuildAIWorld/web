@@ -1,3 +1,4 @@
+import assets from '@myaiworld/assets/package.json' with { type: 'json' }
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector2, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
@@ -89,7 +90,9 @@ export function surveyedGround(
   }
   g.indices.push(...tile.indices)
   g.data.normals = normals
-  tile.details(g, Math.max(Math.abs(p.dx), Math.abs(p.dz)) > SIDE)
+  // A rollback to 1.2.0 would bring back large slabs in the slope cover batch.
+  const legacySlabs = assets.version === '1.2.0' && (p.elevation === 3 || p.elevation === 4)
+  if (!legacySlabs) tile.details(g, Math.max(Math.abs(p.dx), Math.abs(p.dz)) > SIDE)
   if (survey) {
     // Follow the existing joined-title boundary, including on slopes and water.
     const y = (x: number, z: number) => {

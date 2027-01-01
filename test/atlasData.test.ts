@@ -6,6 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   atlasFit,
+  atlasPoll,
   atlasWindow,
   elasticZoom,
   exploredExtent,
@@ -21,6 +22,43 @@ import {
   sample,
   removeVisit,
 } from '../src/features/genesis/atlasData.js'
+
+test('survey recovery waits for a new complete window and coalesces refreshes', async () => {
+  const reads: ((result: 'updated' | 'stale') => void)[] = []
+  const queue = atlasPoll(() => new Promise((resolve) => reads.push(resolve)))
+  const running = queue.poll()
+  const refresh = queue.refresh()
+  assert.equal(queue.refresh(), refresh)
+  void queue.poll()
+  assert.equal(reads.length, 1)
+  reads[0]!('updated')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(reads.length, 2)
+  void queue.poll()
+  reads[1]!('stale')
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(reads.length, 3)
+  reads[2]!('updated')
+  assert.equal(await refresh, true)
+  await running
+  queue.stop()
+})
+
+test('failed reads allow a manual retry and an old session cannot publish recovery', async () => {
+  let count = 0
+  const queue = atlasPoll(async () => {
+    if (++count === 1) throw Error('RPC')
+    return 'updated'
+  })
+  assert.equal(await queue.refresh(), false)
+  assert.equal(count, 1)
+  assert.equal(await queue.refresh(), true)
+  const late = queue.refresh()
+  queue.stop()
+  assert.equal(await late, false)
+  assert.equal(await queue.refresh(), false)
+  assert.equal(count, 3)
+})
 
 function outline(points: { x: number; z: number }[], bounds: GenesisSnapshot['viewport']) {
   const loaded = new Map(points.map((p) => [cell(p.x, p.z)!, p]))

@@ -6,11 +6,11 @@ import type { Locale } from '../../i18n'
 import { surveyPhase } from './travel'
 
 const words = {
-  en: ['Current', 'Closes', 'Second sample', 'Awaiting sync', 'Locate pending plots', 'plots'],
-  'zh-Hans': ['当前', '封单', '二次取样', '待同步', '定位全部等待地块', '格'],
-  'zh-Hant': ['目前', '封單', '二次取樣', '待同步', '定位全部等待地塊', '格'],
-  ja: ['現在', '締切', '第2サンプル', '同期待ち', '登録済み区画を表示', '区画'],
-  ko: ['현재', '마감', '2차 표본', '동기화 대기', '대기 중인 토지 보기', '칸'],
+  en: ['Current', 'Closes', 'Sampling', 'Reveal from', 'Expiry', 'Awaiting sync', 'Locate pending plots', 'plots'],
+  'zh-Hans': ['当前', '封单', '取样', '最早揭晓', '到期', '待同步', '定位全部等待地块', '格'],
+  'zh-Hant': ['目前', '封單', '取樣', '最早揭曉', '到期', '待同步', '定位全部等待地塊', '格'],
+  ja: ['現在', '締切', '採取', '公開開始', '期限', '同期待ち', '登録済み区画を表示', '区画'],
+  ko: ['현재', '마감', '표본', '공개 시작', '만료', '동기화 대기', '대기 중인 토지 보기', '칸'],
 } as const
 
 export function SurveyStatus({
@@ -31,7 +31,8 @@ export function SurveyStatus({
   locate: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [current, close, end, sync, label, unit] = words[locale]
+  const [current, close, samples, reveal, expiry, sync, label, unit] = words[locale]
+  const timing = s.capabilities?.roundStatus && s.deadline ? s.surveyTiming : null
   const point = selected === undefined ? undefined : worldPoint(selected)
   const paused = expired || offline
   useEffect(() => {
@@ -86,10 +87,14 @@ export function SurveyStatus({
             {close} #{s.deadline}
           </span>
         )}
-        {s.capabilities?.roundStatus && !!s.deadline && (
-          <span>
-            {end} #{s.deadline + 2}
-          </span>
+        {timing && (
+          <>
+            {s.block < timing.revealBlock && (
+              <span>{samples} #{timing.firstSample}–{timing.lastSample}</span>
+            )}
+            <span>{reveal} #{timing.revealBlock}</span>
+            <span>{expiry} #{timing.expiryBlock}</span>
+          </>
         )}
       </div>
     </div>

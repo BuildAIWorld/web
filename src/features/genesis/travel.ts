@@ -77,16 +77,21 @@ export function purchaseSummary(locale: Language, receipt: Receipt) {
   return parts.join(' · ')
 }
 
-export function surveyPhase(
-  s: Pick<GenesisSnapshot, 'block' | 'deadline' | 'window'> & {
-    capabilities: Pick<GenesisSnapshot['capabilities'], 'roundStatus'>
-  },
-  locale: Language,
-) {
+type SurveyClock = Pick<GenesisSnapshot, 'block' | 'deadline' | 'surveyTiming'> & {
+  capabilities: Pick<GenesisSnapshot['capabilities'], 'roundStatus'>
+}
+
+export function surveyExpired(s: SurveyClock) {
+  return !!s.capabilities?.roundStatus && !!s.deadline && !!s.surveyTiming &&
+    s.block >= s.surveyTiming.expiryBlock
+}
+
+export function surveyPhase(s: SurveyClock, locale: Language) {
   const l = genesisCopy[locale]
   if (!s.capabilities?.roundStatus || !s.deadline || s.block < s.deadline) return l.queued
-  if (s.block >= s.deadline + s.window) return l.roundExpired
-  return s.block < s.deadline + 2 ? purchaseCopy(locale).sampling : l.settling
+  if (!s.surveyTiming) return l.queued
+  if (surveyExpired(s)) return l.roundExpired
+  return s.block < s.surveyTiming.revealBlock ? purchaseCopy(locale).sampling : l.settling
 }
 
 export function discoveries(s: Pick<GenesisSnapshot, 'plots' | 'last' | 'person'>) {
@@ -141,6 +146,29 @@ async function fareMap(client: GenesisClient, s: GenesisSnapshot) {
 }
 export function surveyAllowance(s: GenesisSnapshot) {
   return Math.max(0, Math.min(s.surveyAvailable, s.cap - revealed(s)))
+}
+
+function surveyFrontier(s: GenesisSnapshot, targets: number[]) {
+  const known = new Set(s.plots.map((p) => p.id))
+  const frontier = new Set(openFrontier(s.plots).map((p) => worldId(p.x, p.z)))
+  return loadedChoices(coverage(s), surveyChoices(known, frontier, targets, s.cap))
+}
+
+// Recheck the draft against public data only. A new quote still needs a click.
+export function surveyDraft(s: GenesisSnapshot, ids: number[], via: number[]) {
+  const bounds = coverage(s)
+  if (
+    [...ids, ...via, ...(s.position ? [s.position.id] : [])].some(
+      (id) => !inside(bounds, worldPoint(id)),
+    )
+  )
+    return 'outside'
+  if (!s.capabilities?.explore || s.pending.length || (s.deadline && s.block >= s.deadline))
+    return 'closed'
+  if (ids.length > surveyAllowance(s)) return 'adjust'
+  const choices = surveyFrontier(s, ids)
+  if (ids.some((id) => !choices.has(id))) return 'adjust'
+  return 'ready'
 }
 
 // Only transfer public map data. The client, wallet and final quote stay on this thread.
@@ -199,9 +227,7 @@ export async function prepareTravel(
     )
   )
     throw Error('OUTSIDE_VIEWPORT')
-  const known = new Set(s.plots.map((p) => p.id))
-  const frontier = new Set(openFrontier(s.plots).map((p) => worldId(p.x, p.z)))
-  const choices = loadedChoices(bounds, surveyChoices(known, frontier, targets, s.cap))
+  const choices = surveyFrontier(s, targets)
   const map = await fareMap(client, s)
   const { path, fare, steps } = planRoute(
     map,

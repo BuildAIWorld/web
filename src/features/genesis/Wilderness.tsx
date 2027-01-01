@@ -2,7 +2,7 @@ import { progressLabel, type Operation } from './transaction'
 import { PendingAction } from '../../ui/feedback'
 import { MapToolbar, ActionBar } from '../../ui/layout'
 import { WorldStatus } from '../../ui/WorldStatus'
-import { CloseButton, IconButton } from '../../ui/controls'
+import { Button, CloseButton, IconButton } from '../../ui/controls'
 import { useNeighbors } from './neighbors'
 import { direct } from '../../app/direct'
 import { useClimate } from './useClimate'
@@ -14,6 +14,8 @@ import {
   arrivedOnly,
   prepareTravel,
   surveyAllowance,
+  surveyDraft,
+  surveyExpired,
   travelCopy,
   preparePurchase,
   purchaseSummary,
@@ -33,7 +35,7 @@ import { Birth, type Draft } from './Birth'
 import { birthCopy } from './birthCopy'
 import { UserRoundPlus } from 'lucide-react'
 import { LandVisit, visitCopy } from './LandVisit'
-import { genesisCopy, quoteNotice } from './copy'
+import { genesisCopy, quoteNotice, surveyRefresh } from './copy'
 import { feeAmount, feeSplit } from './fees'
 import { useOrderNotice, useQuoteScope } from './useGenesis'
 import { useState, useRef, useEffect, useMemo, useImperativeHandle, useLayoutEffect } from 'react'
@@ -62,6 +64,8 @@ import {
 } from '@myaiworld/vara/game'
 import { key, titleState } from '@myaiworld/game-core'
 import type { Game } from '../../app/useGame'
+import { AtlasStyleSelect } from './AtlasStyleSelect'
+import { preferredStyle } from './atlasStyle'
 import { mountAtlas, type Atlas } from './atlasMap'
 import { AtlasLegend, AtlasPreview } from './AtlasPreview'
 import { SurveyStatus } from './SurveyStatus'
@@ -159,12 +163,14 @@ function Board({
   s,
   history,
   pan,
+  refresh,
 }: Props & Live & { offline: boolean; initial: boolean }) {
   const l = genesisCopy[locale],
     t = messages[locale]
   const grid = plotLookup(client)
   const bounds = coverage(s)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const [atlasStyle, setAtlasStyle] = useState(preferredStyle)
   const controls = useRef<Atlas | undefined>(undefined)
   const camera = useRef<ReturnType<Atlas['camera']> | undefined>(undefined)
   const scale = useRef<HTMLOutputElement>(null)
@@ -216,7 +222,16 @@ function Board({
   const [buying, mode] = useState(false)
   const [quote, review] = useState<Quote & { action: Request; round: number; trip?: Trip }>()
   const [operation, wait] = useState<Operation>()
-  const busy = !!operation
+  const [recovery, setRecovery] = useState<{
+    ids: number[]
+    session: boolean
+    stage: 'reading' | 'failed' | 'updated'
+  }>()
+  const recovering = recovery?.ids === ids && !buying ? recovery : undefined
+  const refreshing = recovering?.stage === 'reading'
+  const busy = !!operation || refreshing
+  const update = surveyRefresh[locale]
+  const surveyScope = useRef(0)
   const quoteScope = useQuoteScope(client, s, offline)
   const selectionCard = useRef<HTMLDivElement>(null)
   const actions = useRef<HTMLDivElement>(null)
@@ -240,14 +255,14 @@ function Board({
   const incoming = !s.person && !!s.transfers.incoming.length
   const playing = stage === 'resident' && !locked
   const transferButton = (
-    <button className="wild-go" onClick={login}>
+    <Button variant="primary" className="wild-go" onClick={login}>
       <Wallet />
       {locked ? tc.outgoing : incoming ? tc.incoming : tc.receive}
-    </button>
+    </Button>
   )
   const map = useMemo(() => new Map(s.plots.map((p) => [p.id, p])), [s.plots])
 
-  const expired = !!s.person && !!s.deadline && s.block >= s.deadline + s.window
+  const expired = !!s.person && surveyExpired(s)
   const waiting = useMemo(() => pendingCells(s.pending, map), [s.pending, map])
   const [inspectedSurvey, inspectSurvey] = useState<number>()
   const state = (p: Plot) => titleState(p, s.block, s.owner)
@@ -299,6 +314,7 @@ function Board({
   }
   function choose(id: number, buy: boolean, origin?: Point) {
     if (busy || quote || (buy && !map.has(id))) return
+    setRecovery(undefined)
     if (playing && (buying !== buy || !ids.includes(id))) {
       const count = buying === buy ? ids.length : 0
       const full = buy
@@ -399,8 +415,11 @@ function Board({
     }
   }, [showAtlas])
   useEffect(() => {
+    controls.current?.style(atlasStyle)
+  }, [atlasStyle, showAtlas])
+  useEffect(() => {
     controls.current?.weather(client, s)
-  }, [s.at, client, visiting])
+  }, [s.at, client, visiting, showAtlas])
   useEffect(() => {
     controls.current?.refresh(s, playing)
   }, [s.plots, playing, s.person?.serial, s.owner, s.block, showAtlas])
@@ -411,7 +430,8 @@ function Board({
   useEffect(() => {
     inspectSurvey(undefined)
     review(undefined)
-    stops([])
+    // A reconnect can replace the reader while a survey draft is being restored.
+    if (!recovering && !(operation?.kind === 'explore' && operation.phase === 'quote')) stops([])
     if (locked || vacant) reset()
   }, [
     client,
@@ -430,6 +450,18 @@ function Board({
     s.limits.current.version,
     s.limits.next?.version,
   ])
+  useLayoutEffect(() => {
+    setRecovery(undefined)
+    stops([])
+    return () => {
+      surveyScope.current++
+    }
+  }, [s.owner, s.person?.serial, s.person?.controllerVersion, s.protocol?.world])
+  useEffect(() => {
+    // The regular finality poll can reconnect before the player clicks Retry.
+    if (!offline)
+      setRecovery((old) => (old?.stage === 'failed' ? { ...old, stage: 'updated' } : old))
+  }, [offline])
   useEffect(() => {
     review((old) => (old?.action === 'explore' ? undefined : old))
   }, [s.round, s.limits.round.version, s.limits.playersUsed, s.limits.entriesUsed, surveyLimit])
@@ -480,6 +512,22 @@ function Board({
     (total === undefined || ruleChange || !(buying ? s.capabilities?.buy : s.capabilities?.explore))
   const moveUnavailable = !s.capabilities?.travel || !s.protocol?.rules.travel
   const action = expired ? 'expire' : buying ? 'buy' : 'explore'
+  async function refreshSurvey(session: boolean) {
+    setBlocked(undefined)
+    setRecovery({ ids, session, stage: 'reading' })
+    const updated = await refresh?.().catch(() => false)
+    setRecovery((current) =>
+      current?.ids === ids ? { ...current, stage: updated ? 'updated' : 'failed' } : current,
+    )
+  }
+  function recoveryStatus() {
+    if (!recovering || refreshing || notice || s.pending.length || expired) return
+    if (offline || recovering.stage === 'failed') return 'failed'
+    if (recovering.session) return 'session'
+    if (unavailable) return 'closed'
+    return surveyDraft(s, ids, via)
+  }
+  const refreshStatus = recoveryStatus()
   async function transact(request: Request = quote?.action ?? action) {
     if (offline || busy || (request === 'move' && moveUnavailable)) return
     if (request === 'buy' && buyingPending) {
@@ -492,6 +540,8 @@ function Board({
     const resource = request === 'wood' || request === 'ore' ? request : undefined
     if (!enabled) return login()
     if (!s.person && request !== 'expire') return
+    const scope = surveyScope.current
+    setRecovery(undefined)
     wait({ kind: request, phase: quote ? 'sign' : 'quote' })
     say('')
     try {
@@ -547,19 +597,27 @@ function Board({
         )
       }
     } catch (error) {
-      if (error instanceof Error && error.message === 'RECEIPT_PENDING') {
+      if (request === 'explore' && !quote && scope !== surveyScope.current) return
+      const reason = error instanceof Error ? error.message : ''
+      if (reason === 'RECEIPT_PENDING') {
         review(undefined)
         pending(quote?.nonce, destination)
         openStats(true)
         return
       }
-      say(
-        error instanceof Error &&
-          ['UNREACHABLE', 'TOO_FAR', 'SPLIT_BATCH', 'INVALID_TARGETS', 'INVALID_ITINERARY'].includes(error.message)
-          ? travel.unreachable
-          : (quoteNotice(l, error) ?? l.failed),
-      )
       review(undefined)
+      const invalidRoute = [
+        'UNREACHABLE',
+        'TOO_FAR',
+        'SPLIT_BATCH',
+        'INVALID_TARGETS',
+        'INVALID_ITINERARY',
+      ].includes(reason)
+      if (request === 'explore' && !quote && !invalidRoute) {
+        await refreshSurvey(reason === 'SESSION')
+        return
+      }
+      say(invalidRoute ? travel.unreachable : (quoteNotice(l, error) ?? l.failed))
     } finally {
       wait(undefined)
     }
@@ -630,7 +688,7 @@ function Board({
       : !s.person && (
           <>
             {incoming && transferButton}
-            <button
+            <Button
               className="birth-launch"
               disabled={busy || !!quote || launchTile === undefined}
               onClick={() => {
@@ -640,7 +698,7 @@ function Board({
             >
               <UserRoundPlus size={17} />
               <span>{launchTile !== undefined ? b.here : g.unavailable}</span>
-            </button>
+            </Button>
           </>
         )
   const panel = draft ? (
@@ -739,6 +797,7 @@ function Board({
           />
         )}
         <AtlasLegend locale={locale} />
+        <AtlasStyleSelect locale={locale} value={atlasStyle} change={setAtlasStyle} />
       </div>
       {menu && (
         <OriginDialog
@@ -1147,6 +1206,7 @@ function Board({
                     }}
                   />
                 )}
+                {refreshStatus && <strong role="status">{update[refreshStatus]}</strong>}
                 {notice && !added && (
                   <PurchaseReceipt
                     moveEnd={moveEnd}
@@ -1321,7 +1381,15 @@ function Board({
                   )
                 )}
                 <div className="wild-actions" ref={actions}>
-                  {operation && operation.kind !== 'resume' ? (
+                  {refreshing ? (
+                    <PendingAction pending className="wild-go">
+                      <span role="status">{update.reading}</span>
+                    </PendingAction>
+                  ) : refreshStatus === 'failed' ? (
+                    <Button onClick={() => void refreshSurvey(!!recovering?.session)}>
+                      {update.retry}
+                    </Button>
+                  ) : operation && operation.kind !== 'resume' ? (
                     <PendingAction pending className="wild-go">
                       <span role="status">{progressLabel(locale, operation)}</span>
                     </PendingAction>

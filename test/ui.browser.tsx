@@ -188,7 +188,13 @@ async function verifyControls() {
       ),
     )
     const palette = getComputedStyle(get('.ui-panel'))
+    get('.ui-primary').focus()
     const action = getComputedStyle(get('.ui-primary'))
+    verify(action.textDecorationLine === 'none', tone + ' focused button without underline')
+    verify(
+      getComputedStyle(get('[aria-busy=true]')).textDecorationLine === 'none',
+      tone + ' busy button',
+    )
     verify(palette.backgroundImage !== 'none', tone + ' surface')
     verify(
       action.getPropertyValue('--tone-fill') === palette.getPropertyValue('--tone-fill'),
@@ -911,7 +917,7 @@ function verifyHud() {
 
 const resident = {
   serial: 1,
-  tile: 54625,
+  tile: worldId(-31, 85),
   height: 46718,
   time: 1797958710000,
   name: 'devil',
@@ -1014,7 +1020,7 @@ function previewArrival() {
   const plot = {
     x: -31,
     z: 85,
-    id: 54625,
+    id: resident.tile,
     elevation: 1,
     initial: [7, 2],
     wood: 7,
@@ -1252,6 +1258,7 @@ function verifySelectionLimits() {
   const snapshot = {
     limits: sampleLimits,
     plots: [],
+    revealed: 0,
     cap: 100,
     surveyLimit: 20,
     surveyAvailable: 4,
@@ -1282,6 +1289,13 @@ function verifySelectionLimits() {
 }
 
 function atlasFixture() {
+  const recovery = parameters.get('recovery')
+  let quotes = 0,
+    refreshes = 0,
+    submissions = 0
+  function report() {
+    document.body.dataset.survey = [quotes, refreshes, submissions].join('/')
+  }
   const locale = parameters.get('locale') as Locale
   const visit = parameters.has('visit')
   const small = parameters.has('small')
@@ -1412,6 +1426,15 @@ function atlasFixture() {
     ) => {
       if (parameters.has('slow')) await new Promise((resolve) => setTimeout(resolve, 900))
       const buy = mode === 'buy'
+      if (recovery && targets.length && !buy) {
+        quotes++
+        report()
+        if (quotes === 1 && recovery !== 'sign') {
+          if (recovery === 'route') throw Error('UNREACHABLE')
+          if (recovery === 'session') throw Error('SESSION')
+          throw Error('MISSING_SURFACE')
+        }
+      }
       const deposit = BigInt(targets.length) * (buy ? 1000000000000n : 10000000000n)
       const reserve = buy ? 3451490337200n : 0n
       return {
@@ -1426,6 +1449,11 @@ function atlasFixture() {
         deposit: formatVara(deposit),
         validBefore: 52760,
         submit: async (_wallet: unknown, progress: (phase: string) => void) => {
+          if (recovery) {
+            submissions++
+            report()
+            throw Error('SIGNATURE_CANCELLED')
+          }
           if (!parameters.has('demo')) throw Error('Signing disabled in the fixture')
           for (const phase of ['submitted', 'finalized']) {
             await new Promise((resolve) => setTimeout(resolve, 1500))
@@ -1493,16 +1521,21 @@ function atlasFixture() {
               ...s,
               block:
                 phase === 'expired'
-                  ? 50992
+                  ? 50997
                   : phase === 'sampling'
                     ? 50984
                     : phase === 'settling'
-                      ? 50986
+                      ? 50989
                       : phase === 'waiting'
                         ? 50983
-                        : 50987,
+                        : 50990,
               deadline: phase === 'revealed' ? 0 : 50984,
-              window: 8,
+              window: 4,
+              observation: 4,
+              grace: 8,
+              surveyTiming: phase === 'revealed' ? null : {
+                firstSample: 50985, lastSample: 50988, revealBlock: 50989, expiryBlock: 50997,
+              },
               pending: cells.slice(revealed.length).map((p) => p.id),
               revealed: s.revealed + revealed.length,
               plots: [
@@ -1528,6 +1561,13 @@ function atlasFixture() {
       world: {
         failed: phase === 'offline',
         live: {
+          refresh: async () => {
+            refreshes++
+            report()
+            await new Promise((resolve) => setTimeout(resolve, 650))
+            if (recovery === 'quota') reduce(true)
+            return recovery !== 'fail' || refreshes > 1
+          },
           s: reduced
             ? {
                 ...snapshot,
@@ -1580,7 +1620,7 @@ function atlasFixture() {
             模拟通勤
           </button>
         )}
-        {parameters.has('survey') && (
+        {(parameters.has('survey') || recovery === 'switch') && (
           <select
             style={{
               position: 'absolute',
@@ -1596,7 +1636,7 @@ function atlasFixture() {
           >
             <option value="waiting">等待揭晓</option>
             <option value="sampling">跨块取样</option>
-            <option value="settling">等待信标证明</option>
+            <option value="settling">等待自动结算</option>
             <option value="offline">断线</option>
             <option value="expired">超时</option>
             <option value="other">切换居民</option>

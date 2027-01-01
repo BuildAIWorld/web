@@ -12,7 +12,7 @@ The direct shell uses the pinned network, relative assets and a wallet selection
 
 ## Shared controls
 
-[Control styles](controls.css) keep normal focus feedback inside the control. Native fields and language overlays use a tint. Keyboard navigation also emphasizes button text and icons. Preserve the system Highlight outline in forced colors and keep focus restoration on dismissal.
+[Control styles](controls.css) keep normal focus feedback inside the control. Native fields and language overlays use a tint. Keyboard navigation tints the whole button and emphasizes icons. Buttons and disclosures keep their text undecorated. Underlines identify focused links. Preserve the system Highlight outline in forced colors and keep focus restoration on dismissal.
 
 Both application entries load [style.css](style.css), which includes [controls.css](controls.css). A feature can import [controls.tsx](controls.tsx) without loading a scene, network client or wallet.
 

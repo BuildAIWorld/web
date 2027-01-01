@@ -491,7 +491,7 @@ export function LandVisit({
       {(scene === 'failed' || failed) && (
         <div className="wild-error" role="alert">
           {l.sceneError}
-          <button
+          <Button
             onClick={() => {
               if (failed) {
                 retryRead((n) => n + 1)
@@ -502,14 +502,14 @@ export function LandVisit({
             }}
           >
             {l.retry}
-          </button>
+          </Button>
         </div>
       )}
       <MapTray className="visit-bottom">
         {streamFailed && parcels && !loading && (
-          <button onClick={() => controls.current?.refresh(parcels)}>
+          <Button onClick={() => controls.current?.refresh(parcels)}>
             {l.sceneError} · {l.retry}
-          </button>
+          </Button>
         )}
         {notice &&
           (orderResult?.purchase ? (
@@ -555,19 +555,19 @@ export function LandVisit({
               {travel.total} {feeAmount(locale, quote.maximum)}
             </span>
             <div>
-              <button disabled={busy} onClick={cancel}>
+              <Button disabled={busy} onClick={cancel}>
                 {t.close}
-              </button>
+              </Button>
               {confirm}
             </div>
           </div>
         ) : (
           <>
             {target ? (
-              <button className="visit-target" disabled={busy} onClick={cancel}>
+              <Button className="visit-target" disabled={busy} onClick={cancel}>
                 {l[target.kind]} · {plot[target.kind]} /{' '}
                 {plot.initial[target.kind === 'wood' ? 0 : 1]}　×
-              </button>
+              </Button>
             ) : (
               tips && <small>{walk ? v.move : v.help}</small>
             )}
@@ -579,22 +579,23 @@ export function LandVisit({
               >
                 <CircleHelp />
               </IconButton>
-              <button
+              <Button
                 onClick={() => {
                   visit(plot, !walk)
                 }}
               >
                 {walk ? <Map /> : <Footprints />}
                 {walk ? v.survey : v.walk}
-              </button>
+              </Button>
               {launch}
               {s.person && !wallet.connection && (buy || gather || prepare) && (
-                <button className="wild-go" onClick={login}>
+                <Button variant="primary" className="wild-go" onClick={login}>
                   {t.resumeWallet}
-                </button>
+                </Button>
               )}
               {ready && buy && (
-                <button
+                <Button
+                  variant="primary"
                   className="wild-go"
                   disabled={
                     busy ||
@@ -603,7 +604,7 @@ export function LandVisit({
                   onClick={() => void order('buy')}
                 >
                   {buyingPending ? l.pending : l.buy + ' · ' + feeAmount(locale, s.buyTotals?.[1])}
-                </button>
+                </Button>
               )}
               {ready &&
                 gather &&
@@ -611,25 +612,26 @@ export function LandVisit({
                   (k) =>
                     plot[k] > 0 &&
                     (!target || target.kind === k) && (
-                      <button
+                      <Button
                         key={k}
+                        variant={target ? 'primary' : 'secondary'}
                         className={target ? 'wild-go' : ''}
                         disabled={busy}
                         onClick={() => void order(k)}
                       >
                         {k === 'wood' ? <TreePine /> : <Pickaxe />}
                         {names[k]}
-                      </button>
+                      </Button>
                     ),
                 )}
               {ready && prepare && (
-                <button
+                <Button
                   disabled={busy || s.wood < 2 || s.ore < 1}
                   title={v.needed + ' · ' + recipe}
                   onClick={() => void order('prepare')}
                 >
                   {l.prepare} · {recipe}
-                </button>
+                </Button>
               )}
             </ActionBar>
           </>
