@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.0.0",
-    "@myaiworld/assets": "1.3.0",
+    "@myaiworld/assets": "1.3.1",
     "@myaiworld/game-core": "0.8.0",
     "@myaiworld/protocol": "0.3.0",
     "@myaiworld/vara": "9.0.0",
