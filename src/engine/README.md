@@ -17,7 +17,7 @@ Mount and release [tree subscriptions](../app/sceneTrees.ts) with each scene. [w
 - [parcelScene.ts](parcelScene.ts) keeps invisible harvest hulls for both resources. Each retains the original slot and moves vertically with the surface. Draw trees separately for fading and batch visible ore with the ground. A closer ridge occludes a harvest hit. The selection ring and feet sample the same relief as the camera.
 - [scenery.ts](scenery.ts) intersects rays with ground and clipped water triangles, with legacy relief and flat picking for parcels without a survey. Tree motion uses the original metre coordinates. Reduced motion disables dynamic wind and freezes the water clock.
 - [survey.ts](survey.ts) builds one Assets surveyedSurface per window and appearance. Ground vertices, normals, cover, ore, trees and hit heights share the SDK data. Use sea level as the vertical origin. Local X and Z range from −8 to 8 metres. The water mesh follows the cached ground as a child. Its current buffer, original coordinates modulo 64, local wake and continuous scene time feed currentShader. [parcelStream.ts](parcelStream.ts) releases both meshes together. Use sampled depth for wading and swimming. Full ice supports walking on the water surface.
-- `atlasRelief.ts` clears old previews and redraws the selected plot by group.
+- `atlasDistrict.ts` batches the sampled ground and deposits. `atlasRelief.ts` owns the preview camera, water meshes and cache.
 - `island.ts` switches ground and resources together using the latest public inventory and original height table. Mountain-only updates retain inventory meshes.
 - `expedition.ts` rebuilds batches from public inventory using plot coordinates and elevation from before layout changes.
 
@@ -41,7 +41,9 @@ Both parcel cameras share movement, resource picking and input locks. Survey tap
 
 Switching views replaces the focused surface and toggles the title boundary. On surveyed terrain the overlay follows the ground or water and omits joined edges. The legacy path passes visibility to the fifth argument of the Assets landscape renderer. Use the [locked npm installation](../../README.md#local-setup).
 
-[Atlas relief](atlasRelief.ts) caches the district by local position, terrain, resources and tenure. A separate locator rotates above the origin. Reduced motion uses a static pose. Disposal cancels the render frame and releases the scene. Check by dragging the preview in [the atlas fixture](../../test/README.md#atlas).
+[Atlas district](atlasDistrict.ts) passes the visible survey rows and any extra water neighbours to the published surveyedSurface adapter in one pass. Heights and positions share a metre scale. Slope classes use ordinary land cover. Only exposed sides extend down to the common floor. The selected border, locator and resource slots sample the mesh. A missing or inconsistent survey falls back to a level schematic.
+
+[Atlas relief](atlasRelief.ts) scales the batch and its directed water meshes together. The camera fits the whole orbit and turns opposite to horizontal pointer motion so the near edge follows the pointer. The six-entry cache includes survey rows, local offsets, stocks and tenure. Replacing the appearance swaps the cache with rollback support. Reduced motion freezes water and locator animation. Disposal cancels the render frame and releases the scene. See [atlas checks](../../test/README.md#atlas).
 
 [Atlas actor](atlasActor.ts) renders one explorer on a transparent 160 × 160 canvas. The orthographic camera positions the feet at 78% of the canvas height. Pass heading and stride phase to show, omit the heading to settle into atlasRest, and call hide while offscreen. Check with the [actor fixture](../../test/README.md#atlas-actor).
 

@@ -8,6 +8,8 @@ import { loadRelief, type Relief } from '../../app/sceneTerrain'
 import { messages, type Locale } from '../../i18n'
 import { genesisCopy } from './copy'
 import { landform } from './climate'
+import { reliefWindow, useReliefSurface } from './reliefSurface'
+import type { Live } from './useGenesis'
 import './atlas.css'
 
 const marks = ['mine', 'owned', 'public', 'listed'] as const
@@ -33,16 +35,15 @@ export function AtlasLegend({ locale }: { locale: Locale }) {
   )
 }
 
-type Props = {
+type Props = Live & {
   plots: Map<number, Plot>
   tile: Plot
-  viewer?: string
-  block: number
   origin?: Point
   locale: Locale
   close: () => void
 }
-export function AtlasPreview({ plots, tile, viewer, block, origin, locale, close }: Props) {
+export function AtlasPreview({ plots, tile, client, s, origin, locale, close }: Props) {
+  const { owner: viewer, block } = s
   const panel = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const l = genesisCopy[locale]
@@ -57,6 +58,8 @@ export function AtlasPreview({ plots, tile, viewer, block, origin, locale, close
       })),
     [plots, tile.id, viewer, block],
   )
+  const nearby = useMemo(() => reliefWindow(tiles, plots), [tiles, plots])
+  const survey = useReliefSurface({ client, s }, tile.id, nearby)
   // Only the transition from no preview to a preview mounts this panel.
   useLayoutEffect(() => {
     if (
@@ -100,9 +103,9 @@ export function AtlasPreview({ plots, tile, viewer, block, origin, locale, close
       view?.dispose()
     }
   }, [])
-  useEffect(() => {
-    renderer?.show(tiles)
-  }, [renderer, tiles])
+  useLayoutEffect(() => {
+    renderer?.show(tiles, survey)
+  }, [renderer, tiles, survey])
   return (
     <aside
       className="atlas-preview"

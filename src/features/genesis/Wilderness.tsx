@@ -787,10 +787,11 @@ function Board({
       <div className="atlas-corner">
         {detail && (
           <AtlasPreview
+            key={[s.protocol?.world, s.protocol?.terrain].join('/')}
             plots={map}
             tile={detail}
-            viewer={s.owner}
-            block={s.block}
+            client={client}
+            s={s}
             origin={preview?.origin}
             locale={locale}
             close={() => inspect(undefined)}

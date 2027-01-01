@@ -109,6 +109,8 @@ The browser suite checks palette inheritance and overrides. Open [the owned corr
 
 ## Atlas
 
+Run `node --import tsx --test test/atlasRelief.test.ts` for continuous edges, negative coordinates, river inlets, bounds, deposits, flat fallback and cancelled reads. In the direct DEV map select origin 06 at (85, 0). Check the nine plots form a single surface, switch to (86, 0) and back, and rotate the preview in both directions. The nearest corner should follow horizontal movement and stop on release or cancellation. Repeat with touch at 390×844. The main map should stay still. The fixture without survey support shows a flat schematic.
+
 Run `node --import tsx --test test/atlasData.test.ts` for ordered deletion, repeated visits and draft versus quoted geometry. Open [the mixed-title map](ui.html#atlas) or [cloudy midnight](ui.html?night#atlas) on Vite. The fixture uses simulated positions, surfaces and quotes, with signing disabled. Add three stops, delete the middle one, check numbering, request a commute quote, edit and clear. Drag the 3D preview and check the marker stays over the same plot.
 
 ## Survey

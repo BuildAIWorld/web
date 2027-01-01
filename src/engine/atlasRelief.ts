@@ -1,20 +1,20 @@
 import { replacement } from '../app/sceneResources.js'
 import { watchScene } from '../app/sceneTrees.js'
+import { SIDE } from '../app/sceneParcel.js'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
 import { Camera } from '@babylonjs/core/Cameras/camera'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color4 } from '@babylonjs/core/Maths/math.color'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { Geometry } from './geometry'
+import { district, districtKey, pitch, type District } from './atlasDistrict'
+import { attachCurrent } from './survey'
 import {
   locator,
-  model,
   type Landscape,
   type TreeAppearance,
   builtInTree,
-  type Area,
 } from '@myaiworld/assets/models.js'
 
 export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
@@ -25,112 +25,124 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
   const camera = new FreeCamera('terrain', new Vector3(0, 12, -20), scene)
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA
   let angle = 0.63,
-    frame = 0,
-    previous = 0,
-    active: Mesh | undefined
+    frame = 0
   const pin = locator(new Geometry()).build(scene, 'locator')
+  pin.scaling.setAll(0.7)
   pin.setEnabled(false)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  let base = 0
+  const clock = { time: 0, wind: 0 }
   let presented = false
-  let cache = new Map<string, Mesh>()
+  function build(input: District, style: TreeAppearance, palette?: Landscape) {
+    const { g, water, ...bounds } = district(input, style, palette)
+    const mesh = g.build(scene, 'district')
+    try {
+      mesh.scaling.set(1 / SIDE, 1 / SIDE, -1 / SIDE)
+      for (const { p, tile } of water) attachCurrent(mesh, p, tile, clock)
+      mesh.setEnabled(false)
+      return { mesh, ...bounds }
+    } catch (error) {
+      mesh.dispose(false, true)
+      throw error
+    }
+  }
+  type Entry = ReturnType<typeof build>
+  let active: Entry | undefined
+  let cache = new Map<string, Entry>()
   function draw() {
-    if (frame) return
+    if (frame || scene.isDisposed) return
     frame = requestAnimationFrame((time) => {
       frame = 0
-      camera.position.set(18 * Math.sin(angle), 13, -18 * Math.cos(angle))
-      camera.setTarget(new Vector3(0, 0.17, 0))
-      if (!reduce && active) {
+      if (!active) return
+      const { center } = active
+      camera.position.set(24 * Math.sin(angle), center + 24 * pitch, -24 * Math.cos(angle))
+      camera.setTarget(new Vector3(0, center, 0))
+      if (!reduce) {
+        clock.time = time / 1000
         pin.rotation.y = (time * Math.PI) / 3000
-        pin.position.y = base + 0.065 * Math.sin((time * Math.PI) / 1200)
+        pin.position.y = active.pin + 0.035 * Math.sin((time * Math.PI) / 1200)
         draw()
       }
       scene.render()
-      if (!presented && active?.isReady(true)) {
+      if (!presented && active.mesh.isReady(true)) {
         presented = true
         firstFrame()
       }
     })
   }
   function resize() {
-    if (!active) return
+    if (!active || !canvas.clientHeight || !canvas.clientWidth) return
     engine.resize()
-    camera.orthoTop = (camera.orthoRight! * engine.getRenderHeight()) / engine.getRenderWidth()
+    const aspect = engine.getRenderWidth() / engine.getRenderHeight()
+    camera.orthoRight = Math.max(active.radius, (active.height * aspect) / 2) * 1.07
+    camera.orthoLeft = -camera.orthoRight
+    camera.orthoTop = camera.orthoRight / aspect
     camera.orthoBottom = -camera.orthoTop
     draw()
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
+  let drag: { id: number; x: number } | undefined
   canvas.onpointerdown = (e) => {
-    previous = e.clientX
+    if (drag || !e.isPrimary || e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
+    drag = { id: e.pointerId, x: e.clientX }
   }
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId)) return
-    angle += (e.clientX - previous) * 0.016
-    previous = e.clientX
+    if (drag?.id !== e.pointerId) return
+    // Orbit the camera opposite to the near edge of the model.
+    angle -= (e.clientX - drag.x) * 0.016
+    drag.x = e.clientX
     draw()
   }
+  canvas.onpointerup =
+    canvas.onpointercancel =
+    canvas.onlostpointercapture =
+      (e) => {
+        if (drag?.id === e.pointerId) drag = undefined
+      }
   let land: Landscape | undefined
   let trees: TreeAppearance = builtInTree
-  let current: Area | undefined
-  function cacheKey(tiles: Area) {
-    return tiles
-      .map(({ x, z, plot: p, tenure }) =>
-        [x, z, tenure, p.id, p.elevation, p.prepared, p.wood, p.ore].join('/'),
-      )
-      .join(';')
-  }
-  function show(tiles: Area) {
-    const token = cacheKey(tiles)
-    const next =
-      cache.get(token) ?? model(new Geometry(), tiles, trees, land).build(scene, 'district')
-    const center = tiles.find(({ x, z }) => !x && !z)
-    pin.setEnabled(!!center)
-    if (center) {
-      const elevation = center.plot.elevation
-      base =
-        Math.max(0, elevation) * 0.17 + (elevation >= 3 ? 1.02 : center.plot.wood ? 0.73 : 0.18)
-      pin.position.y = base
-    }
-    current = tiles
-    active?.setEnabled(false)
+  let current: District | undefined
+  function activate(next?: Entry) {
+    if (active === next) return
+    active?.mesh.setEnabled(false)
     active = next
-    if (!cache.has(token)) {
-      if (cache.size >= 6) {
-        const first = cache.keys().next().value!
-        cache.get(first)!.dispose(false, true)
-        cache.delete(first)
-      }
-      cache.set(token, active)
-    }
-    active.setEnabled(true)
-    camera.orthoRight = Math.max(3.2, ...tiles.map(({ x, z }) => Math.hypot(x, z) + 1.1))
-    camera.orthoLeft = -camera.orthoRight
+    pin.setEnabled(!!next)
+    if (!next) return
+    next.mesh.setEnabled(true)
+    pin.position.y = next.pin
     resize()
     scene.executeWhenReady(draw)
   }
+  function show(tiles: District['tiles'], survey?: District['survey']) {
+    const input = { tiles, survey }
+    const token = districtKey(input)
+    const next = cache.get(token) ?? build(input, trees, land)
+    current = input
+    activate(next)
+    cache.delete(token)
+    cache.set(token, next)
+    if (cache.size > 6) {
+      const first = cache.keys().next().value!
+      cache.get(first)!.mesh.dispose(false, true)
+      cache.delete(first)
+    }
+  }
   const stopScene = watchScene(canvas, (style, nextLand) => {
-    const next = new Map<string, Mesh>()
-    const mesh = current
-      ? model(new Geometry(), current, style, nextLand).build(scene, 'district')
-      : undefined
-    if (current && mesh) next.set(cacheKey(current), mesh)
+    const next = new Map<string, Entry>()
+    const entry = current && build(current, style, nextLand)
+    if (current && entry) next.set(districtKey(current), entry)
     return replacement(
       { trees, land, active, cache },
-      { trees: style, land: nextLand, active: mesh, cache: next },
+      { trees: style, land: nextLand, active: entry, cache: next },
       (state) => {
         trees = state.trees
         land = state.land
         cache = state.cache
-        active = state.active
-        if (active) {
-          draw()
-          scene.executeWhenReady(draw)
-        }
+        activate(state.active)
       },
       (state) => {
-        for (const entry of state.cache.values()) entry.dispose(false, true)
+        for (const entry of state.cache.values()) entry.mesh.dispose(false, true)
       },
     )
   })
@@ -140,6 +152,7 @@ export function relief(canvas: HTMLCanvasElement, firstFrame: () => void) {
       stopScene()
       observer.disconnect()
       canvas.onpointerdown = canvas.onpointermove = null
+      canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = null
       cancelAnimationFrame(frame)
       scene.dispose()
       engine.dispose()

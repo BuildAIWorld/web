@@ -83,8 +83,12 @@
   height: auto;
   width: 100%;
   aspect-ratio: 1.38;
-  cursor: ew-resize;
+  cursor: grab;
+  touch-action: none;
   filter: drop-shadow(0 9px 10px #00132180);
+}
+.atlas-preview canvas:active {
+  cursor: grabbing;
 }
 @media (min-width: 741px) and (min-height: 651px) {
   .atlas-preview canvas {
